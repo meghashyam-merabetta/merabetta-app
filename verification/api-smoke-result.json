@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "checks": [
+    "API failure shows retry",
+    "Retry reloads all five endpoints",
+    "API category label and product price",
+    "API lab and test names",
+    "Lab-specific API price",
+    "API test groups",
+    "Empty API catalogue"
+  ],
+  "browserErrors": []
+}

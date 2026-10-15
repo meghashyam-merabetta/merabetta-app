@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "checks": [
+    "Registration rejects wrong OTP",
+    "OTP registration",
+    "Categories and products",
+    "Wishlist toggle",
+    "Lab detail subpages",
+    "Cart coupon and total",
+    "Checkout and collection slot",
+    "Order persistence after reload",
+    "Order cancellation",
+    "FAQ accordion",
+    "320px and tablet layouts"
+  ],
+  "browserErrors": []
+}

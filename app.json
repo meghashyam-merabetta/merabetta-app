@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Merabetta",
+    "slug": "merabeta",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "scheme": "merabetta",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.merabetta.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.merabetta.app",
+      "versionCode": 1
+    },
+    "web": {
+      "name": "Merabetta",
+      "bundler": "metro",
+      "favicon": "./assets/images/app-icon.png"
+    },
+    "plugins": [
+      "./plugins/with-api-network-security",
+      "expo-status-bar",
+      "expo-font",
+      "expo-secure-store",
+      "expo-sharing"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d7c84cb9-ad0d-44eb-b1e7-1c25f98832b8"
+      }
+    },
+    "icon": "./assets/images/app-icon.png"
+  }
+}

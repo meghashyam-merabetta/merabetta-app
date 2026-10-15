@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {buildCatalog,validateCatalog} from '../src/services/catalog-model.ts';
+const fixture=()=>Object.fromEntries(['categories','products','labs','tests','offerings'].map(key=>[key,JSON.parse(readFileSync(new URL(`../src/data/${key==='offerings'?'lab-offerings':key}.json`,import.meta.url),'utf8'))]));
+test('six labs have separate offerings when enabled',()=>{const data=validateCatalog(fixture());data.labs.forEach(l=>{l.active=true;});const catalog=buildCatalog(data);assert.equal(catalog.labs.length,6);const a=catalog.tests.find(p=>p.labId==='redcliffe'&&p.testId==='test-1')!;const b=catalog.tests.find(p=>p.labId==='orange'&&p.testId==='test-1')!;assert.notEqual(a.id,b.id);assert.equal(a.price,999);assert.equal(b.price,1079);assert.equal(a.labName,'Redcliffe Labs');assert.ok(catalog.tests.filter(p=>p.labId==='orange').every(p=>p.labName==='Orange Health Labs'));});
+test('unavailable offerings and inactive labs are excluded',()=>{const data=validateCatalog(fixture());data.offerings[0].available=false;data.labs.find(l=>l.id==='orange')!.active=false;const result=buildCatalog(data);assert.ok(!result.tests.some(t=>t.id==='l1'));assert.ok(!result.tests.some(t=>t.labId==='orange'));});
+test('API-supplied category names and product prices drive the view',()=>{const data=validateCatalog(fixture());data.categories[0].name='Updated medicine category';data.products[0].price=61;const result=buildCatalog(data);assert.equal(result.products[0].category,'Updated medicine category');assert.equal(result.products[0].price,61);});
+test('invalid prices, duplicate IDs, and dangling relations are rejected',()=>{for(const mutate of [(d:any)=>d.offerings[0].price=-1,(d:any)=>d.offerings[0].labId='missing',(d:any)=>d.offerings[0].testId='missing',(d:any)=>d.products[0].categoryId='missing',(d:any)=>d.offerings[1].id=d.offerings[0].id]){const data=fixture();mutate(data);assert.throws(()=>validateCatalog(data));}});
+test('empty catalogue is valid',()=>{const result=buildCatalog(validateCatalog({categories:[],products:[],labs:[],tests:[],offerings:[]}));assert.equal(result.catalog.length,0);});
+
+test('only Redcliffe is active while all labs remain visible in the directory',()=>{const result=buildCatalog(validateCatalog(fixture()));assert.deepEqual(result.labs.map(l=>l.id),['redcliffe']);assert.equal(result.labDirectory.length,6);assert.ok(result.tests.every(t=>t.labId==='redcliffe'&&t.image==='lab.png'));});

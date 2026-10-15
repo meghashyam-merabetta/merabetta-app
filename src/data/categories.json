@@ -1,0 +1,66 @@
+[
+  {
+    "name": "Medicines",
+    "icon": "medkit-outline",
+    "color": "#c35c28",
+    "bg": "#fff0e7",
+    "id": "category-1",
+    "allProducts": false
+  },
+  {
+    "id": "category-9",
+    "name": "Adult Diapers",
+    "icon": "layers-outline",
+    "color": "#8752a1",
+    "bg": "#f1e7f8",
+    "allProducts": false
+  },
+  {
+    "id": "category-10",
+    "name": "Mobility & Accessories",
+    "icon": "walk-outline",
+    "color": "#c35c28",
+    "bg": "#fff0e7",
+    "allProducts": false
+  },
+  {
+    "id": "category-11",
+    "name": "Senior Furniture",
+    "icon": "bed-outline",
+    "color": "#8752a1",
+    "bg": "#f1e7f8",
+    "allProducts": false
+  },
+  {
+    "name": "Health Devices",
+    "icon": "pulse-outline",
+    "color": "#c35c28",
+    "bg": "#fff0e7",
+    "id": "category-2",
+    "allProducts": false
+  },
+  {
+    "name": "Personal Care",
+    "icon": "flask-outline",
+    "color": "#8752a1",
+    "bg": "#f1e7f8",
+    "id": "category-3",
+    "allProducts": false
+  },
+  {
+    "name": "Wellness & Nutrition",
+    "icon": "leaf-outline",
+    "color": "#c35c28",
+    "bg": "#fff0e7",
+    "id": "category-5",
+    "allProducts": false
+  },
+  {
+    "name": "More",
+    "icon": "grid-outline",
+    "color": "#8752a1",
+    "bg": "#f1e7f8",
+    "id": "category-8",
+    "allProducts": true
+  }
+]
