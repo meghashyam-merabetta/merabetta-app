@@ -73,4 +73,5 @@ export type Product = Omit<ProductRecord, "categoryId"> & {
   catalogType?: 'test' | 'package';
   sampleType?: string;
   fasting?: string;
+  specimenInstructions?: string;
 };

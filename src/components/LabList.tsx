@@ -35,9 +35,10 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
       {!!labError && <Card><Text accessibilityRole="alert" style={s.error}>{labError}</Text><Button secondary label="Retry lab tests" onPress={reloadLabs} /></Card>}
       {filtered.map((l) => {
         const available = tests.filter((t) => t.labId === l.id);
-        const minimum = available.length
-          ? Math.min(...available.map((t) => t.price))
-          : null;
+        const cheapest = available.reduce<(typeof available)[number] | undefined>(
+          (lowest, test) => !lowest || test.price < lowest.price ? test : lowest, undefined,
+        );
+        const minimum = cheapest?.price ?? null;
         return (
           <Pressable
             key={l.id}
@@ -82,6 +83,7 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
                   {minimum === null ? "Coming soon" : `From ₹${minimum}`}
                 </Text>
               </View>
+              {cheapest && <Text style={s.muted}>From price: {cheapest.name}</Text>}
               <Text style={s.tiny}>
                 {!l.active || l.id !== "redcliffe" ? "Currently unavailable" : l.homeCollection
                   ? "Home collection available"

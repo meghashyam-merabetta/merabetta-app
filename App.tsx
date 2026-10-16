@@ -24,6 +24,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { LabCheckout, CollectionSelection } from "./src/components/LabCheckout";
 import { RedcliffeParameters } from "./src/components/RedcliffeParameters";
+import { TestCard, TestDetails } from "./src/components/TestPresentation";
 import { request } from "./src/services/customer-api";
 import type { Order } from "./src/services/store";
 import { OrderCard } from "./src/components/OrderCard";
@@ -252,7 +253,11 @@ function Main() {
   const cards = (items: Product[]) =>
     items.length ? (
       <View style={s.grid}>
-        {items.map((p) => (
+        {items.map((p) => p.lab ? (
+          <TestCard key={p.id} product={p} onOpen={() => go("Product Details", { id: p.id })}
+            onAdd={() => addItem(p)} onWish={() => wish(p.id)} wished={state.wishlist.includes(p.id)}
+            inCart={!!state.cart[p.id]} onCart={() => { setCartSection("Labs"); switchTab("Cart"); }} />
+        ) : (
           <ProductCard
             key={p.id}
             product={p}
@@ -692,30 +697,9 @@ function Main() {
             filter,
             setFilter,
           )}
-          {lab ? (
-            <Card style={{ backgroundColor: colors.lavenderLight }}>
-              <View style={s.row}>
-                <Icon name="flask" size={38} color={colors.accent} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.title}>
-                    Know your health.{"\n"}Care for your future.
-                  </Text>
-                  <Text style={s.muted}>
-                    Convenient sample collection at home
-                  </Text>
-                </View>
-              </View>
-              <Button
-                secondary
-                label="Why choose Merabetta?"
-                onPress={() => go("Why Trust Us?")}
-              />
-            </Card>
-          ) : (
-            <Banner small onPress={() => go("Offers & Coupons")} />
-          )}
+          {!lab && <Banner small onPress={() => go("Offers & Coupons")} />}
           <Section
-            title={lab ? "Popular health packages" : "Popular products"}
+            title={lab ? (route?.catalogType === 'package' ? "Health packages" : "Tests") : "Popular products"}
             action={`${list.length} available`}
           />
           {list.length ? (
@@ -740,6 +724,12 @@ function Main() {
         </>
       );
     }
+    if (page === "Product Details" && selected?.lab)
+      return <TestDetails key={selected.id} product={selected} onAdd={() => addItem(selected)}
+        onWish={() => wish(selected.id)} wished={state.wishlist.includes(selected.id)} inCart={!!state.cart[selected.id]}
+        onCart={() => { setCartSection("Labs"); switchTab("Cart"); }}
+        homeCollection={!!labs.find(lab => lab.id === selected.labId)?.homeCollection}
+        onInfo={info => go(info as Page, { id: selected.id })} />;
     if (page === "Product Details")
       return (
         <>
@@ -1212,57 +1202,20 @@ function Main() {
           </Card>
         </>
       );
-    if (page === "Pre-test Instructions")
-      return (
-        <>
-          <Section title="Important instructions" />
-          <Card>
-            {[
-              "Stay hydrated with plain water",
-              "Follow the fasting instructions from your lab",
-              "Tell your clinician about medications",
-              "Wear comfortable clothing",
-            ].map((text, i) => (
-              <View style={[s.row, { paddingVertical: 9 }]} key={text}>
-                <Icon
-                  name={
-                    (
-                      [
-                        "water-outline",
-                        "time-outline",
-                        "medical-outline",
-                        "shirt-outline",
-                      ] as IconName[]
-                    )[i]
-                  }
-                  color={colors.purple}
-                />
-                <Text style={[s.text, { flex: 1 }]}>{text}</Text>
-              </View>
-            ))}
-          </Card>
-          <Text style={s.muted}>
-            These are sample instructions. Your chosen laboratory must provide
-            test-specific preparation guidance.
-          </Text>
-          <Button
-            secondary
-            label="Share preparation guide"
-            onPress={() => {
-              void Share.share({
-                message:
-                  "Merabetta sample preparation guide: stay hydrated, follow your laboratory’s fasting instructions, discuss medications with your clinician, and wear comfortable clothing.",
-              }).catch(() => notify("Sharing is unavailable on this device"));
-            }}
-          />
-          <View style={s.success}>
-            <Icon name="shield-checkmark-outline" color={colors.accent} />
-            <Text style={[s.muted, { flex: 1, color: colors.accent }]}>
-              Your lab will confirm preparation details before collection.
-            </Text>
-          </View>
-        </>
-      );
+    if (page === "Pre-test Instructions") {
+      const instructions = selected.specimenInstructions?.trim();
+      return <>
+        <Text style={s.title}>{selected.name}</Text>
+        <Section title="Pre-test instructions" />
+        <Card>
+          <Text style={s.muted}>Provided by {selected.labName || "your laboratory"}</Text>
+          <Text selectable style={{ fontSize: 15, lineHeight: 24, color: colors.ink }}>{instructions || "Preparation instructions are not available for this test yet. Please confirm with the lab before sample collection."}</Text>
+        </Card>
+        {!!instructions && <Button secondary label="Share preparation guide" onPress={() => {
+          void Share.share({ message: selected.name + "\n\n" + instructions }).catch(() => notify("Sharing is unavailable on this device"));
+        }} />}
+      </>;
+    }
     if (page === "Included Tests") {
       if (selected?.packageCode) return <RedcliffeParameters code={selected.packageCode} name={selected.name} />;
       const groups = selected.groups || [];
