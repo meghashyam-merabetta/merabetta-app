@@ -15,7 +15,7 @@ export function LabCategories({ name, tests, onSelect }: {
   const typedTests = useMemo(() => tests.filter(test => (test.catalogType || 'test') === kind), [tests, kind]);
   const { width, fontScale } = useWindowDimensions();
   const columns = fontScale > 1.6 ? 1 : width < 350 || fontScale > 1.3 ? 2 : 3;
-  const cardWidth = (Math.min(width, 780) - 44 - (columns - 1) * 8) / columns;
+  const cardWidth = (Math.min(width, 780) - 40 - (columns - 1) * 8) / columns;
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const test of typedTests) {
@@ -85,7 +85,7 @@ export function LabCategories({ name, tests, onSelect }: {
 }
 
 const styles = StyleSheet.create({
-  floatingControls: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 12, gap: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.line, zIndex: 1 },
+  floatingControls: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.line, zIndex: 1 },
   labName: { fontSize: 13, fontWeight: "600", color: colors.purple },
 
 

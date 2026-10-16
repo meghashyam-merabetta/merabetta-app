@@ -1,3 +1,4 @@
+import { CampaignBanner } from "./CampaignBanner";
 import React, { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { useCatalog } from "../services/catalog-context";
@@ -14,17 +15,7 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
     .sort((a, b) => Number(b.active) - Number(a.active));
   return (
     <>
-      <Card style={{ backgroundColor: colors.lavenderLight }}>
-        <View style={s.row}>
-          <Icon name="flask-outline" size={36} color={colors.accent} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={s.title}>Your health. Your choice.</Text>
-            <Text style={s.muted}>
-              Choose a lab to explore its tests, packages and prices.
-            </Text>
-          </View>
-        </View>
-      </Card>
+      <CampaignBanner variant="labs" />
       <Search
         value={query}
         onChange={setQuery}
@@ -35,10 +26,6 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
       {!!labError && <Card><Text accessibilityRole="alert" style={s.error}>{labError}</Text><Button secondary label="Retry lab tests" onPress={reloadLabs} /></Card>}
       {filtered.map((l) => {
         const available = tests.filter((t) => t.labId === l.id);
-        const cheapest = available.reduce<(typeof available)[number] | undefined>(
-          (lowest, test) => !lowest || test.price < lowest.price ? test : lowest, undefined,
-        );
-        const minimum = cheapest?.price ?? null;
         return (
           <Pressable
             key={l.id}
@@ -47,7 +34,7 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
             disabled={!l.active || l.id !== "redcliffe"}
             accessibilityState={{ disabled: !l.active || l.id !== "redcliffe" }}
             aria-disabled={!l.active || l.id !== "redcliffe"}
-            style={{ opacity: l.active && l.id === "redcliffe" ? 1 : 0.5 }}
+            style={({ pressed }) => ({ opacity: l.active && l.id === "redcliffe" ? pressed ? 0.75 : 1 : 0.5 })}
             onPress={() => { if (l.active && l.id === "redcliffe") onSelect(l.id); }}
           >
             <Card>
@@ -73,17 +60,13 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
                 </View>
                 <Icon name="chevron-forward" color={l.color} />
               </View>
-              <View style={s.between}>
+              <View style={[s.between, { flexWrap: "wrap" }]}>
                 <View style={s.badge}>
                   <Text style={s.badgeText}>
                     {available.length} tests & packages
                   </Text>
                 </View>
-                <Text style={[s.text, { fontWeight: "700", color: l.color }]}>
-                  {minimum === null ? "Coming soon" : `From ₹${minimum}`}
-                </Text>
               </View>
-              {cheapest && <Text style={s.muted}>From price: {cheapest.name}</Text>}
               <Text style={s.tiny}>
                 {!l.active || l.id !== "redcliffe" ? "Currently unavailable" : l.homeCollection
                   ? "Home collection available"

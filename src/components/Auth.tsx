@@ -178,7 +178,7 @@ export function Auth() {
         <View style={styles.intro}>
           <Text style={styles.eyebrow}>WELCOME TO MERABETTA</Text>
           <Text accessibilityRole="header" style={styles.title}>
-            Your wellness journey{"\n"}starts here.
+            Care for you. Care for family.
           </Text>
           <Text style={styles.description}>
             {step
@@ -336,8 +336,8 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 16, gap: 22, width: "100%", maxWidth: 500, alignSelf: "center" },
   brand: { alignItems: "center", gap: 4 },
   badge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#eee3f5", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
-  badgeText: { fontSize: 11, fontWeight: "600", color: colors.purple },
-  eyebrow: { fontSize: 10, fontWeight: "700", letterSpacing: 1.6, color: colors.purple },
+  badgeText: { fontSize: 13, fontWeight: "600", color: colors.purple },
+  eyebrow: { fontSize: 12, fontWeight: "700", letterSpacing: 1.6, color: colors.purple },
   intro: { gap: 12 },
   title: { fontSize: 29, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
   description: { fontSize: 14, lineHeight: 22, color: colors.muted },
@@ -352,11 +352,11 @@ const styles = StyleSheet.create({
   field: { ...inputTypography, minHeight: 56, paddingVertical: 16, paddingHorizontal: 16, fontSize: 16, fontWeight: "400", letterSpacing: 0, color: colors.ink, backgroundColor: "#faf9fb", borderWidth: 1, borderColor: "#e7e4eb", borderRadius: 14 },
   focusedField: { borderColor: colors.purple, backgroundColor: "#fff" },
   codeField: { letterSpacing: 4, textAlign: "center" },
-  primaryButton: { minHeight: 52, paddingHorizontal: 22, paddingVertical: 14, borderRadius: 26, backgroundColor: colors.orange, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 6 },
-  primaryText: { fontSize: 16, fontWeight: "600", color: "#fff" },
+  primaryButton: { minHeight: 52, paddingHorizontal: 22, paddingVertical: 14, borderRadius: 16, backgroundColor: colors.orange, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 6 },
+  primaryText: { fontSize: 16, fontWeight: "700", color: "#382314" },
   textButton: { minHeight: 44, alignItems: "center", justifyContent: "center", padding: 8 },
   linkText: { fontSize: 13, fontWeight: "600", color: colors.purple, textAlign: "center" },
   error: { backgroundColor: "#fff2f3", padding: 12, borderRadius: 12 },
   footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 7, flexWrap: "wrap", marginTop: "auto", paddingTop: 8 },
-  footerText: { fontSize: 11, lineHeight: 18, color: colors.muted },
+  footerText: { fontSize: 13, lineHeight: 18, color: colors.muted },
 });

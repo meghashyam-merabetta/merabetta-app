@@ -697,7 +697,7 @@ function Main() {
             filter,
             setFilter,
           )}
-          {!lab && <Banner small onPress={() => go("Offers & Coupons")} />}
+          {!lab && <Banner small action="View offers and coupons" onPress={() => go("Offers & Coupons")} />}
           <Section
             title={lab ? (route?.catalogType === 'package' ? "Health packages" : "Tests") : "Popular products"}
             action={`${list.length} available`}
@@ -1368,7 +1368,7 @@ function Main() {
               (x) => x.labId === selected.labId && x.id !== selected.id,
             ),
           )}
-          <Banner small onPress={() => switchTab("Labs")} />
+          <Banner variant="labs" action="Explore tests and packages" onPress={() => switchTab("Labs")} />
         </>
       );
     if (page === "FAQs")
@@ -1860,7 +1860,7 @@ Phone: +91 89991 88267
               style={[
                 s.between,
                 {
-                  paddingHorizontal: 22,
+                  paddingHorizontal: 20,
                   paddingTop: 12,
                   paddingBottom: 15,
                   backgroundColor: "#fff",
@@ -1893,7 +1893,7 @@ Phone: +91 89991 88267
                       accessibilityRole="button"
                       accessibilityLabel="Go back"
                       onPress={back}
-                      style={{ paddingVertical: 10, paddingRight: 7 }}
+                      style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
                     >
                       <Icon name="arrow-back" size={21} />
                     </Pressable>
@@ -1921,7 +1921,7 @@ Phone: +91 89991 88267
               />
             </View>
             {storageError.length > 0 && (
-              <View style={{ paddingHorizontal: 22, gap: 8 }}>
+              <View style={{ paddingHorizontal: 20, gap: 8 }}>
                 <Text style={s.error}>{storageError}</Text>
                 <Button label="Retry saved data" onPress={() => { void retrySession(); }} />
               </View>
@@ -1993,7 +1993,7 @@ Phone: +91 89991 88267
               ))}
             </View>
             {toast.length > 0 && (
-              <View accessibilityLiveRegion="polite" style={s.toast}>
+              <View pointerEvents="none" accessibilityLiveRegion="polite" style={s.toast}>
                 <Text
                   style={{ color: "#fff", fontSize: 12, textAlign: "center" }}
                 >

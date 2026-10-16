@@ -1,4 +1,5 @@
 import React from "react";
+import { CampaignBanner } from "./CampaignBanner";
 import {
   ActivityIndicator,
   Image,
@@ -68,7 +69,7 @@ export function Button({
       disabled={disabled || loading}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       onPress={onPress}
-      style={{ opacity: disabled && !loading ? 0.45 : 1 }}
+      style={({ pressed }) => ({ opacity: disabled && !loading ? 0.45 : pressed ? 0.8 : 1 })}
     >
       <LinearGradient
         colors={secondary ? [colors.lavender, colors.lavender] : [colors.orange, colors.orange]}
@@ -77,10 +78,10 @@ export function Button({
         <Text style={[s.buttonText, secondary && { color: colors.purple }]}>
           {label}
         </Text>
-        {loading ? <ActivityIndicator color={secondary ? colors.purple : "#fff"} /> : <Icon
+        {loading ? <ActivityIndicator color={secondary ? colors.purple : "#382314"} /> : <Icon
           name="arrow-forward"
           size={15}
-          color={secondary ? colors.purple : "#fff"}
+          color={secondary ? colors.purple : "#382314"}
         />}
       </LinearGradient>
     </Pressable>
@@ -102,7 +103,7 @@ export function Section({
   onPress?: () => void;
 }) {
   return (
-    <View style={s.section}>
+    <View style={[s.section, { flexWrap: "wrap", gap: 8 }]}>
       <Text style={s.heading}>{title}</Text>
       {action && onPress ? (
         <Pressable accessibilityRole="button" onPress={onPress} hitSlop={12}>
@@ -145,6 +146,8 @@ export function Search({
       />
       {value.length > 0 && (
         <Pressable
+          accessibilityRole="button"
+          style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
           accessibilityLabel="Clear search"
           onPress={() => onChange("")}
         >
@@ -154,51 +157,8 @@ export function Search({
     </View>
   );
 }
-export function Banner({
-  onPress,
-  small = false,
-}: {
-  onPress?: () => void;
-  small?: boolean;
-}) {
-  return (
-    <View style={[s.banner, small && { height: 210 }]}>
-      <Image
-        source={require("../../assets/images/optimized/website-hero.png")}
-        style={s.bannerImage}
-        resizeMode="cover"
-      />
-      <View style={s.bannerCopy}>
-        <Text
-          style={[s.bannerTitle, small && { fontSize: 19, lineHeight: 23 }]}
-        >
-          {small ? "Good health\ncomes home" : "Healthcare you\ncan trust."}
-        </Text>
-        <Text style={{ fontSize: 11, lineHeight: 16, color: colors.muted }}>
-          {small
-            ? "Up to 60% off essentials."
-            : "Delivered with care.\nWellness essentials, closer to home."}
-        </Text>
-        {onPress && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={onPress}
-            style={{
-              backgroundColor: colors.orange,
-              borderRadius: 20,
-              paddingVertical: 9,
-              paddingHorizontal: 14,
-              alignSelf: "flex-start",
-            }}
-          >
-            <Text style={{ fontSize: 11, fontWeight: "700", color: "#fff" }}>
-              Shop now →
-            </Text>
-          </Pressable>
-        )}
-      </View>
-    </View>
-  );
+export function Banner({ onPress, small = false, action, variant }: { onPress?: () => void; small?: boolean; action?: string; variant?: 'family' | 'labs' | 'essentials' }) {
+  return <CampaignBanner variant={variant || (small ? 'essentials' : 'family')} onPress={onPress} action={action || (small ? 'Explore essentials' : 'Explore family care')} />;
 }
 export function ProductCard({
   product,
@@ -237,6 +197,7 @@ export function ProductCard({
           right: 15,
           top: 15,
           padding: 7,
+          minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center",
           backgroundColor: "#ffffffdd",
           borderRadius: 20,
         }}
@@ -244,17 +205,18 @@ export function ProductCard({
         <Icon
           name={wished ? "heart" : "heart-outline"}
           size={16}
-          color={wished ? "#e879a3" : colors.muted}
+          color={wished ? colors.purple : colors.muted}
         />
       </Pressable>
       <Pressable onPress={onOpen}>
         <Text
           numberOfLines={2}
           style={{
-            fontSize: 12,
+            fontSize: 15,
+            lineHeight: 22,
             fontWeight: "700",
             color: colors.ink,
-            minHeight: 31,
+            minHeight: 44,
           }}
         >
           {product.name}
@@ -264,12 +226,11 @@ export function ProductCard({
         </Text>
       </Pressable>
       {!product.lab && <Text style={s.tiny}>
-        <Text style={{ color: "#eeb05c" }}>★</Text> {product.rating} (120
-        reviews)
+        <Text style={{ color: "#eeb05c" }}>★</Text> {product.rating}
       </Text>}
-      <View style={s.between}>
+      <View style={[s.between, { flexWrap: "wrap" }]}>
         <View style={{ gap: 3 }}>
-          <View style={[s.row, { gap: 6 }]}>
+          <View style={[s.row, { gap: 6, flexWrap: "wrap" }]}>
             <Text style={s.heading}>₹{product.price}</Text>
             <Text style={[s.tiny, { textDecorationLine: "line-through" }]}>
               ₹{product.mrp}
@@ -286,8 +247,8 @@ export function ProductCard({
           accessibilityLabel={`Add ${product.name} to cart`}
           onPress={onAdd}
           style={{
-            width: 34,
-            height: 34,
+            width: 44,
+            height: 44,
             borderRadius: 11,
             backgroundColor: "#fff1e8",
             alignItems: "center",

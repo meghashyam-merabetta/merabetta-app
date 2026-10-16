@@ -9,14 +9,13 @@ export function HomeCareIntro({ onProducts, onLabs, onOrders }: { onProducts: ()
     <View style={styles.grid}>
       {([
         { title: "Essentials", icon: "medical-outline", color: "#f1e6f8", onPress: onProducts },
-        { title: "Lab tests", icon: "flask-outline", color: "#fde8eb", onPress: onLabs },
+        { title: "Lab tests", icon: "flask-outline", color: "#f6f0fa", onPress: onLabs },
         { title: "My Orders", icon: "bag-handle-outline", color: "#fff0e2", onPress: onOrders },
       ] satisfies { title: string; icon: IconName; color: string; onPress: () => void }[]).map(item => <Pressable key={item.title} accessibilityRole="button" onPress={item.onPress} style={({ pressed }) => [styles.service, { backgroundColor: item.color }, pressed && { opacity: 0.7 }]}>
-        <View style={styles.icon}><Icon name={item.icon} size={27} color={item.title === "Lab tests" ? "#c51d4b" : colors.purple} /></View>
+        <View style={styles.icon}><Icon name={item.icon} size={27} color={colors.purple} /></View>
         <Text style={styles.serviceTitle}>{item.title}</Text>
       </Pressable>)}
     </View>
-    <View style={styles.note}><Icon name="heart-outline" size={17} color={colors.accent} /><Text style={styles.noteText}>Made for seniors. Here for the whole family.</Text></View>
   </View>;
 }
 
@@ -46,8 +45,8 @@ export function HomeFutureCare({ onSupport }: { onSupport: () => void }) {
 const styles = StyleSheet.create({
   section: { gap: 12 }, heading: { fontSize: 18, fontWeight: "700", color: colors.ink }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   service: { flex: 1, minWidth: 86, borderRadius: 20, padding: 12, alignItems: "center", gap: 10 }, icon: { width: 48, height: 48, borderRadius: 17, backgroundColor: "#ffffffbb", alignItems: "center", justifyContent: "center" },
-  serviceTitle: { fontSize: 13, fontWeight: "600", color: colors.ink, textAlign: "center" }, note: { flexDirection: "row", gap: 7, alignItems: "center", justifyContent: "center", paddingVertical: 5 }, noteText: { flexShrink: 1, fontSize: 11, color: colors.muted, lineHeight: 17 },
-  header: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }, badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: "#fff0df" }, badgeText: { fontSize: 10, fontWeight: "700", color: colors.accent },
-  future: { flex: 1, minWidth: 135, borderRadius: 20, borderWidth: 1, borderColor: colors.line, overflow: "hidden" }, art: { height: 126, alignItems: "center", justifyContent: "center" }, orbit: { width: 90, height: 90, borderRadius: 45, backgroundColor: "#ffffff88", alignItems: "center", justifyContent: "center" }, smallIcon: { position: "absolute", top: 12, right: 12, padding: 8, borderRadius: 16, backgroundColor: "#ffffffaa" }, futureCopy: { padding: 14, gap: 6 }, caption: { fontSize: 12, lineHeight: 18, color: colors.muted },
+  serviceTitle: { fontSize: 14, fontWeight: "600", color: colors.ink, textAlign: "center" }, note: { flexDirection: "row", gap: 7, alignItems: "center", justifyContent: "center", paddingVertical: 5 }, noteText: { flexShrink: 1, fontSize: 13, color: colors.muted, lineHeight: 17 },
+  header: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }, badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: "#fff0df" }, badgeText: { fontSize: 12, fontWeight: "700", color: colors.accent },
+  future: { flex: 1, minWidth: 135, borderRadius: 20, borderWidth: 1, borderColor: colors.line, overflow: "hidden" }, art: { height: 126, alignItems: "center", justifyContent: "center" }, orbit: { width: 90, height: 90, borderRadius: 45, backgroundColor: "#ffffff88", alignItems: "center", justifyContent: "center" }, smallIcon: { position: "absolute", top: 12, right: 12, padding: 8, borderRadius: 16, backgroundColor: "#ffffffaa" }, futureCopy: { padding: 14, gap: 6 }, caption: { fontSize: 14, lineHeight: 21, color: colors.muted },
   support: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: 20, backgroundColor: colors.lavenderLight },
 });

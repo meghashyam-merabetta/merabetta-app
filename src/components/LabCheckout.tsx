@@ -156,15 +156,15 @@ export function LabCheckout({ step, onStepChange, items, recipient, onRecipientC
 
 const styles = StyleSheet.create({
   progress: { flexDirection: "row", padding: 16, borderRadius: 20, backgroundColor: colors.lavenderLight },
-  progressItem: { flex: 1, alignItems: "center", gap: 7 }, number: { width: 30, height: 30, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: "#fff" }, stepLabel: { fontSize: 11, color: colors.muted },
-  eyebrow: { color: colors.purple, fontWeight: "700", fontSize: 10, letterSpacing: 1.5 },
+  progressItem: { flex: 1, alignItems: "center", gap: 7 }, number: { width: 30, height: 30, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: "#fff" }, stepLabel: { fontSize: 13, color: colors.muted },
+  eyebrow: { color: colors.purple, fontWeight: "700", fontSize: 12, letterSpacing: 1.5 },
   test: { flexDirection: "row", gap: 12, alignItems: "center" }, image: { width: 58, height: 58, borderRadius: 12, backgroundColor: colors.lavenderLight }, price: { fontSize: 14, fontWeight: "700", color: colors.purple },
   date: { width: 72, minHeight: 112, borderRadius: 17, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center", padding: 10, gap: 4 },
-  selected: { backgroundColor: colors.purple, borderColor: colors.purple }, dateText: { fontSize: 11, color: colors.muted }, dateNumber: { fontSize: 24, fontWeight: "800", color: colors.ink }, white: { color: "#fff" },
+  selected: { backgroundColor: colors.purple, borderColor: colors.purple }, dateText: { fontSize: 13, color: colors.muted }, dateNumber: { fontSize: 24, fontWeight: "800", color: colors.ink }, white: { color: "#fff" },
   slotGroup: { gap: 10 }, groupTitle: { fontSize: 13, fontWeight: "700", color: colors.ink },
   slots: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   slot: { width: "48%", minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 6, paddingVertical: 10, alignItems: "center", justifyContent: "center", gap: 3 },
   slotText: { fontSize: 12, fontWeight: "600", color: colors.ink, textAlign: "center" },
-  slotHint: { fontSize: 10, color: colors.muted }, unavailable: { opacity: 0.4, backgroundColor: colors.lavenderLight },
+  slotHint: { fontSize: 12, color: colors.muted }, unavailable: { opacity: 0.4, backgroundColor: colors.lavenderLight },
   visit: { padding: 14, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, backgroundColor: colors.lavenderLight },
 });
