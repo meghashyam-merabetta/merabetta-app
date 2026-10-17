@@ -24,6 +24,9 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { PriceSummary } from "./src/components/PriceSummary";
+import { CouponPicker } from "./src/components/CouponPicker";
+import type { Coupon } from "./src/services/commerce";
 import { LabCheckout, CollectionSelection } from "./src/components/LabCheckout";
 import { RedcliffeParameters } from "./src/components/RedcliffeParameters";
 import { TestCard, TestDetails } from "./src/components/TestPresentation";
@@ -146,8 +149,8 @@ function Main() {
   useEffect(() => { checkoutScroll.current?.scrollTo({ y: 0, animated: false }); }, [labStep]);
   const bookingKey = useRef("");
   const bookingFingerprint = useRef("");
-  const [coupon, setCoupon] = useState(false);
-  const [couponText, setCouponText] = useState("");
+  const [productCoupon, setProductCoupon] = useState<Coupon | null>(null);
+  const [labCoupon, setLabCoupon] = useState<Coupon | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [expanded, setExpanded] = useState<number[]>([]);
   const [orderFilter, setOrderFilter] = useState("All Orders");
@@ -163,6 +166,10 @@ function Main() {
   const [trust, setTrust] = useState("NABL");
   const route = stack.length ? stack[stack.length - 1] : undefined;
   const page = route?.page || tab;
+  useEffect(() => {
+    setLabCoupon(null);
+    setProductCoupon(null);
+  }, [page, labStep, cartSection, state.user?.id]);
   useEffect(() => {
     if (page === "Lab Tests") setFilter(route?.category || "All");
   }, [page, route?.category, route?.labId]);
@@ -181,7 +188,9 @@ function Main() {
     .filter((p) => state.cart[p.id])
     .map((p) => ({ ...p, quantity: state.cart[p.id] }));
   const cartItems = sectionItems(allCartItems, cartSection);
-  const bill = cartSection === "Labs" ? { ...totals(cartItems, false), delivery: 0, total: totals(cartItems, false).subtotal } : totals(cartItems, coupon);
+  const coupon = cartSection === "Labs" ? labCoupon : productCoupon;
+  const bill = totals(cartItems, coupon, cartSection === "Labs" ? "labs" : "products");
+  const couponPicker = () => <CouponPicker key={cartSection} scope={cartSection === "Labs" ? "labs" : "products"} value={coupon} onChange={cartSection === "Labs" ? setLabCoupon : setProductCoupon} disabled={placing} />;
   const sectionOrders = state.orders.filter(o => o.kind ? o.kind === (orderSection === "Labs" ? "labs" : "products") : o.items.some(i => Boolean((i.snapshot || catalog.find(p => p.id === i.id))?.lab) === (orderSection === "Labs"))).map(o => { const items=o.items.filter(i=>Boolean((i.snapshot || catalog.find(p=>p.id===i.id))?.lab)===(orderSection==="Labs")); return items.length===o.items.length ? o : {...o,items,total:items.reduce((n,i)=>n+((i.snapshot || catalog.find(p=>p.id===i.id))?.price || 0)*i.quantity,0)}; });
   useEffect(() => {
     if (!state.user?.id) return;
@@ -377,37 +386,7 @@ function Main() {
       </Pressable>
     </View>
   );
-  const summary = () => (
-    <Card>
-      <Text style={s.heading}>Price summary</Text>
-      {[
-        ["Item total", `₹${bill.mrp}`],
-        ["Product savings", `−₹${bill.mrp - bill.subtotal}`],
-        ["Coupon discount", `−₹${bill.discount}`],
-        ["Delivery", bill.delivery ? `₹${bill.delivery}` : "FREE"],
-      ].map(([a, b]) => (
-        <View key={a} style={s.between}>
-          <Text style={s.muted}>{a}</Text>
-          <Text
-            style={[
-              s.text,
-              { color: a === "Item total" ? colors.ink : colors.accent },
-            ]}
-          >
-            {b}
-          </Text>
-        </View>
-      ))}
-      <View style={s.divider} />
-      <View style={s.between}>
-        <Text style={s.heading}>Total amount</Text>
-        <Text style={s.title}>₹{bill.total}</Text>
-      </View>
-      <Text style={s.tiny}>
-        All prices include applicable taxes. Demo pricing.
-      </Text>
-    </Card>
-  );
+  const summary = () => <PriceSummary bill={bill} coupon={coupon} labs={cartSection === "Labs"} />;
   const toggle = (i: number) =>
     setExpanded((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
   const prepareRecipient = () => {
@@ -453,7 +432,7 @@ function Main() {
     if (cartSection === "Products") {setPaymentOpen(true);return;}
     placingRef.current=true;setPlacing(true);setError("");
     try {
-      const payload = {memberId:recipientDraft.id, address:recipientSnapshot(recipientDraft).address, notes:recipientDraft.notes, ...collection, items:cartItems.map(p=>({id:p.id,quantity:p.quantity}))};
+      const payload = {couponCode: labCoupon?.code, memberId:recipientDraft.id, address:recipientSnapshot(recipientDraft).address, notes:recipientDraft.notes, ...collection, items:cartItems.map(p=>({id:p.id,quantity:p.quantity}))};
       const fingerprint=JSON.stringify(payload);
       if(bookingFingerprint.current!==fingerprint){bookingKey.current="booking-"+Date.now()+"-"+Math.random().toString(36).slice(2);bookingFingerprint.current=fingerprint;}
       const order = await request<Order>("/lab-bookings", "POST", {...payload,requestKey:bookingKey.current});
@@ -467,7 +446,7 @@ function Main() {
     const problem=checkoutProblem(); if(problem){setError(problem);return;}
     placingRef.current=true;setPlacing(true);setError("");
     try {
-      const body={items:cartItems.map(p=>({id:p.id,quantity:p.quantity})),address:recipientSnapshot(recipientDraft).address,notes:recipientDraft.notes,coupon};
+      const body={items:cartItems.map(p=>({id:p.id,quantity:p.quantity})),address:recipientSnapshot(recipientDraft).address,notes:recipientDraft.notes,couponCode:productCoupon?.code};
       const fingerprint=JSON.stringify(body);
       if(bookingFingerprint.current!==fingerprint){bookingFingerprint.current=fingerprint;bookingKey.current="product-"+Date.now()+"-"+Math.random().toString(36).slice(2);}
       const order=await request<Order>("/orders","POST",{...body,requestKey:bookingKey.current});
@@ -480,7 +459,7 @@ function Main() {
 
   function render() {
     if (!tests.length && (page === "Lab Categories" || page === "Lab Tests" || (page === "Cart" && cartSection === "Labs") || (page === "Checkout" && cartSection === "Labs")) && (labLoading || labError || labSync.status !== "complete"))
-      return !labError ? <View style={s.empty}><ActivityIndicator color={colors.purple} /><Text style={s.muted}>Loading tests…</Text></View> : <Empty title="Could not load Redcliffe tests" description={labError} action="Retry" onPress={reloadLabs} />;
+      return !labError ? <View style={s.empty}><ActivityIndicator color={colors.purple} /><Text style={s.muted}>Loading tests…</Text></View> : <Empty title="Could not load Merabetta tests" description={labError} action="Retry" onPress={reloadLabs} />;
     if (catalogLoading)
       return (
         <View style={s.empty}>
@@ -890,41 +869,7 @@ function Main() {
               </View>
             </Card>
           ))}
-          {cartSection === "Products" && <Card>
-            <View style={s.row}>
-              <Icon name="ticket-outline" color={colors.orange} />
-              <Text style={s.heading}>A little extra savings</Text>
-            </View>
-            <View style={s.row}>
-              <TextInput
-                style={[s.field, { flex: 1 }]}
-                accessibilityLabel="Coupon code"
-                placeholder="Enter coupon code"
-                placeholderTextColor={colors.muted}
-                autoCapitalize="characters"
-                value={couponText}
-                onChangeText={setCouponText}
-              />
-              <Pressable
-                onPress={() => {
-                  if (coupon) {
-                    setCoupon(false);
-                    setCouponText("");
-                  } else if (couponText.trim().toUpperCase() === "MERA20") {
-                    setCoupon(true);
-                    notify("MERA20 applied");
-                  } else notify("Try MERA20 for 20% off, up to ₹200");
-                }}
-              >
-                <Text style={s.link}>{coupon ? "Remove" : "Apply"}</Text>
-              </Pressable>
-            </View>
-            <Text style={s.tiny}>
-              {coupon
-                ? "MERA20 applied · 20% off, up to ₹200"
-                : "Use MERA20 for 20% off, up to ₹200"}
-            </Text>
-          </Card>}
+
           {summary()}
           <Button
             label={cartSection === "Labs" ? "Proceed to booking" : `Proceed to checkout - Rs. ${bill.total}`}
@@ -961,43 +906,7 @@ function Main() {
     if (page === "Offers & Coupons")
       return (
         <>
-          {/* <Card>
-            <View style={s.row}>
-              <View style={[s.avatar, { backgroundColor: "#fff0df" }]}>
-                <Icon name="ticket" color={colors.orange} />
-              </View>
-              <View>
-                <Text style={[s.heading, { color: colors.accent }]}>
-                  20% OFF your next order
-                </Text>
-                <Text style={s.muted}>
-                  A little more care. A little less to pay.
-                </Text>
-              </View>
-            </View>
-            <Text style={s.muted}>
-              Get 20% off, up to ₹200, on all demo products and lab tests.
-            </Text>
-            <View
-              style={[
-                s.between,
-                { backgroundColor: "#fff0f0", padding: 13, borderRadius: 12 },
-              ]}
-            >
-              <Text style={{ fontWeight: "700", color: colors.orange }}>
-                MERA20
-              </Text>
-              <Pressable
-                onPress={() => {
-                  setCouponText("MERA20");
-                  setCoupon(true);
-                  notify("Coupon applied to your cart");
-                }}
-              >
-                <Text style={s.link}>Apply coupon</Text>
-              </Pressable>
-            </View>
-          </Card> */}
+
           <Card>
             <Icon name="heart-circle" color={colors.orange} size={36} />
             <Text style={s.heading}>A little VIP treatment</Text>
@@ -1289,7 +1198,7 @@ function Main() {
         </>
       );
     if (page === "Checkout" && cartSection === "Labs")
-      return <LabCheckout step={labStep} onStepChange={step => { setLabStep(step); setError(""); }} items={cartItems} recipient={recipientDraft} onRecipientChange={changeRecipient} saved={state.recipients} accountName={state.user?.name || ""} selection={collection} onSelectionChange={value => { setCollection(value); setError(""); }} busy={placing} error={error} onBook={placeOrder} onCart={() => switchTab("Cart")} />;
+      return <LabCheckout coupon={labCoupon} couponPicker={couponPicker()} step={labStep} onStepChange={step => { setLabStep(step); setError(""); }} items={cartItems} recipient={recipientDraft} onRecipientChange={changeRecipient} saved={state.recipients} accountName={state.user?.name || ""} selection={collection} onSelectionChange={value => { setCollection(value); setError(""); }} busy={placing} error={error} onBook={placeOrder} onCart={() => switchTab("Cart")} />;
     if (page === "Checkout")
       return (
         <>
@@ -1319,6 +1228,7 @@ function Main() {
           />
 
           <Card><Text style={s.heading}>{cartSection === "Labs" ? "Payment after booking" : "HDFC secure payment"}</Text><Text style={s.muted}>{cartSection === "Labs" ? "You will receive payment information shortly after your booking is created." : "Your order is saved before opening the secure HDFC payment page."}</Text></Card>
+          {couponPicker()}
           {summary()}
           {error.length > 0 && <Text style={s.error}>{error}</Text>}
           <Button
@@ -1901,7 +1811,7 @@ Phone: +91 89991 88267
                   <Button
                     loading={accountBusy}
                     label={accountBusy ? "Deleting account..." : "Delete account & data"}
-                    onPress={async () => { if (accountBusy) return; setAccountBusy(true); try { await deleteAccount(); setDeleteModal(false); switchTab("Home"); setMessages([]); setRecipientDraft(emptyRecipient()); setCoupon(false); setCouponText(""); } catch(e) { setDeleteModal(false); notify(e instanceof Error ? e.message : "Could not delete account."); } finally { setAccountBusy(false); } }}
+                    onPress={async () => { if (accountBusy) return; setAccountBusy(true); try { await deleteAccount(); setDeleteModal(false); switchTab("Home"); setMessages([]); setRecipientDraft(emptyRecipient()); setLabCoupon(null); setProductCoupon(null); } catch(e) { setDeleteModal(false); notify(e instanceof Error ? e.message : "Could not delete account."); } finally { setAccountBusy(false); } }}
                   />
                   <Button
                     secondary

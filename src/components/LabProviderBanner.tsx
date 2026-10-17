@@ -7,12 +7,12 @@ import { asset } from '../services/assets';
 export function LabProviderBanner({ lab }: { lab: Lab }) {
   return <View style={styles.bannerShell}><LinearGradient colors={['#4E276B', '#76409A', '#F37C3B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
     <View style={styles.copy}>
-      <Text accessibilityRole="header" style={styles.name}>{lab.name}</Text>
+      <Text accessibilityRole="header" style={styles.name}>{lab.id === 'redcliffe' ? 'Merabetta' : lab.name}</Text>
       <Text style={styles.caption}>{lab.homeCollection ? 'Trusted home sample collection' : 'Trusted tests and health packages'}</Text>
-      <View style={styles.partner}><Text style={styles.partnerText}>MERABETTA LAB PARTNER</Text></View>
+      <View style={styles.partner}><Text style={styles.partnerText}>MERABETTA CARE</Text></View>
     </View>
     <View style={styles.logoFrame}>
-      <Image source={lab.id === 'redcliffe' ? require('../../assets/images/redcliffe-logo.png') : asset(lab.image)} resizeMode="contain" style={styles.logo} accessibilityLabel={`${lab.name} logo`} />
+      <Image source={lab.id === 'redcliffe' ? require('../../assets/images/merabetta-logo.png') : asset(lab.image)} resizeMode="contain" style={styles.logo} accessibilityLabel={`${lab.id === 'redcliffe' ? 'Merabetta' : lab.name} logo`} />
     </View>
   </LinearGradient></View>;
 }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { totals, isEmail, verifyDemoOtp } from "../src/services/commerce.ts";
 test("empty cart never incurs delivery charges", () =>
-  assert.deepEqual(totals([], true), {
+  assert.deepEqual(totals([], {code:"TEST",scope:"both",percent:20,max_discount_paise:20000}), {
     subtotal: 0,
     mrp: 0,
     discount: 0,
@@ -17,19 +17,19 @@ test("quantities, discounts and delivery reconcile", () =>
         { price: 52, mrp: 86, quantity: 2 },
         { price: 249, mrp: 349, quantity: 1 },
       ],
-      true,
+      {code:"TEST",scope:"both",percent:20,max_discount_paise:20000},
     ),
     {
       subtotal: 353,
       mrp: 521,
-      discount: 71,
+      discount: 70.6,
       delivery: 40,
-      total: 322,
-      savings: 239,
+      total: 322.4,
+      savings: 238.6,
     },
   ));
 test("coupon is capped and shipping is free above threshold", () => {
-  const bill = totals([{ price: 1499, mrp: 2199, quantity: 2 }], true);
+  const bill = totals([{ price: 1499, mrp: 2199, quantity: 2 }], {code:"TEST",scope:"both",percent:20,max_discount_paise:20000});
   assert.equal(bill.discount, 200);
   assert.equal(bill.delivery, 0);
   assert.equal(bill.total, 2798);
@@ -43,6 +43,17 @@ test("email validation rejects missing domain and spaces", () => {
   assert.ok(isEmail("person@example.com"));
   for (const x of ["bad", "p@", "p@a", "p x@example.com"])
     assert.equal(isEmail(x), false);
+});
+test("lab coupon uses offer prices and charges collection below discounted 599", () => {
+  const coupon = { code: "LAB10", scope: "labs" as const, percent: 10, max_discount_paise: 10000 };
+  const items = [{ price: 100, mrp: 199, quantity: 3 }];
+  const bill = totals(items, coupon, "labs");
+  assert.equal(bill.discount, 30);
+  assert.equal(bill.delivery, 150);
+  assert.equal(bill.total, 420);
+  assert.equal(totals(items, null, "labs").total, 450);
+  assert.equal(totals([{price:599,mrp:599,quantity:1}], null, "labs").delivery, 0);
+  assert.equal(totals([{price:599,mrp:599,quantity:1}], coupon, "labs").delivery, 150);
 });
 test("demo code must match and expires after five minutes", () => {
   assert.ok(verifyDemoOtp("123456", 1000, 2000));

@@ -61,7 +61,8 @@ export function Profile({ name, phone, email, onNavigate, onDelete, onLogout, bu
 
     <View style={styles.group}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>Account</Text>
-      <Button secondary loading={busy} disabled={busy} label={busy ? 'Signing out...' : 'Sign out'} onPress={onLogout} />
+      <Button secondary loading={busy} disabled={busy} label={busy ? 'Signing out...' : 'Sign out of all devices'} onPress={onLogout} />
+      <Text style={styles.description}>Signs out your account on every phone and browser.</Text>
       <Pressable accessibilityRole="button" onPress={onDelete} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
         <Icon name="trash-outline" size={17} color="#A33A43" /><Text style={styles.deleteText}>Delete my account</Text>
       </Pressable>

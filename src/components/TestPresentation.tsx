@@ -34,7 +34,7 @@ export function TestCard({ product: test, onOpen, onAdd, inCart, onCart }: Props
       <TestRail test={test} />
       <View style={styles.ticketBody}>
         <View style={s.between}>
-          <Text style={styles.label}>REDCLIFFE LABS</Text>
+          <Text style={styles.label}>MERABETTA</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={`View details for ${test.name}`} onPress={onOpen} style={({ pressed }) => [styles.titlePress, pressed && styles.pressed]}>
           <Text numberOfLines={2} style={styles.name}>{test.name}</Text>
@@ -73,7 +73,7 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
         <View style={styles.ticketTop}>
           <TestRail test={test} />
           <View style={[styles.ticketBody, styles.detailBody]}>
-            <View style={s.between}><Text style={[styles.label, { flex: 1 }]}>{test.labName || 'REDCLIFFE LABS'}</Text></View>
+            <View style={s.between}><Text style={[styles.label, { flex: 1 }]}>Merabetta</Text></View>
             <Text accessibilityRole="header" style={[styles.name, styles.detailName]}>{test.name}</Text>
             {!!test.subtitle && test.subtitle !== test.name && <Text style={styles.body}>{test.subtitle}</Text>}
             <View style={styles.facts}>

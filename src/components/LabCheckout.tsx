@@ -6,7 +6,10 @@ import { request } from "../services/customer-api";
 import { addressError, formatAddress, personError, Recipient } from "../services/recipients";
 import { colors, s } from "../theme";
 import { Button, Card, Icon, Loader } from "./ui";
+import { PriceSummary } from "./PriceSummary";
 import { RecipientForm } from "./RecipientForm";
+
+import { totals, type Coupon } from "../services/commerce";
 
 export type CollectionSelection = { collectionDate: string; slotId: string };
 type Day = { date: string; slots: { id: string; label: string; startTime?: string; available: boolean }[] };
@@ -19,7 +22,8 @@ function slotHour(time: Day["slots"][number]) {
 }
 export const collectionDateLabel = (date: string) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
 
-export function LabCheckout({ step, onStepChange, items, recipient, onRecipientChange, saved, accountName, selection, onSelectionChange, busy, error, onBook, onCart }: {
+export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, recipient, onRecipientChange, saved, accountName, selection, onSelectionChange, busy, error, onBook, onCart }: {
+  coupon: Coupon | null; couponPicker: React.ReactNode;
   step: number; onStepChange: (step: number) => void; items: (Product & { quantity: number })[];
   recipient: Recipient; onRecipientChange: (recipient: Recipient) => void; saved: Recipient[]; accountName: string;
   selection: CollectionSelection; onSelectionChange: (selection: CollectionSelection) => void;
@@ -79,7 +83,8 @@ export function LabCheckout({ step, onStepChange, items, recipient, onRecipientC
   const days: Day[] = dates.map(value => ({ date: value, slots: slotResult?.key === requestKey && value === date ? slotResult.slots : [] }));
   const day = days.find(day => day.date === date);
   const slot = day?.slots.find(slot => slot.id === selection.slotId && slot.available);
-  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const bill = totals(items, coupon, "labs");
+
   const changeStep = (next: number) => { setValidation(""); onStepChange(next); };
   const next = () => {
     const problem = !items.length ? "Add at least one test to continue." : step === 1
@@ -99,7 +104,7 @@ export function LabCheckout({ step, onStepChange, items, recipient, onRecipientC
       <Text style={[styles.stepLabel, index === step && { color: colors.purple, fontWeight: "700" }]}>{label}</Text>
     </View>)}</View>
     <View style={{ gap: 5 }}><Text style={styles.eyebrow}>STEP {step + 1} OF 4</Text><Text style={s.title}>{["Your selected tests", "Who is this booking for?", "Where and when?", "Review your booking"][step]}</Text><Text style={s.muted}>{["Check your tests before choosing a family member.", "Select or add the family member taking these tests.", "Choose a collection address and a convenient time.", "Check all details, then create your booking."][step]}</Text></View>
-    {step === 0 && <Card>{tests}<Button secondary label="Edit tests in cart" onPress={onCart} /><View style={s.between}><Text style={s.heading}>Test total</Text><Text style={s.title}>₹{total.toLocaleString("en-IN")}</Text></View></Card>}
+    {step === 0 && <Card>{tests}<Button secondary label="Edit tests in cart" onPress={onCart} /></Card>}
     {(step === 1 || step === 2) && <RecipientForm key={step} value={recipient} onChange={value => { setValidation(""); onRecipientChange(value); }} saved={saved} accountName={accountName} error="" isCheckout hasTests section={step === 1 ? "people" : "addresses"} />}
     {step === 2 && <Card>
       <Text style={s.heading}>Choose collection date</Text>
@@ -145,7 +150,9 @@ export function LabCheckout({ step, onStepChange, items, recipient, onRecipientC
       <Card><View style={s.between}><Text style={s.heading}>Tests</Text><Button secondary label="Edit tests" disabled={busy} onPress={() => changeStep(0)} /></View>{tests}</Card>
       <Card><View style={s.between}><Text style={s.heading}>Family member</Text><Button secondary label="Change member" disabled={busy} onPress={() => changeStep(1)} /></View><Text style={s.text}>{recipient.name}</Text><Text style={s.muted}>{[recipient.relationship === "Self" ? "Myself" : recipient.relationship, recipient.age != null ? `${recipient.age} years` : "", recipient.gender].filter(Boolean).join(" · ")}</Text></Card>
       <Card><View style={s.between}><Text style={s.heading}>Collection visit</Text><Button secondary label="Change visit" disabled={busy} onPress={() => changeStep(2)} /></View><Text style={s.text}>{formatAddress(recipient.address)}</Text><View style={styles.visit}><Icon name="calendar-outline" color={colors.purple} /><View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{date ? collectionDateLabel(date) : "Choose a date"}</Text><Text style={s.text}>{slot?.label || "Select a new time slot"}</Text></View></View>{!!recipient.notes && <Text style={s.muted}>{recipient.notes}</Text>}</Card>
-      <Card><View style={s.between}><Text style={s.heading}>Booking total</Text><Text style={s.title}>₹{total.toLocaleString("en-IN")}</Text></View><Text style={s.muted}>Payment will be collected by Redcliffe.</Text></Card>
+      {couponPicker}
+      <PriceSummary bill={bill} coupon={coupon} labs />
+      <Text style={s.muted}>Payment will be collected by Redcliffe.</Text>
       {!slot && <Text style={s.error}>The selected time is no longer available. Change your collection visit.</Text>}
     </>}
     {!!(validation || error) && <Text accessibilityRole="alert" style={s.error}>{validation || error}</Text>}

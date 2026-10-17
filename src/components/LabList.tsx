@@ -47,15 +47,13 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
                   }}
                 >
                   <Image
-                    source={asset(l.image)}
+                    source={l.id === "redcliffe" ? require("../../assets/images/merabetta-logo.png") : asset(l.image)}
                     style={{ width: 52, height: 52, borderRadius: 10 }}
                   />
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={s.heading}>{l.name}</Text>
-                  <Text style={s.muted}>
-                    {l.city} · ★ {l.rating}
-                  </Text>
+                  {l.id === "redcliffe" && <Text style={{ fontSize: 9, color: colors.muted }}>powered by redcliffe</Text>}
                   <Text style={s.tiny}>{l.description}</Text>
                 </View>
                 <Icon name="chevron-forward" color={l.color} />

@@ -1,11 +1,12 @@
 ﻿import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import { loadSavedItems, saveItemChanges, SavedItems } from './saved-items';
 import type { Product } from '../data/types';
 import { emptyRecipient, formatAddress, Recipient, SavedAddress } from './recipients';
-import { Account, ApiError, customerApi, clearToken } from './customer-api';
+import { Account, ApiError, customerApi, clearToken, onSessionExpired } from './customer-api';
 type UserProfile = { id?: string; name: string; firstName?: string; lastName?: string; dateOfBirth?: string | null; gender?: string | null; phone?: string; email?: string; profileCompleted?: boolean };
-export type Order = { reports?: {id:string;label:string;patientId?:string}[]; paymentUrl?: string | null; totalEstimated?: boolean; additionalMembers?: { id: string; name: string; age: number; gender: string; items: { id: string; quantity: number; snapshot?: Product }[] }[]; kind?: "products" | "labs"; paymentStatus?: string; id: string; date: string; status: string; total: number; items: { id: string; quantity: number; snapshot?: Product; area?: LabArea }[]; address: string; slot: string; collectionDate?: string; slotId?: string; deliveryNotes?: string; recipient?: Recipient; orderedBy?: UserProfile };
+export type Order = { subtotal?: number; discount?: number; collection?: number; delivery?: number; couponCode?: string | null; reports?: {id:string;label:string;patientId?:string}[]; paymentUrl?: string | null; totalEstimated?: boolean; additionalMembers?: { id: string; name: string; age: number; gender: string; items: { id: string; quantity: number; snapshot?: Product }[] }[]; kind?: "products" | "labs"; paymentStatus?: string; id: string; date: string; status: string; total: number; items: { id: string; quantity: number; snapshot?: Product; area?: LabArea }[]; address: string; slot: string; collectionDate?: string; slotId?: string; deliveryNotes?: string; recipient?: Recipient; orderedBy?: UserProfile };
 import type { LabArea } from "../components/LabAreaPicker";
 type State = { labAreas: Record<string, LabArea>; user: UserProfile | null; cart: Record<string, number>; wishlist: string[]; orders: Order[]; address: string; recipients: Recipient[]; addresses: SavedAddress[]; defaultRecipientId: string };
 const initial: State = { labAreas: {}, user: null, cart: {}, wishlist: [], orders: [], address: '', recipients: [], addresses: [], defaultRecipientId: '' };
@@ -27,6 +28,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
  const [savedOwner,setSavedOwner] = useState('');
  const [savedReload,setSavedReload] = useState(0);
  const savedFailed = useRef(false);
+ useEffect(() => onSessionExpired(() => {
+  ++savedGeneration.current;
+  savedFailed.current = true;
+  setSavedOwner('');
+  setAccount(null);
+  setState(initial);
+  setStorageError('');
+  writes.current = writes.current.then(() => AsyncStorage.removeItem('merabetta-demo-v1')).catch(() => {});
+ }), []);
+ useEffect(() => {
+  if (!account?.user.id) return;
+  let checking = false;
+  let disposed = false;
+  const checkSession = async () => {
+   if (disposed || checking || AppState.currentState !== 'active') return;
+   checking = true;
+   try { await customerApi.me(); }
+   catch { /* A 401 clears the session centrally; network failures do not sign users out. */ }
+   finally { checking = false; }
+  };
+  const subscription = AppState.addEventListener('change', status => { if (status === 'active') void checkSession(); });
+  const interval = setInterval(() => { void checkSession(); }, 30000);
+  return () => { disposed = true; subscription.remove(); clearInterval(interval); };
+ }, [account?.user.id]);
  const acceptAccount = (data: Account) => { setAccount(data); setState(p => mergeAccount(p, data)); setStorageError(''); };
  const retrySession = async () => {
   await savedWrites.current;

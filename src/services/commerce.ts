@@ -1,17 +1,20 @@
+export type Coupon = { code: string; scope: "labs" | "products" | "both"; percent: number | string; max_discount_paise: number };
 export function totals(
   items: { price: number; mrp: number; quantity: number }[],
-  coupon: boolean,
+  coupon: Coupon | null | false,
+  scope: "labs" | "products" = "products",
 ) {
-  const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
+  const subtotalPaise = items.reduce((n, i) => n + Math.round(i.price * 100) * i.quantity, 0);
+  const subtotal = subtotalPaise / 100;
   const mrp = items.reduce((n, i) => n + i.mrp * i.quantity, 0);
-  const discount = coupon ? Math.min(200, Math.round(subtotal * 0.2)) : 0;
-  const delivery = subtotal === 0 || subtotal >= 499 ? 0 : 40;
+  const discount = coupon ? Math.min(subtotalPaise, Number(coupon.max_discount_paise), Math.round(subtotalPaise * Number(coupon.percent) / 100)) / 100 : 0;
+  const delivery = scope === "labs" ? (items.length > 0 && Math.round((subtotal - discount) * 100) < 59900 ? 150 : 0) : (subtotal === 0 || subtotal >= 499 ? 0 : 40);
   return {
     subtotal,
     mrp,
     discount,
     delivery,
-    total: subtotal - discount + delivery,
+    total: Math.round((subtotal - discount + delivery) * 100) / 100,
     savings: mrp - subtotal + discount,
   };
 }

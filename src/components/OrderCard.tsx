@@ -58,6 +58,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
       <View style={styles.copy}><Text style={styles.label}>TESTS BOOKED FOR</Text><Text style={styles.name}>{order.recipient.name}</Text><Text style={styles.muted}>{order.recipient.relationship === "Self" ? "Myself" : order.recipient.relationship}</Text></View>
     </View>}
     {!!order.paymentStatus && <Text style={[styles.muted, {paddingHorizontal:16,paddingBottom:12}]}>{order.paymentStatus}</Text>}
+    {order.subtotal !== undefined && <View style={{ paddingHorizontal: 16, gap: 4 }}><Text style={styles.muted}>Subtotal: ?{order.subtotal}</Text><Text style={styles.muted}>Coupon discount{order.couponCode ? ` (${order.couponCode})` : ""}: ??{order.discount || 0}</Text><Text style={styles.muted}>{hasTests ? "Collection charges" : "Delivery"}: ?{hasTests ? order.collection || 0 : order.delivery || 0}</Text></View>}
     <View style={styles.totalRow}>
       <View style={styles.copy}><Text style={styles.label}>ORDER TOTAL</Text><Text style={styles.total}>₹{order.total.toLocaleString("en-IN")}</Text></View>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${expanded ? "Hide" : "View"} details for order ${order.id}`} onPress={() => setExpanded(!expanded)} style={styles.detailsButton}>

@@ -30,7 +30,7 @@ export function LabCategories({ name, tests, onSelect }: {
     <View style={styles.floatingControls}>
     <View style={styles.labRow}>
       <Icon name="flask-outline" size={16} color={colors.purple} />
-      <Text style={styles.labName}>{name}</Text>
+      <Text style={styles.labName}>{name.replace(/redcliffe(?: labs)?/ig, "Merabetta")}</Text>
     </View>
 
     <View style={[styles.tabBar, fontScale > 1.3 && { flexDirection: 'column' }]}>

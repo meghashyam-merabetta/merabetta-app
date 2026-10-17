@@ -45,9 +45,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       try {
         const labs = await request<{ data: Lab[] }>("/labs/lablisting?limit=100");
         if (current !== generation.current) return;
-        setDirectory(labs.data);
+        setDirectory(labs.data.map(lab => lab.id === "redcliffe" ? { ...lab, name: "Merabetta", description: "Trusted tests and health packages" } : lab));
         const tests = await request<{ data: Product[]; sync?: Value["labSync"] }>("/redcliffe/catalog");
-        if (current === generation.current) { setRemoteTests(tests.data); setLabSync(tests.sync || { status: "complete" }); }
+        if (current === generation.current) { setRemoteTests(tests.data.map(test => ({ ...test, labName: "Merabetta" }))); setLabSync(tests.sync || { status: "complete" }); }
       } catch (e) { if (current === generation.current) { setLabError(e instanceof Error ? e.message : "Could not load lab tests."); } }
       finally { if (current === generation.current) setLabLoading(false); }
     })();

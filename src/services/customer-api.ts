@@ -9,10 +9,17 @@ const developmentBase = Platform.OS === "web" ? "http://localhost:3000" : `http:
 const base = (process.env.EXPO_PUBLIC_CUSTOMER_API_URL || (__DEV__ ? developmentBase : "")).replace(/\/$/, "");
 const key = "merabetta-customer-token";
 let token: string | null = null;
+let sessionVersion = 0;
+const expiredListeners = new Set<() => void>();
+export function onSessionExpired(listener: () => void) {
+  expiredListeners.add(listener);
+  return () => { expiredListeners.delete(listener); };
+}
 export class ApiError extends Error { constructor(message: string, public status: number) { super(message); } }
 export async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   if (!base) throw new Error("Set EXPO_PUBLIC_CUSTOMER_API_URL for this app build.");
   if (Platform.OS !== "web" && !token) token = await SecureStore.getItemAsync(key);
+  const requestVersion = sessionVersion;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), path === "/redcliffe/catalog" ? 120000 : path.includes("/reports/") ? 45000 : (path.startsWith("/lab-bookings") || path.startsWith("/orders")) && method === "POST" ? 45000 : 15000);
   try {
@@ -21,6 +28,12 @@ export async function request<T>(path: string, method = "GET", body?: unknown): 
       headers: { "Content-Type": "application/json", ...(Platform.OS !== "web" ? { "X-App-Client": "native", ...(token ? { Authorization: `Bearer ${token}` } : {}) } : {}) },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
+    if (response.status === 401 && !path.startsWith('/auth/otp/') && requestVersion === sessionVersion) {
+      // Ignore failures from requests belonging to an older login.
+      const clearing = clearToken();
+      expiredListeners.forEach(listener => listener());
+      await clearing;
+    }
     const data = response.status === 204 ? undefined : await response.json();
     if (!response.ok) throw new ApiError(data?.details?.[0]?.message || data?.error || "Request failed", response.status);
     return data as T;
@@ -33,6 +46,7 @@ export const customerApi = {
   requestOtp: (method: "phone" | "email", contact: string) => request<{ challengeId: string; devCode?: string; expiresIn: number; resendAfter: number }>("/auth/otp/request", "POST", { method, contact }),
   verifyOtp: async (challengeId: string, code: string) => {
     const data = await request<Account>("/auth/otp/verify", "POST", { challengeId, code, deviceInfo: { platform: Platform.OS, osVersion: String(Platform.Version) } });
+    ++sessionVersion;
     if (Platform.OS !== "web" && data.token) { token = data.token; await SecureStore.setItemAsync(key, token); }
     delete data.token;
     return data;
@@ -43,7 +57,7 @@ export const customerApi = {
   saveMember: (body: unknown, id?: string) => request<Account>("/customers/me/family-members" + (id ? `/${id}` : ""), id ? "PUT" : "POST", body),
   deleteAddress: (id: string) => request<Account>(`/customers/me/addresses/${id}`, "DELETE", {}),
   deleteMember: (id: string) => request<Account>(`/customers/me/family-members/${id}`, "DELETE", {}),
-  logout: async () => { try { await request("/auth/logout", "POST", {}); } catch(e) { if (!(e instanceof ApiError && e.status === 401)) throw e; } await clearToken(); },
+  logout: async () => { await request("/auth/logout-all", "POST", {}); await clearToken(); },
   deleteAccount: async () => { await request("/customers/me", "DELETE", {}); await clearToken(); },
 };
-export async function clearToken() { token = null; if (Platform.OS !== "web") await SecureStore.deleteItemAsync(key); }
+export async function clearToken() { ++sessionVersion; token = null; if (Platform.OS !== "web") await SecureStore.deleteItemAsync(key); }
