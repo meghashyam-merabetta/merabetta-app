@@ -92,7 +92,7 @@ export function LabCheckout({ step, onStepChange, items, recipient, onRecipientC
     <Image source={asset(item.image)} resizeMode="contain" style={styles.image} />
     <View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{item.name}</Text><Text style={s.muted}>{item.labName || "Lab test"} · Qty {item.quantity}</Text><Text style={styles.price}>₹{(item.price * item.quantity).toLocaleString("en-IN")}</Text></View>
   </View>)}</View>;
-  return <View style={{ gap: 18 }}>
+  return <View style={{ gap: 12 }}>
     <Modal visible={serviceModal} transparent animationType="fade" onRequestClose={() => setServiceModal(false)}><View style={s.modal}><Card><View style={{ alignItems: "center" }}><Icon name="location-outline" size={36} color={colors.purple} /></View><Text style={s.title}>Sorry, we cannot collect here yet</Text><Text style={s.muted}>We are sorry, home sample collection is currently unavailable at this location. Please select another address or add a new one to continue.</Text><Button label="Select another address" onPress={() => { setServiceModal(false); onStepChange(2); }} /></Card></View></Modal>
     <View style={styles.progress}>{["Tests", "Member", "Visit", "Review"].map((label, index) => <View key={label} style={styles.progressItem}>
       <View style={[styles.number, index <= step && { backgroundColor: colors.purple }]}>{index < step ? <Icon name="checkmark" size={17} color="#fff" /> : <Text style={{ color: index === step ? "#fff" : colors.muted, fontWeight: "700" }}>{index + 1}</Text>}</View>
@@ -155,15 +155,15 @@ export function LabCheckout({ step, onStepChange, items, recipient, onRecipientC
 }
 
 const styles = StyleSheet.create({
-  progress: { flexDirection: "row", padding: 16, borderRadius: 20, backgroundColor: colors.lavenderLight },
+  progress: { flexDirection: "row", padding: 12, borderRadius: 20, backgroundColor: colors.lavenderLight },
   progressItem: { flex: 1, alignItems: "center", gap: 7 }, number: { width: 30, height: 30, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: "#fff" }, stepLabel: { fontSize: 13, color: colors.muted },
   eyebrow: { color: colors.purple, fontWeight: "700", fontSize: 12, letterSpacing: 1.5 },
   test: { flexDirection: "row", gap: 12, alignItems: "center" }, image: { width: 58, height: 58, borderRadius: 12, backgroundColor: colors.lavenderLight }, price: { fontSize: 14, fontWeight: "700", color: colors.purple },
-  date: { width: 72, minHeight: 112, borderRadius: 17, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center", padding: 10, gap: 4 },
+  date: { width: 72, minHeight: 88, borderRadius: 17, backgroundColor: colors.lavenderLight, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center", padding: 10, gap: 4 },
   selected: { backgroundColor: colors.purple, borderColor: colors.purple }, dateText: { fontSize: 13, color: colors.muted }, dateNumber: { fontSize: 24, fontWeight: "800", color: colors.ink }, white: { color: "#fff" },
   slotGroup: { gap: 10 }, groupTitle: { fontSize: 13, fontWeight: "700", color: colors.ink },
   slots: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  slot: { width: "48%", minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 6, paddingVertical: 10, alignItems: "center", justifyContent: "center", gap: 3 },
+  slot: { width: "48%", minHeight: 48, borderRadius: 12, backgroundColor: colors.lavenderLight, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 6, paddingVertical: 10, alignItems: "center", justifyContent: "center", gap: 3 },
   slotText: { fontSize: 12, fontWeight: "600", color: colors.ink, textAlign: "center" },
   slotHint: { fontSize: 12, color: colors.muted }, unavailable: { opacity: 0.4, backgroundColor: colors.lavenderLight },
   visit: { padding: 14, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, backgroundColor: colors.lavenderLight },

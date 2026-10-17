@@ -63,7 +63,7 @@ export function LocationSelect({ state, city, onChange }: { state: string; city:
 const styles = StyleSheet.create({
   flex: { flex: 1 }, screen: { flex: 1, backgroundColor: colors.lavenderLight },
   group: { gap: 8 }, label: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  field: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: 8, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: "#fcfaff" },
+  field: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: 8, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface },
   disabled: { opacity: 0.55 }, value: { ...inputTypography, flex: 1, fontSize: 16, color: colors.ink }, placeholder: { color: "#777380" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 20, paddingVertical: 12 },
   title: { flex: 1, fontSize: 22, fontWeight: "700", color: colors.ink }, close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },

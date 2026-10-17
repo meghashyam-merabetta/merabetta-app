@@ -1,3 +1,5 @@
+import { Profile } from "./src/components/Profile";
+import { LabProviderBanner } from "./src/components/LabProviderBanner";
 import { sectionItems, removePurchased } from "./src/services/cart";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -31,7 +33,7 @@ import { OrderCard } from "./src/components/OrderCard";
 import { OrderFilters } from "./src/components/OrderFilters";
 import { ProductLabTabs } from "./src/components/ProductLabTabs";
 import { Auth } from "./src/components/Auth";
-import { HomeCareIntro, HomeFutureCare } from "./src/components/HomeCare";
+import { HomeCareIntro, HomeFutureCare, HomeLabFeature } from "./src/components/HomeCare";
 import { HomeBanners } from "./src/components/HomeBanners";
 import {
   Banner,
@@ -255,7 +257,7 @@ function Main() {
       <View style={s.grid}>
         {items.map((p) => p.lab ? (
           <TestCard key={p.id} product={p} onOpen={() => go("Product Details", { id: p.id })}
-            onAdd={() => addItem(p)} onWish={() => wish(p.id)} wished={state.wishlist.includes(p.id)}
+            onAdd={() => addItem(p)}
             inCart={!!state.cart[p.id]} onCart={() => { setCartSection("Labs"); switchTab("Cart"); }} />
         ) : (
           <ProductCard
@@ -297,9 +299,9 @@ function Main() {
           accessibilityState={{ selected: value === x }}
           key={x}
           onPress={() => set(x)}
-          style={[s.pill, value === x && { backgroundColor: colors.orange }]}
+          style={[s.pill, value === x && s.selectedPill]}
         >
-          <Text style={[s.pillText, value === x && { color: "#fff" }]}>
+          <Text style={[s.pillText, value === x && s.selectedPillText]}>
             {x}
           </Text>
         </Pressable>
@@ -320,7 +322,7 @@ function Main() {
             width: full ? "30.8%" : "22.5%",
             flexGrow: 1,
             backgroundColor: "#fff",
-            borderRadius: 16,
+            borderRadius: 20,
             paddingVertical: full ? 18 : 12,
             alignItems: "center",
             gap: 9,
@@ -541,7 +543,7 @@ function Main() {
                 onLabs={() => switchTab("Labs")}
                 onOrders={() => go("My Orders")}
               />
-              <View>
+              <View style={{ gap: 12 }}>
                 <Section
                   title="Shop by category"
                   action="View all"
@@ -550,9 +552,9 @@ function Main() {
                 {categoryGrid()}
               </View>
               <View style={[s.success, { justifyContent: "space-between" }]}>
-                <View style={s.row}>
+                <View style={[s.row, { flex: 1 }]}>
                   <Icon name="bicycle-outline" color={colors.accent} />
-                  <View>
+                  <View style={{ flex: 1 }}>
                     <Text style={[s.text, { fontWeight: "700" }]}>
                       Care, delivered to your door
                     </Text>
@@ -563,7 +565,7 @@ function Main() {
                 </View>
                 <Icon name="arrow-forward" size={17} color={colors.accent} />
               </View>
-              <View>
+              <View style={{ gap: 12 }}>
                 <Section
                   title="Everyday favourites"
                   action="View all"
@@ -571,35 +573,7 @@ function Main() {
                 />
                 {cards(products.slice(0, 2))}
               </View>
-              <View>
-                <Section
-                  title="A healthier you starts here"
-                  action="Explore labs"
-                  onPress={() => switchTab("Labs")}
-                />
-                <Card>
-                  <View style={s.row}>
-                    <Icon
-                      name="flask-outline"
-                      size={32}
-                      color={colors.accent}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.heading}>
-                        Choose the right lab for you
-                      </Text>
-                      <Text style={s.muted}>
-                        {labs.length} labs · Compare tests and prices
-                      </Text>
-                    </View>
-                  </View>
-                  <Button
-                    secondary
-                    label="Choose a lab"
-                    onPress={() => switchTab("Labs")}
-                  />
-                </Card>
-              </View>
+              <HomeLabFeature onLabs={() => switchTab("Labs")} />
               <HomeFutureCare onSupport={() => go("Customer Support")} />
               <View style={[s.row, { justifyContent: "space-around" }]}>
                 {[
@@ -666,23 +640,6 @@ function Main() {
       );
       return (
         <>
-          {lab && selectedLab && (
-            <Card style={{ backgroundColor: selectedLab.bg }}>
-              <View style={s.between}>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={s.title}>{selectedLab.name}</Text>
-                  <Text style={s.muted}>{selectedLab.description}</Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Change lab"
-                  onPress={() => switchTab("Labs")}
-                >
-                  <Text style={s.link}>Change lab</Text>
-                </Pressable>
-              </View>
-            </Card>
-          )}
           <Search
             value={search}
             onChange={setSearch}
@@ -690,10 +647,9 @@ function Main() {
               lab ? "Search tests and health packages..." : "Search products..."
             }
           />
-          {chips(
-            lab && route?.category
-              ? [route.category, "All", ...Array.from(new Set(source.flatMap((p) => p.categories?.length ? p.categories : [p.category]))).filter(category => category !== route.category && category !== "All")]
-              : ["All", ...Array.from(new Set(source.flatMap((p) => p.categories?.length ? p.categories : [p.category])))],
+          {lab && selectedLab && <LabProviderBanner lab={selectedLab} />}
+          {!lab && chips(
+            ["All", ...Array.from(new Set(source.flatMap((p) => p.categories?.length ? p.categories : [p.category])))],
             filter,
             setFilter,
           )}
@@ -726,7 +682,7 @@ function Main() {
     }
     if (page === "Product Details" && selected?.lab)
       return <TestDetails key={selected.id} product={selected} onAdd={() => addItem(selected)}
-        onWish={() => wish(selected.id)} wished={state.wishlist.includes(selected.id)} inCart={!!state.cart[selected.id]}
+        inCart={!!state.cart[selected.id]}
         onCart={() => { setCartSection("Labs"); switchTab("Cart"); }}
         homeCollection={!!labs.find(lab => lab.id === selected.labId)?.homeCollection}
         onInfo={info => go(info as Page, { id: selected.id })} />;
@@ -734,7 +690,7 @@ function Main() {
       return (
         <>
           <View
-            style={{ backgroundColor: "#fff", borderRadius: 24, padding: 20 }}
+            style={{ backgroundColor: colors.lavenderLight, borderRadius: 18, padding: 14 }}
           >
             <Image
               source={asset(selected.image)}
@@ -988,88 +944,20 @@ function Main() {
         />
       )}</>;
     if (page === "Profile")
-      return (
-        <>
-          <Card>
-            <View style={s.row}>
-              <View
-                style={[s.avatar, { width: 60, height: 60, borderRadius: 22 }]}
-              >
-                <Text style={[s.title, { color: colors.accent, fontSize: 26 }]}>
-                  {(state.user?.name || state.user?.email || "M")
-                    .charAt(0)
-                    .toUpperCase()}
-                </Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.title}>{state.user?.name || "My account"}</Text>
-                <Text style={s.muted}>
-                  {state.user?.phone
-                    ? `+91 ${state.user.phone}`
-                    : state.user?.email}
-                </Text>
-                <Text style={[s.tiny, { color: colors.accent }]}>
-                  Your everyday wellness companion
-                </Text>
-              </View>
-            </View>
-          </Card>
-          <View style={s.row}>
-            {[
-              ["My Orders", "bag-handle-outline"],
-              ["Wishlist", "heart-outline"],
-              ["Offers & Coupons", "ticket-outline"],
-            ].map(([p, icon]) => (
-              <Pressable
-                key={p}
-                onPress={() => go(p as Page)}
-                style={[s.card, { flex: 1, alignItems: "center", padding: 13 }]}
-              >
-                <Icon name={icon as IconName} color={colors.purple} />
-                <Text style={[s.tiny, { color: colors.ink }]}>
-                  {p === "Offers & Coupons" ? "Offers" : p}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <Card>
-            {(
-              [
-                "Family & Addresses",
-                "FAQs",
-                "Return & Refund Policy",
-                "Privacy Policy",
-                "Terms & Conditions",
-                "Customer Support",
-              ] as Page[]
-            ).map((p) => (
-              <Row
-                key={p}
-                title={p}
-                onPress={() => {
-                  if (p === "Family & Addresses") prepareRecipient();
-                  go(p);
-                }}
-              />
-            ))}
-            <Row
-              title="Delete my account"
-              onPress={() => setDeleteModal(true)}
-            />
-          </Card>
-          <Button
-            secondary
-            loading={accountBusy}
-            label={accountBusy ? "Signing out..." : "Sign out"}
-            onPress={async () => { if (accountBusy) return; setAccountBusy(true); try { await logout(); switchTab("Home"); } catch(e) { notify(e instanceof Error ? e.message : "Could not sign out."); } finally { setAccountBusy(false); } }}
-          />
-          <Text style={[s.tiny, { textAlign: "center" }]}>
-            MERABETTA · VERSION 1.0.0{"\n"}Made with care, for your care.
-          </Text>
-        </>
-      );
+      return <Profile
+        name={state.user?.name}
+        phone={state.user?.phone}
+        email={state.user?.email}
+        onNavigate={(destination) => {
+          if (destination === "Family & Addresses") prepareRecipient();
+          go(destination);
+        }}
+        onDelete={() => setDeleteModal(true)}
+        busy={accountBusy}
+        onLogout={async () => { if (accountBusy) return; setAccountBusy(true); try { await logout(); switchTab("Home"); } catch(e) { notify(e instanceof Error ? e.message : "Could not sign out."); } finally { setAccountBusy(false); } }}
+      />;
     if (page === "Wishlist")
-      return cards(catalog.filter((p) => state.wishlist.includes(p.id)));
+      return cards(products.filter((p) => !p.lab && state.wishlist.includes(p.id)));
     if (page === "Offers & Coupons")
       return (
         <>
@@ -1859,12 +1747,7 @@ Phone: +91 89991 88267
             <View
               style={[
                 s.between,
-                {
-                  paddingHorizontal: 20,
-                  paddingTop: 12,
-                  paddingBottom: 15,
-                  backgroundColor: "#fff",
-                },
+                s.header,
               ]}
             >
               {page === "Home" ? (
@@ -1910,7 +1793,7 @@ Phone: +91 89991 88267
                   </Text>
                 </View>
               )}
-              <IconButton
+              {page !== "Lab Categories" && page !== "Lab Tests" && !(page === "Product Details" && selected?.lab) && <IconButton
                 name={
                   page === "Home" ? "notifications-outline" : "heart-outline"
                 }
@@ -1918,7 +1801,7 @@ Phone: +91 89991 88267
                 onPress={() =>
                   go(page === "Home" ? "Notifications" : "Wishlist")
                 }
-              />
+              />}
             </View>
             {storageError.length > 0 && (
               <View style={{ paddingHorizontal: 20, gap: 8 }}>
@@ -1950,7 +1833,7 @@ Phone: +91 89991 88267
                   accessibilityLabel={t === "Cart" ? `Cart, ${count} items` : t}
                   key={t}
                   onPress={() => switchTab(t)}
-                  style={s.navItem}
+                  style={[s.navItem, tab === t && s.activeNav]}
                 >
                   {t === "Cart" ? (
                     <View style={s.cartNav}>
@@ -1978,13 +1861,13 @@ Phone: +91 89991 88267
                     <Icon
                       name={tabIcons[t]}
                       size={22}
-                      color={tab === t ? colors.orange : "#9891ab"}
+                      color={tab === t ? colors.purple : colors.muted}
                     />
                   )}
                   <Text
                     style={[
                       s.navText,
-                      tab === t && { color: colors.orange, fontWeight: "600" },
+                      tab === t && { color: colors.purple, fontWeight: "600" },
                     ]}
                   >
                     {t}

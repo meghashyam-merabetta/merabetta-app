@@ -17,7 +17,7 @@ export function CampaignBanner({ variant = 'family', onPress, action }: { varian
   </View>;
 }
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.lavenderLight, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: colors.line },
   imageFrame: { width: '100%', aspectRatio: 2, overflow: 'hidden' },
   action: { minHeight: 50, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, backgroundColor: '#FFF3E9' },
   actionText: { color: colors.accent, fontSize: 15, lineHeight: 22, fontWeight: '700', flexShrink: 1 },

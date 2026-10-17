@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   heading: { flexDirection: "row", alignItems: "center", gap: 10 },
   group: { gap: 8 },
   label: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  field: { ...inputTypography, minHeight: 54, borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 14, fontSize: 16, fontWeight: "400", letterSpacing: 0, color: colors.ink, backgroundColor: "#fcfaff" },
+  field: { ...inputTypography, minHeight: 54, borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 14, fontSize: 16, fontWeight: "400", letterSpacing: 0, color: colors.ink, backgroundColor: colors.surface },
   focused: { borderColor: colors.purple, backgroundColor: "#fff" },
   locked: { backgroundColor: "#eeeaf3", color: colors.muted },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

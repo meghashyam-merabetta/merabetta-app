@@ -15,7 +15,7 @@ export function LabCategories({ name, tests, onSelect }: {
   const typedTests = useMemo(() => tests.filter(test => (test.catalogType || 'test') === kind), [tests, kind]);
   const { width, fontScale } = useWindowDimensions();
   const columns = fontScale > 1.6 ? 1 : width < 350 || fontScale > 1.3 ? 2 : 3;
-  const cardWidth = (Math.min(width, 780) - 40 - (columns - 1) * 8) / columns;
+  const cardWidth = (Math.min(width, 780) - 32 - (columns - 1) * 8) / columns;
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const test of typedTests) {
@@ -40,8 +40,8 @@ export function LabCategories({ name, tests, onSelect }: {
         onPress={() => { setKind(value); setQuery(''); }}
         style={({ pressed }) => [styles.typeTab, kind === value && styles.typeTabSelected, pressed && styles.pressed]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icon name={value === 'test' ? 'flask-outline' : 'file-tray-stacked-outline'} size={22} color={kind === value ? colors.accent : colors.muted} />
-          <Text style={[styles.tabTitle, kind === value && { color: colors.accent }]}>{value === 'test' ? 'Tests' : 'Packages'}</Text>
+          <Icon name={value === 'test' ? 'flask-outline' : 'file-tray-stacked-outline'} size={22} color={kind === value ? "#FFFFFF" : colors.muted} />
+          <Text style={[styles.tabTitle, kind === value && { color: "#FFFFFF" }]}>{value === 'test' ? 'Tests' : 'Packages'}</Text>
         </View>
 
       </Pressable>)}
@@ -71,7 +71,7 @@ export function LabCategories({ name, tests, onSelect }: {
     showsVerticalScrollIndicator={false}
     contentContainerStyle={[s.content, { paddingTop: 10, gap: 10 }]}
     columnWrapperStyle={columns === 1 ? undefined : { gap: 8 }}
-    renderItem={({ item: [category, count] }) => <Pressable accessibilityRole="button" accessibilityLabel={`${category}, ${count} ${kind}s`} onPress={() => onSelect(category, kind)} style={({ pressed }) => [styles.categoryCard, { width: cardWidth }, pressed && styles.pressed]}>
+    renderItem={({ item: [category, count], index }) => <Pressable accessibilityRole="button" accessibilityLabel={`${category}, ${count} ${kind}s`} onPress={() => onSelect(category, kind)} style={({ pressed }) => [styles.categoryCard, { width: cardWidth, backgroundColor: colors.surface }, pressed && styles.pressed]}>
         <View style={styles.categoryIcon}><CategoryIcon name={category} kind={kind} /></View>
         <View style={styles.categoryDetails}>
           <Text style={styles.categoryName}>{category}</Text>
@@ -85,20 +85,20 @@ export function LabCategories({ name, tests, onSelect }: {
 }
 
 const styles = StyleSheet.create({
-  floatingControls: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.line, zIndex: 1 },
+  floatingControls: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, gap: 6, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.line, zIndex: 1 },
   labName: { fontSize: 13, fontWeight: "600", color: colors.purple },
 
 
-  tabBar: { flexDirection: 'row', padding: 5, gap: 6, borderRadius: 18, backgroundColor: colors.lavenderLight },
+  tabBar: { flexDirection: 'row', padding: 5, gap: 6, borderRadius: 18, backgroundColor: '#F8F3FC' },
   typeTab: { flexGrow: 1, flexBasis: 0, padding: 10, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 13, borderWidth: 1, borderColor: 'transparent' },
-  typeTabSelected: { borderColor: '#f3d5bf', backgroundColor: '#fff5ed' },
+  typeTabSelected: { borderColor: colors.purple, backgroundColor: colors.purple },
   tabTitle: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: colors.ink },
   labRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   categoryHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   viewAll: { minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, backgroundColor: '#fff5ed' },
   viewAllText: { fontSize: 13, fontWeight: '700', color: colors.accent },
-  categoryCard: { ...s.card, flexDirection: "column", padding: 6, gap: 8, alignItems: "center", borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg },
-  categoryIcon: { width: 84, minHeight: 84, flexShrink: 0, alignItems: "center", justifyContent: "center" },
+  categoryCard: { ...s.card, flexDirection: "column", padding: 7, gap: 8, alignItems: "center", borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: '#FFFFFF' },
+  categoryIcon: { width: 92, minHeight: 96, flexShrink: 0, alignItems: "center", justifyContent: "center" },
   categoryDetails: { flex: 1, alignSelf: "stretch", alignItems: "center", gap: 5 },
   categoryName: { fontSize: 13, lineHeight: 19, fontWeight: "700", color: colors.ink, textAlign: "center", flexGrow: 1 },
   count: { fontSize: 13, lineHeight: 19, color: colors.muted, flexShrink: 1, textAlign: "center" },

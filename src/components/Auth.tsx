@@ -284,9 +284,9 @@ export function Auth() {
             disabled={busy || (!!step && code.length !== 6)}
             style={({ pressed }) => [styles.primaryButton, (!!step && code.length !== 6) && { opacity: 0.45 }, pressed && { opacity: 0.8 }]}
           >
-            {busy && <ActivityIndicator color="#fff" />}
+            {busy && <ActivityIndicator color={colors.onOrange} />}
             <Text style={styles.primaryText}>{busy ? "Please wait..." : step ? "Verify & continue" : "Get OTP"}</Text>
-            <Icon name="arrow-forward" color="#fff" size={19} />
+            <Icon name="arrow-forward" color={colors.onOrange} size={19} />
           </Pressable>
           {!!step && (
             <>
@@ -331,9 +331,9 @@ export function Auth() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.lavenderLight },
+  screen: { flex: 1, backgroundColor: colors.bg },
   scroll: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 16, gap: 22, width: "100%", maxWidth: 500, alignSelf: "center" },
+  content: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 16, gap: 14, width: "100%", maxWidth: 500, alignSelf: "center" },
   brand: { alignItems: "center", gap: 4 },
   badge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#eee3f5", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
   badgeText: { fontSize: 13, fontWeight: "600", color: colors.purple },
@@ -341,15 +341,15 @@ const styles = StyleSheet.create({
   intro: { gap: 12 },
   title: { fontSize: 29, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
   description: { fontSize: 14, lineHeight: 22, color: colors.muted },
-  card: { gap: 15, padding: 20, backgroundColor: "#fff", borderRadius: 24, borderWidth: 1, borderColor: colors.line },
+  card: { gap: 12, padding: 18, backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.line },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 4 },
   stepIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.lavenderLight, alignItems: "center", justifyContent: "center" },
-  methodPicker: { flexDirection: "row", gap: 4, padding: 4, backgroundColor: "#f4f3f5", borderRadius: 15, marginBottom: 6 },
+  methodPicker: { flexDirection: "row", gap: 4, padding: 4, backgroundColor: colors.lavenderLight, borderRadius: 15, marginBottom: 6 },
   methodOption: { flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 12, borderWidth: 1, borderColor: "transparent" },
-  methodSelected: { backgroundColor: "#fff", borderColor: "#e4e1e7" },
+  methodSelected: { backgroundColor: "#fff", borderColor: colors.purple },
   methodText: { fontSize: 13, fontWeight: "600", color: colors.muted },
   label: { fontSize: 13, fontWeight: "600", color: colors.ink, marginBottom: -6 },
-  field: { ...inputTypography, minHeight: 56, paddingVertical: 16, paddingHorizontal: 16, fontSize: 16, fontWeight: "400", letterSpacing: 0, color: colors.ink, backgroundColor: "#faf9fb", borderWidth: 1, borderColor: "#e7e4eb", borderRadius: 14 },
+  field: { ...inputTypography, minHeight: 56, paddingVertical: 16, paddingHorizontal: 16, fontSize: 16, fontWeight: "400", letterSpacing: 0, color: colors.ink, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14 },
   focusedField: { borderColor: colors.purple, backgroundColor: "#fff" },
   codeField: { letterSpacing: 4, textAlign: "center" },
   primaryButton: { minHeight: 52, paddingHorizontal: 22, paddingVertical: 14, borderRadius: 16, backgroundColor: colors.orange, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 6 },

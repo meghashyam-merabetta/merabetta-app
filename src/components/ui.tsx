@@ -45,7 +45,7 @@ export function IconButton({
       onPress={onPress}
       style={s.iconButton}
     >
-      <Icon name={name} />
+      <Icon name={name} color={colors.purple} />
     </Pressable>
   );
 }
@@ -72,8 +72,8 @@ export function Button({
       style={({ pressed }) => ({ opacity: disabled && !loading ? 0.45 : pressed ? 0.8 : 1 })}
     >
       <LinearGradient
-        colors={secondary ? [colors.lavender, colors.lavender] : [colors.orange, colors.orange]}
-        style={s.button}
+        colors={secondary ? [colors.lavenderLight, colors.lavenderLight] : [colors.orange, colors.orange]}
+        style={[s.button, secondary && s.secondaryButton]}
       >
         <Text style={[s.buttonText, secondary && { color: colors.purple }]}>
           {label}
@@ -104,7 +104,7 @@ export function Section({
 }) {
   return (
     <View style={[s.section, { flexWrap: "wrap", gap: 8 }]}>
-      <Text style={s.heading}>{title}</Text>
+      <Text accessibilityRole="header" style={s.heading}>{title}</Text>
       {action && onPress ? (
         <Pressable accessibilityRole="button" onPress={onPress} hitSlop={12}>
           <Text style={s.link}>{action} →</Text>
@@ -249,13 +249,13 @@ export function ProductCard({
           style={{
             width: 44,
             height: 44,
-            borderRadius: 11,
-            backgroundColor: "#fff1e8",
+            borderRadius: 14,
+            backgroundColor: colors.orange,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <Icon name="add" color={colors.orange} />
+          <Icon name="add" color={colors.onOrange} />
         </Pressable>
       </View>
     </View>
@@ -281,16 +281,17 @@ export function Row({
         s.between,
         {
           paddingVertical: 14,
+          minHeight: 52,
           borderBottomWidth: 1,
           borderBottomColor: colors.line,
         },
       ]}
     >
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={s.text}>{title}</Text>
+        <Text style={[s.text, { fontWeight: "600" }]}>{title}</Text>
         {!!subtitle && <Text style={s.muted}>{subtitle}</Text>}
       </View>
-      <Icon name={icon} size={17} color={colors.muted} />
+      <Icon name={icon} size={17} color={colors.purple} />
     </Pressable>
   );
 }
@@ -310,7 +311,7 @@ export function Empty({
       <View style={[s.avatar, { width: 80, height: 80, borderRadius: 30 }]}>
         <Icon name="bag-handle-outline" size={36} color={colors.accent} />
       </View>
-      <Text style={s.title}>{title}</Text>
+      <Text style={[s.title, { textAlign: "center" }]}>{title}</Text>
       <Text style={[s.muted, { textAlign: "center" }]}>{description}</Text>
       <Button label={action} onPress={onPress} />
     </View>

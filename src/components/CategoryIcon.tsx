@@ -44,15 +44,17 @@ const badges: Record<string, string> = {
 export function CategoryIcon({ name, kind }: { name: string; kind: 'test' | 'package' }) {
   const icon = symbols.find(([pattern]) => pattern.test(name))?.[1] || 'test-tube';
   const badge = badges[name] || name.split(/[\s/-]+/).map(word => word[0]).join('').toUpperCase();
-  const palette = { ink: colors.purple, light: colors.lavenderLight, edge: colors.line };
+  const palette = { ink: colors.purple, edge: colors.line };
   return <View accessible={false} style={{ alignItems: 'center' }}>
-    <LinearGradient colors={['#FFFFFF', palette.light]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-      style={{ width: 76, minHeight: 80, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 25, borderWidth: 1, borderColor: palette.edge }}>
-      <MaterialCommunityIcons name={icon} size={44} color={palette.ink} />
-      <Text style={{ fontSize: 9, fontWeight: '700', letterSpacing: 0.6, color: palette.ink }}>{badge}</Text>
+    <LinearGradient colors={['#5A2C78', '#9B5BB1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+      style={{ width: 84, minHeight: 88, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 27, shadowColor: '#4E276B', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 }}>
+      <View style={{ width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF24' }}>
+        <MaterialCommunityIcons name={icon} size={42} color="#FFFFFF" />
+      </View>
+      <Text style={{ fontSize: 9, fontWeight: '800', letterSpacing: 0.8, color: '#FFFFFF' }}>{badge}</Text>
     </LinearGradient>
-    <View style={{ position: 'absolute', right: -5, bottom: -3, width: 27, height: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: palette.edge }}>
-      <MaterialCommunityIcons name={kind === 'package' ? 'package-variant' : 'test-tube'} size={16} color={colors.accent} />
+    <View style={{ position: 'absolute', right: -6, bottom: -4, width: 29, height: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5803D', borderRadius: 11, borderWidth: 2, borderColor: '#FFFFFF' }}>
+      <MaterialCommunityIcons name={kind === 'package' ? 'package-variant' : 'test-tube'} size={16} color="#382314" />
     </View>
   </View>;
 }
