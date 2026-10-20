@@ -1,10 +1,12 @@
 import React from 'react';
+import { CampaignBanner } from './CampaignBanner';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Lab } from '../data/types';
 import { asset } from '../services/assets';
 
 export function LabProviderBanner({ lab }: { lab: Lab }) {
+  if (lab.id === 'redcliffe') return <CampaignBanner variant="labs" bannerKey="lab-details" />;
   return <View style={styles.bannerShell}><LinearGradient colors={['#4E276B', '#76409A', '#F37C3B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
     <View style={styles.copy}>
       <Text accessibilityRole="header" style={styles.name}>{lab.id === 'redcliffe' ? 'Merabetta' : lab.name}</Text>

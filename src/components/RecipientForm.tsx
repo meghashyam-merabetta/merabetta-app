@@ -79,7 +79,7 @@ export function RecipientForm({ value, onChange, saved, error, isCheckout = fals
       {addingAddress && <>
         <AddressEditor value={address} onChange={setAddress} onBusyChange={setLocationBusy} />
         {!!addressMessage && <Text accessibilityRole="alert" style={s.error}>{addressMessage}</Text>}
-        <Button loading={busy} disabled={busy || locationBusy} label={busy ? "Saving..." : "Save address"} onPress={async () => {
+        <Button loading={busy} disabled={busy || locationBusy || !address.location} label={busy ? "Saving..." : "Save address"} onPress={async () => {
           if (busy || locationBusy) return;
           if (!address.location) { setAddressMessage("Choose your address from the location suggestions first."); return; }
           const problem = addressError(address); if (problem) { setAddressMessage(problem); return; }

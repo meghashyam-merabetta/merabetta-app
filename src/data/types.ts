@@ -14,6 +14,7 @@ export type ProductRecord = {
   price: number;
   mrp: number;
   image: string;
+  images?: string[];
   rating: string;
 };
 export type Lab = {

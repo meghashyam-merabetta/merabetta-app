@@ -14,7 +14,7 @@ export const relationships = [
   "Grandparent",
   "Other",
 ] as const;
-export const genders = ["Female", "Male", "Other", "Prefer not to say"] as const;
+export const genders = ["Male", "Female"] as const;
 export type Gender = (typeof genders)[number];
 export type Relationship = (typeof relationships)[number];
 export type CareAddress = {
@@ -140,10 +140,13 @@ export function recipientSnapshot(r: Recipient, id = r.id): Recipient {
   };
 }
 export function formatAddress(a: CareAddress) {
-  if (a.location) return [a.line1, a.landmark, a.location.displayName, a.city, a.state, a.postalCode].filter(Boolean).filter((part, index, all) => index < 3 || !all.slice(0, 3).some(text => text?.toLowerCase().includes(part!.toLowerCase()))).join(", ");
-  return [a.line1, a.line2, a.landmark, a.city, a.state, a.postalCode]
-    .filter(Boolean)
-    .join(", ");
+  const seen = new Set<string>();
+  return [a.line1, a.line2, a.landmark, a.location?.displayName, a.city, a.state, a.postalCode]
+    .filter(Boolean).flatMap(part => part!.split(',')).map(part => part.trim()).filter(part => {
+      const key = part.toLowerCase().replace(/\s+/g, ' ');
+      if (!key || seen.has(key)) return false;
+      seen.add(key); return true;
+    }).join(', ');
 }
 export function upsertRecipient(list: Recipient[], r: Recipient) {
   return list.some((p) => p.id === r.id)

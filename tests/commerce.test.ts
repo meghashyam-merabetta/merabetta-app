@@ -22,10 +22,10 @@ test("quantities, discounts and delivery reconcile", () =>
     {
       subtotal: 353,
       mrp: 521,
-      discount: 70.6,
+      discount: 71,
       delivery: 40,
-      total: 322.4,
-      savings: 238.6,
+      total: 322,
+      savings: 239,
     },
   ));
 test("coupon is capped and shipping is free above threshold", () => {

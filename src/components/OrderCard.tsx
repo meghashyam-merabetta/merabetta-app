@@ -1,3 +1,6 @@
+import { PriceSummary } from "./PriceSummary";
+import { LinearGradient } from 'expo-linear-gradient';
+import { formatAddress } from "../services/recipients";
 import { ReportDownloads } from "./ReportDownloads";
 import { ProductPayment } from "./ProductPayment";
 import { BookingManage } from "./BookingManage";
@@ -7,9 +10,10 @@ import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-nativ
 import type { Order } from "../services/store";
 import type { Product } from "../data/types";
 import { asset } from "../services/assets";
-import { colors } from "../theme";
+import { brandGradient, colors } from "../theme";
 import { Button, Icon, IconName } from "./ui";
 import { orderStatusStyle } from "./OrderFilters";
+import { orderLabel, orderDate } from '../services/order-presentation';
 
 export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { order: Order; catalog: Product[]; onCancel: () => void; onBookingChanged: (order: Order) => void }) {
   const [cancelling, setCancelling] = useState(false);
@@ -17,62 +21,79 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
   const [reason, setReason] = useState("");
   const [cancelError, setCancelError] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const [showAllItems, setShowAllItems] = useState(false);
   const status = orderStatusStyle(order.status);
   const statusColor = status.color;
   const statusBackground = status.background;
-  const hasTests = !!order.slot || order.items.some(i => (i.snapshot || catalog.find(p => p.id === i.id))?.lab);
+  const hasTests = order.kind === 'labs' || !!order.providerBookingId || !!order.slot || order.items.some(i => i.id.startsWith('redcliffe:') || (i.snapshot || catalog.find(p => p.id === i.id))?.lab);
+  const displayId = orderLabel(order, hasTests);
+  const savedItems = [...order.items, ...(order.additionalMembers || []).flatMap(member => member.items)];
+  const subtotal = order.subtotal ?? savedItems.reduce((sum, item) => sum + (item.snapshot?.price || 0) * item.quantity, 0);
+  const mrp = Math.max(subtotal, savedItems.reduce((sum, item) => sum + (item.snapshot?.mrp ?? item.snapshot?.price ?? 0) * item.quantity, 0));
+  const discount = order.discount || 0;
+  const charges = (hasTests ? order.collection : order.delivery) ?? Math.max(0, order.total - subtotal + discount);
+  const savedBill = { subtotal, mrp, discount, delivery: charges, total: order.total, savings: mrp - subtotal + discount };
+  const savedCoupon = order.couponCode ? { code: order.couponCode, scope: 'both' as const, percent: 0, max_discount_paise: discount * 100 } : null;
+  const addressSnapshot = order.addressSnapshot || order.deliveryAddress || order.recipient?.address;
+  const orderAddress = addressSnapshot ? formatAddress(addressSnapshot) : order.address;
   const notes = order.deliveryNotes || order.recipient?.notes;
   const detail = (icon: IconName, label: string, value: string) => <View style={styles.detail}>
     <View style={styles.detailIcon}><Icon name={icon} size={18} color={colors.purple} /></View>
     <View style={styles.copy}><Text style={styles.label}>{label}</Text><Text style={styles.detailValue}>{value}</Text></View>
   </View>;
   return <View style={styles.card}>
-    <View style={styles.header}>
-      <View style={styles.copy}><Text style={styles.orderId}>#{order.id}</Text><Text style={styles.muted}>{order.date}</Text></View>
+    <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
+      <View style={styles.headerCopy}>
+        <View style={styles.headerIcon}><Icon name={hasTests ? 'flask-outline' : 'bag-handle-outline'} size={20} color="#FFFFFF" /></View>
+        <View style={styles.copy}><Text style={styles.eyebrow}>{hasTests ? 'LAB BOOKING' : 'PRODUCT ORDER'}</Text><Text style={styles.orderId}>{displayId}</Text><Text style={styles.headerDate}>{orderDate(order.date)}</Text></View>
+      </View>
       <View style={[styles.status, { backgroundColor: statusBackground }]}>
         <Icon name={status.icon} size={15} color={statusColor} />
         <Text style={[styles.statusText, { color: statusColor }]}>{order.status}</Text>
       </View>
-    </View>
+    </LinearGradient>
     <View style={styles.items}>
-      {order.items.map(item => {
+      {(showAllItems ? order.items : order.items.slice(0, 2)).map(item => {
         const product = item.snapshot || catalog.find(p => p.id === item.id);
         return <View key={item.id} style={styles.item}>
           <View style={styles.thumbnail}>{product ? <Image source={asset(product.image)} resizeMode="contain" style={styles.image} /> : <Icon name="cube-outline" color={colors.purple} />}</View>
           <View style={styles.copy}>
-            <Text style={styles.name}>{product?.name || "Saved order item"}</Text>
-            <Text style={styles.muted}>{product?.labName || (product?.lab ? "Lab test" : "Health essential")}</Text>
-            <Text style={styles.quantity}>Qty {item.quantity}</Text>
-            {item.area && <Text style={styles.muted}>Collection area: {item.area.name} - {item.area.postalCode}</Text>}
+            <Text numberOfLines={showAllItems || expanded ? undefined : 2} style={styles.name}>{product?.name || "Saved order item"}</Text>
+            <Text style={styles.quantity}>{hasTests ? "Lab test" : "Product"} | Qty {item.quantity}</Text>
+            {(showAllItems || expanded) && item.area && <Text style={styles.muted}>Collection area: {item.area.name} - {item.area.postalCode}</Text>}
           </View>
         </View>;
       })}
     </View>
-    {order.additionalMembers?.map(member => <View key={member.id} style={styles.patient}><View style={styles.copy}><Text style={styles.name}>{member.name}</Text>{member.items.map(item => <Text key={item.id} style={styles.muted}>{item.snapshot?.name || "Lab test"}</Text>)}</View></View>)}
+    {order.items.length > 2 && <Pressable accessibilityRole="button" accessibilityState={{ expanded: showAllItems }} onPress={() => setShowAllItems(value => !value)} style={styles.itemsToggle}><Text style={styles.quantity}>{showAllItems ? "Show fewer items" : `View all ${order.items.length} items`}</Text></Pressable>}
+    {hasTests && order.recipient && <Text style={styles.patientSummary}>For {order.recipient.name}{order.additionalMembers?.length ? ` + ${order.additionalMembers.length} family members` : ""}</Text>}
     {order.totalEstimated && <Text style={styles.muted}>Estimated total. Final charges confirmed by Redcliffe.</Text>}
     {!hasTests && <ProductPayment order={order} onChanged={onBookingChanged} />}
     {hasTests && <ReportDownloads order={order} />}
     {hasTests && <BookingManage order={order} onChanged={onBookingChanged} />}
-    {hasTests && order.recipient && <View style={styles.patient}>
-      <Icon name="person-outline" color={colors.purple} size={22} />
-      <View style={styles.copy}><Text style={styles.label}>TESTS BOOKED FOR</Text><Text style={styles.name}>{order.recipient.name}</Text><Text style={styles.muted}>{order.recipient.relationship === "Self" ? "Myself" : order.recipient.relationship}</Text></View>
-    </View>}
-    {!!order.paymentStatus && <Text style={[styles.muted, {paddingHorizontal:16,paddingBottom:12}]}>{order.paymentStatus}</Text>}
-    {order.subtotal !== undefined && <View style={{ paddingHorizontal: 16, gap: 4 }}><Text style={styles.muted}>Subtotal: ?{order.subtotal}</Text><Text style={styles.muted}>Coupon discount{order.couponCode ? ` (${order.couponCode})` : ""}: ??{order.discount || 0}</Text><Text style={styles.muted}>{hasTests ? "Collection charges" : "Delivery"}: ?{hasTests ? order.collection || 0 : order.delivery || 0}</Text></View>}
+
+    {!!order.paymentStatus && order.paymentStatus.trim().toLowerCase() !== 'payment to redcliffe' && <Text style={[styles.muted, {paddingHorizontal:16,paddingBottom:12}]}>{order.paymentStatus}</Text>}
+    <View style={styles.billing}><PriceSummary key={order.id} bill={savedBill} coupon={savedCoupon} labs={hasTests} collapsible /></View>
     <View style={styles.totalRow}>
-      <View style={styles.copy}><Text style={styles.label}>ORDER TOTAL</Text><Text style={styles.total}>₹{order.total.toLocaleString("en-IN")}</Text></View>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${expanded ? "Hide" : "View"} details for order ${order.id}`} onPress={() => setExpanded(!expanded)} style={styles.detailsButton}>
+
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${expanded ? "Hide" : "View"} details for ${displayId}`} onPress={() => setExpanded(!expanded)} style={styles.detailsButton}>
+        <Icon name="document-text-outline" color={colors.purple} size={19} />
         <Text style={styles.link}>{expanded ? "Hide details" : "View details"}</Text><Icon name={expanded ? "chevron-up" : "chevron-down"} color={colors.purple} size={16} />
       </Pressable>
     </View>
     {expanded && <View style={styles.details}>
-      {detail("location-outline", hasTests ? "Collection / delivery address" : "Delivery address", order.address)}
+    {hasTests && order.recipient && <View style={styles.patient}>
+      <Icon name="person-outline" color={colors.purple} size={22} />
+      <View style={styles.copy}><Text style={styles.label}>TESTS BOOKED FOR</Text><Text style={styles.name}>{order.recipient.name}</Text><Text style={styles.muted}>{order.recipient.relationship === "Self" ? "Myself" : order.recipient.relationship}</Text></View>
+    </View>}
+    {order.additionalMembers?.map(member => <View key={member.id} style={styles.patient}><View style={styles.copy}><Text style={styles.name}>{member.name}</Text>{member.items.map(item => <Text key={item.id} style={styles.muted}>{item.snapshot?.name || "Lab test"}</Text>)}</View></View>)}
+      {detail("location-outline", hasTests ? "Collection / delivery address" : "Delivery address", orderAddress)}
       {!!order.slot && detail("calendar-outline", "Collection slot", order.slot)}
       {!!order.recipient?.phone && hasTests && detail("call-outline", "Patient contact", order.recipient.phone)}
       {!!notes && detail("document-text-outline", "Delivery notes", notes)}
       {!!order.orderedBy && detail("person-circle-outline", "Ordered by", order.orderedBy.name || order.orderedBy.phone || order.orderedBy.email || "My account")}
     </View>}
-    {hasTests && !/cancelled|canceled|completed|delivered|failed/i.test(order.status) && <View style={{ padding: 12, gap: 10 }}>
+    {hasTests && order.canManageBooking === true && <View style={{ padding: 12, gap: 10 }}>
       {!confirmCancel ? <Button secondary label="Cancel booking" onPress={() => setConfirmCancel(true)} /> : <>
         <Text style={styles.name}>Cancel this booking?</Text>
         <Text style={styles.muted}>Cancellation charges may apply as per Redcliffe policy.</Text>
@@ -93,15 +114,22 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
 }
 
 const styles = StyleSheet.create({
+  itemsToggle: { paddingHorizontal: 16, minHeight: 44, justifyContent: "center" },
+  patientSummary: { paddingHorizontal: 16, paddingBottom: 8, fontSize: 12, color: colors.muted },
   card: { borderRadius: 20, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: colors.line, overflow: "hidden" },
-  header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, padding: 16, backgroundColor: colors.lavenderLight, borderBottomWidth: 1, borderColor: colors.line },
-  copy: { flex: 1, gap: 4 }, orderId: { fontSize: 13, fontWeight: "700", color: colors.ink }, muted: { fontSize: 12, color: colors.muted, lineHeight: 18 },
-  status: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20 }, statusText: { fontSize: 13, fontWeight: "700" },
-  items: { padding: 16, gap: 16 }, item: { flexDirection: "row", alignItems: "center", gap: 12 }, thumbnail: { width: 64, height: 64, borderRadius: 16, backgroundColor: colors.peach, padding: 6, alignItems: "center", justifyContent: "center" }, image: { width: "100%", height: "100%" },
+  header: { gap: 12, padding: 16 },
+  headerCopy: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#FFFFFF20', alignItems: 'center', justifyContent: 'center' },
+  eyebrow: { fontSize: 9, fontWeight: '700', letterSpacing: 1.3, color: '#E9D9F4' },
+  headerDate: { fontSize: 11, lineHeight: 17, color: '#F1E5F7' },
+  billing: { marginHorizontal: 14, padding: 12, borderRadius: 16, backgroundColor: colors.lavenderLight, borderWidth: 1, borderColor: colors.line },
+  copy: { flex: 1, gap: 4 }, orderId: { fontSize: 15, fontWeight: "800", color: '#FFFFFF' }, muted: { fontSize: 12, color: colors.muted, lineHeight: 18 },
+  status: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 20 }, statusText: { flexShrink: 1, fontSize: 11, fontWeight: "700" },
+  items: { padding: 14, gap: 10 }, item: { flexDirection: "row", alignItems: "center", gap: 12 }, thumbnail: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.peach, padding: 6, alignItems: "center", justifyContent: "center" }, image: { width: "100%", height: "100%" },
   name: { fontSize: 14, fontWeight: "600", color: colors.ink, lineHeight: 21 }, quantity: { fontSize: 13, color: colors.purple, fontWeight: "600" },
-  patient: { marginHorizontal: 16, marginBottom: 14, padding: 13, borderRadius: 14, backgroundColor: colors.lavenderLight, flexDirection: "row", alignItems: "center", gap: 12 },
-  label: { fontSize: 12, fontWeight: "600", color: colors.muted, lineHeight: 16 }, totalRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, padding: 16, borderTopWidth: 1, borderColor: colors.line }, total: { fontSize: 22, fontWeight: "800", color: colors.ink },
-  detailsButton: { minHeight: 44, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, backgroundColor: colors.peach }, link: { fontSize: 12, fontWeight: "600", color: colors.purple },
-  details: { padding: 16, paddingTop: 0, gap: 16 }, detail: { flexDirection: "row", gap: 10 }, detailIcon: { paddingTop: 3 }, detailValue: { fontSize: 13, lineHeight: 20, color: colors.ink },
+  patient: { padding: 10, borderRadius: 14, backgroundColor: colors.lavenderLight, flexDirection: "row", alignItems: "center", gap: 12 },
+  label: { fontSize: 12, fontWeight: "600", color: colors.muted, lineHeight: 16 }, totalRow: { paddingHorizontal: 14, paddingVertical: 8 }, total: { fontSize: 22, fontWeight: "800", color: colors.ink },
+  detailsButton: { width: "100%", minHeight: 48, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, borderRadius: 12 }, link: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.purple },
+  details: { padding: 14, paddingTop: 0, gap: 12 }, detail: { flexDirection: "row", gap: 10 }, detailIcon: { paddingTop: 3 }, detailValue: { fontSize: 13, lineHeight: 20, color: colors.ink },
   cancel: { minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderColor: colors.line, padding: 12 }, cancelText: { fontSize: 12, fontWeight: "600", color: "#b42f4d" },
 });

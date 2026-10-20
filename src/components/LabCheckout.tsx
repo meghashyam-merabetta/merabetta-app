@@ -89,7 +89,7 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
   const next = () => {
     const problem = !items.length ? "Add at least one test to continue." : step === 1
       ? (!saved.some(member => member.id === recipient.id) ? "Select a saved family member." : personError(recipient))
-      : step === 2 ? addressError(recipient.address) || (!recipient.address.location ? "Select an address with a map location." : "") || (!recipient.address.landmark?.trim() ? "Add a nearby landmark to your collection address." : "") || (!slot ? "Choose an available collection date and time." : "") : "";
+      : step === 2 ? addressError(recipient.address) || (!recipient.address.location ? "Select an area / locality for this address." : "") || (!recipient.address.landmark?.trim() ? "Add a nearby landmark to your collection address." : "") || (!slot ? "Choose an available collection date and time." : "") : "";
     if (problem) { setValidation(problem); return; }
     changeStep(step + 1);
   };
@@ -122,7 +122,7 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
       </ScrollView>
       {!!slotsError && <><Text style={s.error}>{slotsError}</Text><Button secondary label="Retry collection slots" onPress={() => setReload(value => value + 1)} /></>}
       {slotsLoading && <Loader label="Checking collection availability..." />}
-      {!location && <Text style={s.muted}>Select or update your address with a map location to see available slots.</Text>}
+      {!location && <Text style={s.muted}>Select an area / locality for your address to see available slots.</Text>}
       {slotResult?.key === requestKey && !!slotResult.message && <Text style={s.muted}>{slotResult.message}</Text>}
       {!!day && !!location && !slotsLoading && !slotsError && slotResult?.key === requestKey && day.slots.length > 0 && <>
         <Text style={s.heading}>Time slots {"\u00B7"} {collectionDateLabel(date)}</Text>

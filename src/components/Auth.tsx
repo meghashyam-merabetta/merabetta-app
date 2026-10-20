@@ -166,15 +166,16 @@ export function Auth() {
           </View>
         </View>
         {!!storageError && <View style={{ gap: 8 }}><Text style={s.error}>{storageError}</Text><Pressable accessibilityRole="button" onPress={retrySession}><Text style={s.link}>Retry connection</Text></Pressable></View>}
-        {verified ? (
+        {verified ? (<View style={{ gap: 20 }}>
           <Onboarding
+            key={account?.user.id}
             method={account?.identities[0]?.method || method}
             contact={account?.identities[0]?.contact || (isPhone ? normalizePhone(phone) : email.trim().toLowerCase())}
             onFocus={(input, key) => { activeInput.current = input; setFocused(key); }}
             onBlur={blurInput}
             onTabChange={() => { Keyboard.dismiss(); blurInput(); scroll.current?.scrollTo({ y: 0, animated: false }); }}
           />
-        ) : <>
+        </View>) : <>
         <View style={styles.intro}>
           <Text style={styles.eyebrow}>WELCOME TO MERABETTA</Text>
           <Text accessibilityRole="header" style={styles.title}>

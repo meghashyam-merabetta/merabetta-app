@@ -15,7 +15,7 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
     .sort((a, b) => Number(b.active) - Number(a.active));
   return (
     <>
-      <CampaignBanner variant="labs" />
+      <CampaignBanner variant="labs" bannerKey="labs-list" />
       <Search
         value={query}
         onChange={setQuery}
@@ -41,14 +41,18 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
               <View style={s.row}>
                 <View
                   style={{
-                    backgroundColor: l.bg,
+                    backgroundColor: l.id === "redcliffe" ? "#FFFFFF" : l.bg,
                     borderRadius: 16,
-                    padding: 10,
+                    padding: l.id === "redcliffe" ? 6 : 10,
+                    flexShrink: 0,
+                    ...(l.id === "redcliffe" ? { borderWidth: 1, borderColor: colors.line } : {}),
                   }}
                 >
                   <Image
                     source={l.id === "redcliffe" ? require("../../assets/images/merabetta-logo.png") : asset(l.image)}
-                    style={{ width: 52, height: 52, borderRadius: 10 }}
+                    resizeMode="contain"
+                    accessibilityLabel={`${l.name} logo`}
+                    style={l.id === "redcliffe" ? { width: 108, height: 78 } : { width: 52, height: 52, borderRadius: 10 }}
                   />
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>

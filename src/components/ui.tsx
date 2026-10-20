@@ -157,8 +157,8 @@ export function Search({
     </View>
   );
 }
-export function Banner({ onPress, small = false, action, variant }: { onPress?: () => void; small?: boolean; action?: string; variant?: 'family' | 'labs' | 'essentials' }) {
-  return <CampaignBanner variant={variant || (small ? 'essentials' : 'family')} onPress={onPress} action={action || (small ? 'Explore essentials' : 'Explore family care')} />;
+export function Banner({ onPress, small = false, action, variant, bannerKey }: { bannerKey?: string; onPress?: () => void; small?: boolean; action?: string; variant?: 'family' | 'labs' | 'essentials' }) {
+  return <CampaignBanner bannerKey={bannerKey} variant={variant || (small ? 'essentials' : 'family')} onPress={onPress} action={action || (small ? 'Explore essentials' : 'Explore family care')} />;
 }
 export function ProductCard({
   product,

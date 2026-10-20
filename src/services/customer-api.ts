@@ -42,6 +42,15 @@ export async function request<T>(path: string, method = "GET", body?: unknown): 
     throw new Error("Could not reach the API. Check your connection and API server URL.");
   } finally { clearTimeout(timer); }
 }
+export async function saveAccountSession(data: Account): Promise<Account> {
+  ++sessionVersion;
+  if (Platform.OS !== "web" && data.token) {
+    token = data.token;
+    await SecureStore.setItemAsync(key, token);
+  }
+  delete data.token;
+  return data;
+}
 export const customerApi = {
   requestOtp: (method: "phone" | "email", contact: string) => request<{ challengeId: string; devCode?: string; expiresIn: number; resendAfter: number }>("/auth/otp/request", "POST", { method, contact }),
   verifyOtp: async (challengeId: string, code: string) => {

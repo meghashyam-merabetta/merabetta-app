@@ -16,14 +16,14 @@ export function BookingManage({ order, onChanged }: { order: Order; onChanged: (
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const requestKey = useRef("");
-  const eligible = ["confirmed", "order booked", "booking confirmed"].includes(order.status.toLowerCase());
+  const eligible = order.canManageBooking === true && !!order.providerBookingId;
   if (!eligible) return null;
   const members = state.recipients.filter(m => m.id !== order.recipient?.id && !order.additionalMembers?.some(added => added.id === m.id));
   const choices = tests.filter(t => (mode === "member" || !order.items.some(i => i.id === t.id)) && t.name.toLowerCase().includes(search.toLowerCase()));
   const amount = tests.filter(t => selected.includes(t.id)).reduce((sum,t) => sum+t.price,0);
   const open = (next: "tests" | "member") => { setMode(next); setSelected([]); setMember(""); setSearch(""); setError(""); };
   return <View style={{ padding: 16, gap: 12 }}>
-    {!mode ? <><Button secondary label="Add tests" onPress={() => open("tests")} /><Button secondary label="Add family member" onPress={() => open("member")} /></> : <>
+    {!mode ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><View style={{ flex: 1, minWidth: 120 }}><Button secondary label="Add tests" onPress={() => open("tests")} /></View><View style={{ flex: 1, minWidth: 120 }}><Button secondary label="Add family member" onPress={() => open("member")} /></View></View> : <>
       <Text style={s.heading}>{mode === "member" ? "Add family member and tests" : "Add tests for " + order.recipient?.name}</Text>
       <Text style={s.muted}>Changes are allowed before a collection agent is assigned. Address and collection time stay the same.</Text>
       {mode === "member" && <>{members.map(member => <Button key={member.id} secondary disabled={busy || uncertain} label={(memberId === member.id ? "Selected: " : "") + member.name} onPress={() => setMember(member.id)} />)}{!members.length && <Text style={s.muted}>Add another member in Family & Addresses first.</Text>}</>}

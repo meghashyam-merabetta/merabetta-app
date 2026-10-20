@@ -9,7 +9,7 @@ export type PersonalDetails = {
   dateOfBirth: string;
   gender: string;
 };
-export const genders = ["Female", "Male", "Other", "Prefer not to say"];
+export const genders = ["Male", "Female"];
 export function personalDetailsError(p: PersonalDetails, today = new Date()) {
   if (!p.firstName.trim() || !p.lastName.trim()) return "Enter your first and last name.";
   if (!/^[6-9]\d{9}$/.test(normalizePhone(p.phone))) return "Enter a valid 10-digit Indian mobile number.";

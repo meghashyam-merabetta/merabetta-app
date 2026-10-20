@@ -1,9 +1,11 @@
+import { ActiveCoupons } from './src/components/ActiveCoupons';
 import { Profile } from "./src/components/Profile";
 import { LabProviderBanner } from "./src/components/LabProviderBanner";
 import { sectionItems, removePurchased } from "./src/services/cart";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   BackHandler,
   FlatList,
   Linking,
@@ -24,6 +26,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { ProductGallery } from "./src/components/ProductGallery";
 import { PriceSummary } from "./src/components/PriceSummary";
 import { CouponPicker } from "./src/components/CouponPicker";
 import type { Coupon } from "./src/services/commerce";
@@ -195,8 +198,22 @@ function Main() {
   useEffect(() => {
     if (!state.user?.id) return;
     let active = true;
-    request<{data:Order[];statusRefreshFailed?:boolean}>("/lab-bookings").then(({data}) => { if (active) update(p => ({...p, orders:[...data, ...p.orders.filter(o => !data.some(b => b.id === o.id))]})); }).catch(e => {if(active) setToast(e.message);});
-    return () => {active=false;};
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const { data } = await request<{data: Order[]; statusRefreshFailed?: boolean}>("/lab-bookings");
+        if (active) update(p => ({...p, orders:[...data, ...p.orders.filter(o => !data.some(b => b.id === o.id))]}));
+      } catch (e) { if (active) {
+        update(p => ({...p, orders: p.orders.map(o => o.kind === "labs" ? {...o, canManageBooking: false} : o)}));
+        setToast(e instanceof Error ? e.message : "Could not refresh bookings.");
+      } } finally { refreshing = false; }
+    };
+    void refresh();
+    const timer = page === "My Orders" ? setInterval(() => { if (AppState.currentState === "active") void refresh(); }, 30000) : undefined;
+    const listener = AppState.addEventListener('change', status => { if (status === 'active' && page === "My Orders") void refresh(); });
+    return () => { active = false; if (timer) clearInterval(timer); listener.remove(); };
   }, [state.user?.id, page === "My Orders"]);
   useEffect(() => {
     if(!state.user?.id)return;let active=true;
@@ -587,7 +604,7 @@ function Main() {
                 ),
               )
             : categoryGrid(true)}
-          <Banner onPress={() => go("Products")} small />
+          <Banner bannerKey="categories" onPress={() => go("Products")} small />
         </>
       );
     if (page === "Lab Categories") {
@@ -632,7 +649,7 @@ function Main() {
             filter,
             setFilter,
           )}
-          {!lab && <Banner small action="View offers and coupons" onPress={() => go("Offers & Coupons")} />}
+          {!lab && <Banner bannerKey="products-list" small action="View offers and coupons" onPress={() => go("Offers & Coupons")} />}
           <Section
             title={lab ? (route?.catalogType === 'package' ? "Health packages" : "Tests") : "Popular products"}
             action={`${list.length} available`}
@@ -668,26 +685,7 @@ function Main() {
     if (page === "Product Details")
       return (
         <>
-          <View
-            style={{ backgroundColor: colors.lavenderLight, borderRadius: 18, padding: 14 }}
-          >
-            <Image
-              source={asset(selected.image)}
-              style={{ width: "100%", height: 230 }}
-              resizeMode="contain"
-            />
-            <View style={{ position: "absolute", right: 15, top: 15 }}>
-              <IconButton
-                name={
-                  state.wishlist.includes(selected.id)
-                    ? "heart"
-                    : "heart-outline"
-                }
-                label="Toggle wishlist"
-                onPress={() => wish(selected.id)}
-              />
-            </View>
-          </View>
+          <ProductGallery key={selected.id + JSON.stringify(selected.images || [])} product={selected} wished={state.wishlist.includes(selected.id)} onWish={() => wish(selected.id)} />
           <View style={{ gap: 7 }}>
             <Text style={s.title}>{selected.name}</Text>
             <Text style={s.muted}>{selected.subtitle}</Text>
@@ -907,25 +905,7 @@ function Main() {
       return (
         <>
 
-          <Card>
-            <Icon name="heart-circle" color={colors.orange} size={36} />
-            <Text style={s.heading}>A little VIP treatment</Text>
-            <Text style={s.muted}>
-              Explore handpicked wellness essentials. Membership benefits are
-              coming soon.
-            </Text>
-            <Button
-              secondary
-              label="Explore wellness"
-              onPress={() =>
-                go("Products", {
-                  category: categories.find(
-                    (c) => c.name === "Wellness & Nutrition",
-                  )?.id,
-                })
-              }
-            />
-          </Card>
+          <ActiveCoupons />
           <Button label="View cart" onPress={() => switchTab("Cart")} />
         </>
       );
@@ -1165,7 +1145,7 @@ function Main() {
               (x) => x.labId === selected.labId && x.id !== selected.id,
             ),
           )}
-          <Banner variant="labs" action="Explore tests and packages" onPress={() => switchTab("Labs")} />
+          <Banner bannerKey="booked-together" variant="labs" action="Explore tests and packages" onPress={() => switchTab("Labs")} />
         </>
       );
     if (page === "FAQs")
@@ -1244,7 +1224,7 @@ function Main() {
         <Icon name="time-outline" color={colors.purple} size={64} />
         <Text style={s.title}>Booking confirmation pending</Text>
         <Text style={[s.muted, { textAlign: "center" }]}>Your request has been saved, but the lab has not confirmed your booking yet. You do not need to submit it again.</Text>
-        <Card style={{ alignSelf: "stretch" }}><Text style={s.heading}>Reference: {route?.id}</Text><Text style={s.muted}>You can check the status in My Orders. If it remains pending, contact support with this reference.</Text></Card>
+        <Card style={{ alignSelf: "stretch" }}><Text style={s.heading}>Booking ID: {state.orders.find(o => o.id === route?.id)?.providerBookingId || "Awaiting confirmation"}</Text><Text style={s.muted}>You can check the status in My Orders. If it remains pending, contact support with this reference.</Text></Card>
         <View style={{ alignSelf: "stretch", gap: 12 }}>
           <Button label="View booking status" onPress={() => { setOrderSection("Labs"); setOrderFilter("All Orders"); setStack([{ page: "My Orders" }]); }} />
           <Button secondary label="Contact support" onPress={() => setStack([{ page: "Customer Support" }])} />
@@ -1262,7 +1242,7 @@ function Main() {
             {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Booking created!" : "A little care is on its way!"}
           </Text>
           <Text style={[s.muted, { textAlign: "center" }]}>
-            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Your Redcliffe booking is confirmed. Payment will be collected by Redcliffe." : "Your payment has been verified and your order is confirmed."}{"\n"}Order #{route?.id}
+            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Your Redcliffe booking is confirmed. Payment will be collected by Redcliffe." : "Your payment has been verified and your order is confirmed."}{"\n"}{state.orders.find(o => o.id === route?.id)?.kind === "labs" ? `Booking #${state.orders.find(o => o.id === route?.id)?.providerBookingId || "Pending"}` : `Order #${route?.id}`}
           </Text>
           {state.orders.find((o) => o.id === route?.id)?.recipient && (
             <Card style={{ alignSelf: "stretch" }}>

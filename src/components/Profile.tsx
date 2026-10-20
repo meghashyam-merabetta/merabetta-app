@@ -1,4 +1,7 @@
 import React from 'react';
+import { EmailVerification } from './EmailVerification';
+import { PhoneVerification } from './PhoneVerification';
+import { useStore } from '../services/store';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Button, Icon, type IconName } from './ui';
@@ -32,6 +35,9 @@ const groups: { title: string; items: { page: Destination; description: string; 
 ];
 
 export function Profile({ name, phone, email, onNavigate, onDelete, onLogout, busy }: Props) {
+  const { account } = useStore();
+  const profileEmail = email || account?.user.email || '';
+  const emailVerified = !!profileEmail && !!account?.identities.some(i => i.method === 'email' && i.contact.toLowerCase() === profileEmail.toLowerCase());
   return <View style={styles.page}>
     <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
       <Text style={styles.eyebrow}>MY WELLNESS SPACE</Text>
@@ -39,12 +45,18 @@ export function Profile({ name, phone, email, onNavigate, onDelete, onLogout, bu
         <View style={styles.avatar}><Text style={styles.initial}>{(name || email || 'M').charAt(0).toUpperCase()}</Text></View>
         <View style={styles.identity}>
           <Text accessibilityRole="header" style={styles.name}>{name || 'My account'}</Text>
-          {!!(phone || email) && <Text style={styles.contact}>{phone ? `+91 ${phone}` : email}</Text>}
+          {!!phone && <Text style={styles.contact}>+91 {phone}</Text>}
+          {emailVerified && <View style={styles.emailRow} accessible accessibilityLabel={`${profileEmail}, verified email`}>
+            <Text style={[styles.contact, styles.emailText]}>{profileEmail}</Text>
+            <Icon name="checkmark-circle" size={17} color="#A7F3D0" />
+          </View>}
         </View>
       </View>
       <View style={styles.heroFooter}><Icon name="heart-outline" size={17} color="#FFD6BC" /><Text style={styles.tagline}>A little care, every day.</Text></View>
     </LinearGradient>
 
+    {!emailVerified && <EmailVerification />}
+    {!!phone && !account?.identities.some(i => i.method === 'phone') && <View style={styles.card}><PhoneVerification phone={phone} /></View>}
     <View style={styles.shortcuts}>{shortcuts.map(item => <Pressable key={item.page} accessibilityRole="button" accessibilityLabel={item.page} onPress={() => onNavigate(item.page)} style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}>
       <View style={styles.shortcutIcon}><Icon name={item.icon} size={24} color={colors.purple} /></View>
       <Text style={styles.shortcutLabel}>{item.label}</Text>
@@ -80,6 +92,8 @@ const styles = StyleSheet.create({
   identity: { flex: 1, gap: 5 },
   name: { color: '#FFFFFF', fontSize: 23, lineHeight: 30, fontWeight: '800' },
   contact: { color: '#F1E5F7', fontSize: 13, lineHeight: 20 },
+  emailRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  emailText: { flexShrink: 1 },
   heroFooter: { flexDirection: 'row', gap: 8, alignItems: 'center', borderTopWidth: 1, borderTopColor: '#FFFFFF30', paddingTop: 14 },
   tagline: { color: '#FFF1E8', fontSize: 13, flexShrink: 1 },
   shortcuts: { flexDirection: 'row', gap: 10 },
