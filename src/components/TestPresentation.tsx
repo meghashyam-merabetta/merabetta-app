@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Product } from '../data/types';
-import { Button, Card, Icon, Row } from './ui';
+import { Button, Card, Icon, Row, type IconName } from './ui';
 import { RedcliffeParameters } from './RedcliffeParameters';
 import { brandGradient, colors, s } from '../theme';
 
@@ -15,12 +15,12 @@ function TestRail({ test }: { test: Product }) {
 
 function Price({ test }: { test: Product }) {
   const saving = Math.max(0, test.mrp - test.price);
-  return <View style={{ gap: 3 }}>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <Text style={styles.price}>₹{test.price.toLocaleString('en-IN')}</Text>
-      {saving > 0 && <Text style={styles.mrp}>₹{test.mrp.toLocaleString('en-IN')}</Text>}
-    </View>
-    {saving > 0 && <Text style={styles.saving}>Save ₹{saving.toLocaleString('en-IN')}</Text>}
+  return <View style={{ gap: 3, flexShrink: 1, minWidth: 0 }}>
+    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.price}>
+      {'\u20B9'}{test.price.toLocaleString('en-IN')}
+      {saving > 0 && <Text style={styles.mrp}>{'  \u20B9'}{test.mrp.toLocaleString('en-IN')}</Text>}
+    </Text>
+    {saving > 0 && <Text style={styles.saving}>Save ₹{saving.toLocaleString('en-IN')} ({Math.round(saving / test.mrp * 100)}%)</Text>}
   </View>;
 }
 
@@ -76,10 +76,6 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
             <View style={s.between}><Text style={[styles.label, { flex: 1 }]}>Merabetta</Text></View>
             <Text accessibilityRole="header" style={[styles.name, styles.detailName]}>{test.name}</Text>
             {!!test.subtitle && test.subtitle !== test.name && <Text style={styles.body}>{test.subtitle}</Text>}
-            <View style={styles.facts}>
-              {!!test.parameters && <View style={styles.fact}><Icon name="list-outline" size={14} color={colors.purple} /><Text style={styles.factText}>{test.parameters} parameters</Text></View>}
-              {!!test.reportTime && <View style={styles.fact}><Icon name="time-outline" size={14} color={colors.purple} /><Text style={styles.factText}>{test.reportTime}</Text></View>}
-            </View>
           </View>
         </View>
         <View style={styles.ticketFooter}>
@@ -91,15 +87,28 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
         {inCart && <View accessibilityLiveRegion="polite" style={styles.added}><Icon name="checkmark-circle" color={colors.purple} size={17} /><Text style={styles.link}>Added to your cart · Ready to book</Text></View>}
       </View>
     </View>
-    <Card style={styles.detailSection}>
-      <Text accessibilityRole="header" style={s.heading}>Before you book</Text>
-      {[
-        ['Report time', test.reportTime || 'Confirm with the lab'],
-        ['Collection', homeCollection ? 'Home sample collection' : 'Visit the lab'],
-        ['Preparation', test.fasting || 'Confirm preparation with your lab'],
-        ['Includes', test.parameters ? `${test.parameters} parameters` : 'See included tests'],
-      ].map(([label, value]) => <View key={label} style={styles.infoRow}><Text style={styles.infoLabel}>{label}</Text><Text style={styles.body}>{value}</Text></View>)}
-    </Card>
+    <View style={styles.overview}>
+      <View style={styles.overviewHeading}>
+        <View style={styles.overviewMark}><Icon name="medical-outline" size={20} color={colors.purple} /></View>
+        <View style={{ flex: 1, gap: 3 }}><Text accessibilityRole="header" style={s.heading}>Test overview</Text><Text style={styles.infoLabel}>Everything to know before you book</Text></View>
+      </View>
+      <View style={styles.infoGrid}>
+        {([
+          ['Parameters', test.parameters ? String(test.parameters) : 'See included tests', 'list-outline'],
+          ['Recommended gender', test.recommendedGender?.toLowerCase() === 'both' ? 'Male & Female' : test.recommendedGender || 'Confirm with the lab', 'people-outline'],
+          ['Recommended age', test.recommendedAge || 'Confirm with the lab', 'body-outline'],
+          ['Fasting', test.fasting || 'Confirm with the lab', 'restaurant-outline'],
+          ['Report time', test.reportTime || 'Confirm with the lab', 'time-outline'],
+          ['Collection', homeCollection ? 'Home sample collection' : 'Visit the lab', 'home-outline'],
+        ] as [string, string, IconName][]).map(([label, value, icon], index) => <View key={label} style={styles.infoBox}>
+          <LinearGradient colors={index % 2 === 0 ? ['#FAF6FF', '#FFFFFF'] : ['#FFF9F2', '#FFFFFF']} style={styles.infoBoxInner}>
+            <View style={[styles.infoIcon, index % 2 !== 0 && styles.infoIconWarm]}><Icon name={icon} size={21} color={index % 2 === 0 ? colors.purple : '#995F23'} /></View>
+            <Text style={styles.boxLabel}>{label}</Text>
+            <Text style={styles.infoValue}>{value}</Text>
+          </LinearGradient>
+        </View>)}
+      </View>
+    </View>
     <Card style={styles.detailSection}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: included }} onPress={() => setIncluded(value => !value)} style={{ ...s.between, minHeight: 48 }}>
         <Text style={s.heading}>What's included?</Text><Icon name={included ? 'chevron-up' : 'chevron-down'} color={colors.purple} />
@@ -115,6 +124,16 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
 }
 
 const styles = StyleSheet.create({
+  infoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  overview: { gap: 14, paddingVertical: 6 },
+  overviewHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  overviewMark: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.lavenderLight, alignItems: 'center', justifyContent: 'center' },
+  infoBox: { flexBasis: '46%', flexGrow: 1, minWidth: 135, borderRadius: 18, backgroundColor: '#FFFFFF', shadowColor: colors.purpleDeep, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  infoBoxInner: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 15, gap: 7, borderRadius: 18, borderWidth: 1, borderColor: '#EEE5F3' },
+  infoIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#EEE3F7', alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
+  infoIconWarm: { backgroundColor: '#FBEBD6' },
+  boxLabel: { textAlign: 'center', fontSize: 11, lineHeight: 16, fontWeight: '600', color: colors.muted },
+  infoValue: { textAlign: 'center', fontSize: 14, lineHeight: 21, fontWeight: '700', color: colors.purpleDeep },
   detailBody: { gap: 12, padding: 16 },
   detailName: { fontSize: 22, lineHeight: 30 },
   detailSection: { borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: '#FFFFFF' },
@@ -122,7 +141,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.67 },
   cardShell: { width: '100%', borderRadius: 20, backgroundColor: '#FFFFFF', shadowColor: '#382343', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 5 },
   testCard: { overflow: 'hidden', borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line },
-  ticketTop: { flexDirection: 'row', minHeight: 151 },
+  ticketTop: { flexDirection: 'row', minHeight: 120 },
   rail: { width: 42, flexShrink: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 14 },
   railText: { color: '#FFFFFF', fontSize: 11, lineHeight: 17, textAlign: 'center', fontWeight: '800' },
   ticketBody: { flex: 1, padding: 12, gap: 9 },

@@ -54,7 +54,7 @@ export function CouponPicker({ scope, value, onChange, disabled = false }: { sco
     <View style={styles.seam}><View style={styles.perforation} /><View style={[styles.notch, styles.topNotch]} /><View style={[styles.notch, styles.bottomNotch]} /></View>
     <View style={styles.ticketBody}>
       <Text selectable style={styles.code}>{coupon.code}</Text>
-      <Text style={styles.cap}>Save up to {'\u20B9'}{(Number(coupon.max_discount_paise) / 100).toLocaleString('en-IN')}</Text>
+      <Text style={styles.cap}>Save up to {'\u20B9'}{(Number(coupon.max_discount_paise) / 100).toLocaleString('en-IN')} ({coupon.percent}%)</Text>
       <Text style={s.tiny}>{coupon.scope === 'both' ? 'Labs & products' : coupon.scope === 'labs' ? 'Lab tests & packages' : 'Products'}</Text>
       <View style={styles.ticketFooter}>
         <Text accessibilityLiveRegion="polite" style={[styles.status, applied && styles.green]}>{applied ? 'Coupon applied' : 'Available for you'}</Text>

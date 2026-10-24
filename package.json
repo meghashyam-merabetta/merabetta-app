@@ -9,7 +9,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.cjs"
+    "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.cjs",
+    "postinstall": "node scripts/patch-payment-sdk.cjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.0",
@@ -22,11 +23,14 @@
     "expo-secure-store": "~57.0.4",
     "expo-sharing": "~57.0.22",
     "expo-status-bar": "~57.0.1",
+    "expo-web-browser": "~57.0.3",
+    "hyper-sdk-react-webview": "^1.0.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
     "react-native-safe-area-context": "~5.7.0",
-    "react-native-web": "^0.21.0"
+    "react-native-web": "^0.21.0",
+    "react-native-webview": "13.16.1"
   },
   "devDependencies": {
     "@types/react": "~19.2.0",

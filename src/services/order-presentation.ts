@@ -1,8 +1,8 @@
-export function orderLabel(order: { id: string; kind?: string; providerBookingId?: string }, isLab = false) {
+export function orderLabel(order: { id: string; orderNumber?: string; kind?: string; providerBookingId?: string }, isLab = false) {
   if (order.kind === 'labs' || order.providerBookingId || isLab) {
     return order.providerBookingId ? `Booking #${order.providerBookingId}` : 'Booking pending';
   }
-  return `Order #${order.id}`;
+  return `Order #${order.orderNumber || order.id}`;
 }
 
 export function orderDate(value: string) {

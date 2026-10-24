@@ -48,7 +48,7 @@ export function ProductGallery({ product, wished, onWish }: { product: Product; 
 
 const styles = StyleSheet.create({
   gallery: { gap: 10 },
-  hero: { backgroundColor: colors.lavenderLight, borderRadius: 18, overflow: 'hidden', minHeight: 270 },
+  hero: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line, borderRadius: 24, overflow: 'hidden', minHeight: 270 },
   photo: { width: '100%', height: '100%' },
   wishlist: { position: 'absolute', right: 12, top: 12 },
   previous: { position: 'absolute', left: 4, top: 116 },

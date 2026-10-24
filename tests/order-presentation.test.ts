@@ -7,6 +7,7 @@ test('lab labels never fall back to the internal UUID', () => {
   assert.equal(orderLabel({id:'internal-uuid',kind:'labs'}), 'Booking pending');
   assert.equal(orderLabel({id:'internal-uuid'}, true), 'Booking pending');
   assert.equal(orderLabel({id:'MB123',kind:'products'}), 'Order #MB123');
+  assert.equal(orderLabel({id:'MBlegacy',orderNumber:'MB26102200005',kind:'products'}), 'Order #MB26102200005');
 });
 test('dates display in India time and invalid dates have a readable fallback', () => {
   const label = orderDate('2026-10-17T20:00:00Z');

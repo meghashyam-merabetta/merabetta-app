@@ -23,9 +23,11 @@ export function PriceSummary({ bill, coupon, labs = false, collapsible = false }
       <Icon name={expanded ? 'chevron-up' : 'chevron-down'} color={colors.purple} size={20} />
     </Pressable> : <View style={s.row}><Icon name="receipt-outline" color={colors.purple} size={22} /><Text style={s.heading}>Price summary</Text></View>}
     {(!collapsible || expanded) && <>
-    {row('Total MRP', money(bill.mrp))}
-    {row('Offer discount', '- ' + money(offerDiscount), true)}
-    <View style={styles.subtotal}>{row('Offer price', money(bill.subtotal))}</View>
+    {offerDiscount >= 0 && <>
+      {row('Total MRP', money(bill.mrp))}
+      {row('Offer discount', '- ' + money(offerDiscount), true)}
+    </>}
+    <View style={styles.subtotal}>{row(offerDiscount >= 0 ? 'Offer price' : 'Test amount', money(bill.subtotal))}</View>
     {!!coupon && <>
       {row(`Coupon discount (${coupon.code})`, '- ' + money(bill.discount), true)}
       <View style={styles.subtotal}>{row('Price after coupon', money(discountedPrice))}</View>
@@ -33,6 +35,7 @@ export function PriceSummary({ bill, coupon, labs = false, collapsible = false }
     {labs
       ? bill.delivery > 0 && row('Collection charges', money(bill.delivery))
       : row('Delivery charges', bill.delivery ? money(bill.delivery) : 'FREE')}
+    {!!bill.handling && row('Handling charges', money(bill.handling))}
     {!collapsible && <View style={styles.final}>
       <View style={styles.row}><Text style={styles.finalLabel}>Final amount</Text><Text style={styles.finalAmount}>{money(bill.total)}</Text></View>
     </View>}

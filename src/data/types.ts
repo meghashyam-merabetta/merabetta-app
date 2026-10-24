@@ -7,6 +7,17 @@ export type Category = {
   allProducts?: boolean;
 };
 export type ProductRecord = {
+  productId?: string;
+  variantId?: string;
+  variantName?: string;
+  attributes?: Record<string, unknown>;
+  brandId?: string;
+  brandName?: string;
+  categoryIds?: string[];
+  description?: string;
+  available?: boolean;
+  stock?: number;
+  sku?: string;
   id: string;
   name: string;
   subtitle: string;
@@ -75,4 +86,6 @@ export type Product = Omit<ProductRecord, "categoryId"> & {
   sampleType?: string;
   fasting?: string;
   specimenInstructions?: string;
+  recommendedGender?: string | null;
+  recommendedAge?: string | null;
 };

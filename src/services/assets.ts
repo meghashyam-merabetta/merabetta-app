@@ -17,5 +17,5 @@ export function asset(name: string): ImageSourcePropType {
   if (name.startsWith('campaign/') && local[name]) return local[name];
   if (/^https?:\/\//i.test(name)) return { uri: name };
   const base = process.env.EXPO_PUBLIC_CDN_URL?.replace(/\/$/, "");
-  return base ? { uri: `${base}/${name}` } : local[name] || local["hero.png"];
+  return base ? { uri: `${base}/${name.replace(/^\/+/, '')}` } : local[name] || { uri: name };
 }

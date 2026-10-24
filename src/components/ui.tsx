@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { CampaignBanner } from "./CampaignBanner";
 import {
   ActivityIndicator,
@@ -173,6 +173,7 @@ export function ProductCard({
   onWish: () => void;
   wished: boolean;
 }) {
+  const [failedImage, setFailedImage] = useState('');
   return (
     <View style={s.product}>
       <Pressable
@@ -180,11 +181,12 @@ export function ProductCard({
         accessibilityLabel={`View ${product.name}`}
         onPress={onOpen}
       >
-        <Image
+        {failedImage === product.image ? <View style={[s.productImage, { alignItems: 'center', justifyContent: 'center', gap: 8 }]}><Icon name="image-outline" size={32} color={colors.muted} /><Text style={s.tiny}>Image unavailable</Text></View> : <Image
           source={asset(product.image)}
+          onError={() => setFailedImage(product.image)}
           style={s.productImage}
           resizeMode="contain"
-        />
+        />}
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -209,6 +211,7 @@ export function ProductCard({
         />
       </Pressable>
       <Pressable onPress={onOpen}>
+        {!!product.brandName && <Text numberOfLines={1} style={[s.tiny, {color:colors.purple,fontWeight:'700',marginBottom:4}]}>{product.brandName}</Text>}
         <Text
           numberOfLines={2}
           style={{
@@ -225,32 +228,32 @@ export function ProductCard({
           {product.subtitle}
         </Text>
       </Pressable>
-      {!product.lab && <Text style={s.tiny}>
+      {!product.lab && product.rating !== 'Not rated' && <Text style={s.tiny}>
         <Text style={{ color: "#eeb05c" }}>★</Text> {product.rating}
       </Text>}
       <View style={[s.between, { flexWrap: "wrap" }]}>
-        <View style={{ gap: 3 }}>
-          <View style={[s.row, { gap: 6, flexWrap: "wrap" }]}>
-            <Text style={s.heading}>₹{product.price}</Text>
-            <Text style={[s.tiny, { textDecorationLine: "line-through" }]}>
-              ₹{product.mrp}
-            </Text>
-          </View>
-          <View style={[s.badge, { alignSelf: "flex-start" }]}>
+        <View style={{ gap: 3, flexGrow: 1, flexShrink: 1, minWidth: 105 }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.heading}>
+            {'\u20B9'}{product.price}
+            <Text style={[s.tiny, { textDecorationLine: 'line-through' }]}>{'  \u20B9'}{product.mrp}</Text>
+          </Text>
+          {product.mrp > product.price && <View style={[s.badge, { alignSelf: "flex-start" }]}>
             <Text style={s.badgeText}>
               {Math.round((1 - product.price / product.mrp) * 100)}% OFF
             </Text>
-          </View>
+          </View>}
         </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Add ${product.name} to cart`}
+          accessibilityState={{ disabled: product.available === false }}
+          disabled={product.available === false}
           onPress={onAdd}
           style={{
             width: 44,
             height: 44,
             borderRadius: 14,
-            backgroundColor: colors.orange,
+            backgroundColor: product.available === false ? colors.line : colors.orange,
             alignItems: "center",
             justifyContent: "center",
           }}
@@ -258,6 +261,7 @@ export function ProductCard({
           <Icon name="add" color={colors.onOrange} />
         </Pressable>
       </View>
+      {product.available === false && <Text style={s.tiny}>Out of stock</Text>}
     </View>
   );
 }

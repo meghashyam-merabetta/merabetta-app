@@ -14,6 +14,7 @@ buildscript {
 
 allprojects {
   repositories {
+    maven { url 'https://maven.juspay.in/jp-build-packages/hyper-sdk/' }
     google()
     mavenCentral()
     maven { url 'https://www.jitpack.io' }

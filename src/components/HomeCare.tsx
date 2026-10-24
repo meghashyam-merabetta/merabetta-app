@@ -9,11 +9,11 @@ export function HomeCareIntro({ onProducts, onLabs, onOrders }: { onProducts: ()
     <View style={{ gap: 4 }}><Text style={styles.eyebrow}>EVERYDAY WELLNESS</Text><Text accessibilityRole="header" style={styles.heading}>What can we help you with?</Text><Text style={styles.caption}>Essentials for home. Care for your family.</Text></View>
     <View style={styles.grid}>
       {([
-        { title: "Shop essentials", description: "Everyday products for better care", icon: "bag-handle-outline", color: colors.peach, onPress: onProducts },
-        { title: "Tests & packages", description: "Find a test that fits your needs", icon: "flask-outline", color: colors.lavenderLight, onPress: onLabs },
+        { title: "Shop essentials", description: "Everyday products for better care", icon: "basket-outline", color: colors.lavenderLight, onPress: onProducts },
+        { title: "Tests & packages", description: "Find a test that fits your needs", icon: "pulse-outline", color: colors.peach, onPress: onLabs },
       ] satisfies { title: string; description: string; icon: IconName; color: string; onPress: () => void }[]).map(item => <Pressable key={item.title} accessibilityRole="button" onPress={item.onPress} style={({ pressed }) => [styles.service, { backgroundColor: item.color }, pressed && { opacity: 0.7 }]}>
         <View style={styles.icon}><Icon name={item.icon} size={27} color={colors.purple} /></View>
-        <Text style={styles.serviceTitle}>{item.title}</Text>
+        <Text style={[styles.serviceTitle, { textAlign: "center" }]}>{item.title}</Text>
         <Text style={styles.serviceDescription}>{item.description}</Text>
         <Icon name="arrow-forward" color={colors.purple} size={19} />
       </Pressable>)}
@@ -24,7 +24,7 @@ export function HomeCareIntro({ onProducts, onLabs, onOrders }: { onProducts: ()
 
 export function HomeLabFeature({ onLabs }: { onLabs: () => void }) {
   return <LinearGradient colors={brandGradient} style={styles.labFeature}>
-    <View style={styles.header}><Text style={styles.labEyebrow}>A LITTLE CARE GOES A LONG WAY</Text><Icon name="flask-outline" size={28} color="#F5D7C5" /></View>
+    <View style={styles.header}><Text style={styles.labEyebrow}>A LITTLE CARE GOES A LONG WAY</Text><Icon name="pulse-outline" size={28} color="#F5D7C5" /></View>
     <Text accessibilityRole="header" style={styles.labTitle}>Make time for your health</Text>
     <Text style={styles.labDescription}>Explore lab tests and health packages. Check preparation, report times and prices before you book.</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="Explore tests and packages" onPress={onLabs} style={({ pressed }) => [styles.labButton, pressed && { opacity: 0.7 }]}><Text style={styles.labButtonText}>Explore tests & packages</Text><Icon name="arrow-forward" size={19} color={colors.onOrange} /></Pressable>
@@ -57,9 +57,9 @@ export function HomeFutureCare({ onSupport }: { onSupport: () => void }) {
 const styles = StyleSheet.create({
   section: { gap: 14 }, heading: { fontSize: 21, lineHeight: 28, fontWeight: "800", color: colors.ink }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   eyebrow: { fontSize: 10, letterSpacing: 1.4, fontWeight: '800', color: colors.purple },
-  service: { flex: 1, minWidth: 125, borderRadius: 20, padding: 16, alignItems: "flex-start", gap: 10, borderWidth: 1, borderColor: colors.line }, icon: { width: 48, height: 48, borderRadius: 17, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  service: { flex: 1, minWidth: 125, borderRadius: 20, padding: 16, alignItems: "center", gap: 10, borderWidth: 1, borderColor: colors.line }, icon: { width: 48, height: 48, borderRadius: 17, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   serviceTitle: { fontSize: 15, lineHeight: 21, fontWeight: "800", color: colors.ink },
-  serviceDescription: { fontSize: 12, lineHeight: 19, color: colors.muted, flexGrow: 1 },
+  serviceDescription: { textAlign: "center", fontSize: 12, lineHeight: 19, color: colors.muted, flexGrow: 1 },
   orderShortcut: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   labFeature: { borderRadius: 24, padding: 22, gap: 14 },
   labEyebrow: { color: '#EADBF3', fontSize: 10, lineHeight: 17, fontWeight: '800', letterSpacing: 1.2, flex: 1 },

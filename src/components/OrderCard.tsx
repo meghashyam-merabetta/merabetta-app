@@ -29,10 +29,10 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
   const displayId = orderLabel(order, hasTests);
   const savedItems = [...order.items, ...(order.additionalMembers || []).flatMap(member => member.items)];
   const subtotal = order.subtotal ?? savedItems.reduce((sum, item) => sum + (item.snapshot?.price || 0) * item.quantity, 0);
-  const mrp = Math.max(subtotal, savedItems.reduce((sum, item) => sum + (item.snapshot?.mrp ?? item.snapshot?.price ?? 0) * item.quantity, 0));
+  const mrp = savedItems.reduce((sum, item) => sum + (item.snapshot?.mrp ?? item.snapshot?.price ?? 0) * item.quantity, 0);
   const discount = order.discount || 0;
   const charges = (hasTests ? order.collection : order.delivery) ?? Math.max(0, order.total - subtotal + discount);
-  const savedBill = { subtotal, mrp, discount, delivery: charges, total: order.total, savings: mrp - subtotal + discount };
+  const savedBill = { subtotal, mrp, discount, delivery: charges, handling: order.handling || 0, total: order.total, savings: mrp - subtotal + discount };
   const savedCoupon = order.couponCode ? { code: order.couponCode, scope: 'both' as const, percent: 0, max_discount_paise: discount * 100 } : null;
   const addressSnapshot = order.addressSnapshot || order.deliveryAddress || order.recipient?.address;
   const orderAddress = addressSnapshot ? formatAddress(addressSnapshot) : order.address;
@@ -73,7 +73,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     {hasTests && <BookingManage order={order} onChanged={onBookingChanged} />}
 
     {!!order.paymentStatus && order.paymentStatus.trim().toLowerCase() !== 'payment to redcliffe' && <Text style={[styles.muted, {paddingHorizontal:16,paddingBottom:12}]}>{order.paymentStatus}</Text>}
-    <View style={styles.billing}><PriceSummary key={order.id} bill={savedBill} coupon={savedCoupon} labs={hasTests} collapsible /></View>
+    <View style={styles.billing}><PriceSummary key={order.id} bill={savedBill} coupon={savedCoupon} labs={hasTests} collapsible />{order.paymentMethod === 'cod' && <Text style={{color:colors.purple,marginTop:8}}>Cash on Delivery · Pay on delivery</Text>}</View>
     <View style={styles.totalRow}>
 
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${expanded ? "Hide" : "View"} details for ${displayId}`} onPress={() => setExpanded(!expanded)} style={styles.detailsButton}>
@@ -109,7 +109,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
         <Button secondary disabled={cancelling} label="Keep booking" onPress={() => setConfirmCancel(false)} />
       </>}
     </View>}
-    {!hasTests && !/^MB[a-f0-9]{18}$/.test(order.id) && order.status === "Processing" && <Pressable accessibilityRole="button" accessibilityLabel={`Cancel demo order ${order.id}`} onPress={onCancel} style={({ pressed }) => [styles.cancel, pressed && { opacity: 0.6 }]}><Text style={styles.cancelText}>Cancel demo order</Text></Pressable>}
+    {!hasTests && !/^MB(?:[0-9]{11}|[a-f0-9]{18})$/.test(order.id) && order.status === "Processing" && <Pressable accessibilityRole="button" accessibilityLabel={`Cancel demo order ${order.id}`} onPress={onCancel} style={({ pressed }) => [styles.cancel, pressed && { opacity: 0.6 }]}><Text style={styles.cancelText}>Cancel demo order</Text></Pressable>}
   </View>;
 }
 

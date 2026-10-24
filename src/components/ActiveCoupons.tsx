@@ -32,7 +32,7 @@ export function ActiveCoupons() {
       <View style={styles.discount}><Icon name="ticket-outline" color={colors.purple} size={24} /><Text style={styles.percent}>{Number(coupon.percent)}%</Text><Text style={s.tiny}>OFF</Text></View>
       <View style={styles.details}>
         <Text selectable style={s.heading}>{coupon.code}</Text>
-        <Text style={s.text}>Save up to {'\u20B9'}{(Number(coupon.max_discount_paise) / 100).toLocaleString('en-IN')}</Text>
+        <Text style={s.text}>Save up to {'\u20B9'}{(Number(coupon.max_discount_paise) / 100).toLocaleString('en-IN')} ({coupon.percent}%)</Text>
         <Text style={s.tiny}>{coupon.scope === 'both' ? 'Labs & products' : coupon.scope === 'labs' ? 'Lab tests & packages' : 'Products'}</Text>
       </View>
     </View>)}

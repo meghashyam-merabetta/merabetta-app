@@ -137,7 +137,7 @@ export const s = StyleSheet.create({
   },
   productImage: {
     width: "100%",
-    height: 112,
+    height: 148,
     borderRadius: 13,
     backgroundColor: "#fcfbff",
   },

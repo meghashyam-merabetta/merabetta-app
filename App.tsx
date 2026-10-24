@@ -1,3 +1,5 @@
+import { PaymentScreen } from './src/components/PaymentScreen';
+import { ProductFilters, type ProductSort } from './src/components/ProductFilters';
 import { ActiveCoupons } from './src/components/ActiveCoupons';
 import { Profile } from "./src/components/Profile";
 import { LabProviderBanner } from "./src/components/LabProviderBanner";
@@ -8,7 +10,6 @@ import {
   AppState,
   BackHandler,
   FlatList,
-  Linking,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -26,7 +27,9 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { ProductOptions } from './src/components/ProductOptions';
 import { ProductGallery } from "./src/components/ProductGallery";
+import { openPayment } from './src/services/payment-browser';
 import { PriceSummary } from "./src/components/PriceSummary";
 import { CouponPicker } from "./src/components/CouponPicker";
 import type { Coupon } from "./src/services/commerce";
@@ -116,6 +119,7 @@ export default function App() {
       <StoreProvider>
         <CatalogProvider>
           <Main />
+          <PaymentScreen />
         </CatalogProvider>
       </StoreProvider>
     </SafeAreaProvider>
@@ -132,6 +136,7 @@ function Main() {
     error: catalogError,
     retry,
     labLoading, labError, labSync, reloadLabs,
+    pricingSettings,
   } = useCatalog();
   const { state, ready, update, add, wish, logout, deleteAccount, storageError, retrySession } = useStore();
   const insets = useSafeAreaInsets();
@@ -139,12 +144,16 @@ function Main() {
   const [stack, setStack] = useState<Route[]>([]);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [brandFilter, setBrandFilter] = useState('All brands');
+  const [productSort, setProductSort] = useState<ProductSort>('default');
   const [testLimit, setTestLimit] = useState(30);
+  const [productLimit, setProductLimit] = useState(30);
   const [toast, setToast] = useState("");
   const [cartSection, setCartSection] = useState("Products");
   const [orderSection, setOrderSection] = useState("Products");
   const [labStep, setLabStep] = useState(0);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"online" | "cod">("online");
   const [accountBusy, setAccountBusy] = useState(false);
   const [placing, setPlacing] = useState(false);
   const placingRef = useRef(false);
@@ -169,6 +178,7 @@ function Main() {
   const [trust, setTrust] = useState("NABL");
   const route = stack.length ? stack[stack.length - 1] : undefined;
   const page = route?.page || tab;
+  useEffect(() => { setBrandFilter('All brands'); }, [page, route?.category]);
   useEffect(() => {
     setLabCoupon(null);
     setProductCoupon(null);
@@ -177,6 +187,7 @@ function Main() {
     if (page === "Lab Tests") setFilter(route?.category || "All");
   }, [page, route?.category, route?.labId]);
   useEffect(() => { setTestLimit(30); }, [page, route?.category, route?.labId, search, filter]);
+  useEffect(() => { setProductLimit(30); }, [page, route?.category, search, filter, brandFilter, productSort]);
   const browsingLabs = page === "Labs" || page === "Lab Categories" || page === "Lab Tests";
   useEffect(() => {
     if (browsingLabs) reloadLabs();
@@ -192,9 +203,9 @@ function Main() {
     .map((p) => ({ ...p, quantity: state.cart[p.id] }));
   const cartItems = sectionItems(allCartItems, cartSection);
   const coupon = cartSection === "Labs" ? labCoupon : productCoupon;
-  const bill = totals(cartItems, coupon, cartSection === "Labs" ? "labs" : "products");
+  const bill = totals(cartItems, coupon, cartSection === "Labs" ? "labs" : "products", pricingSettings);
   const couponPicker = () => <CouponPicker key={cartSection} scope={cartSection === "Labs" ? "labs" : "products"} value={coupon} onChange={cartSection === "Labs" ? setLabCoupon : setProductCoupon} disabled={placing} />;
-  const sectionOrders = state.orders.filter(o => o.kind ? o.kind === (orderSection === "Labs" ? "labs" : "products") : o.items.some(i => Boolean((i.snapshot || catalog.find(p => p.id === i.id))?.lab) === (orderSection === "Labs"))).map(o => { const items=o.items.filter(i=>Boolean((i.snapshot || catalog.find(p=>p.id===i.id))?.lab)===(orderSection==="Labs")); return items.length===o.items.length ? o : {...o,items,total:items.reduce((n,i)=>n+((i.snapshot || catalog.find(p=>p.id===i.id))?.price || 0)*i.quantity,0)}; });
+  const sectionOrders = state.orders.filter(o => o.kind !== "products" || o.paymentStatus === "Paid" || o.paymentMethod === "cod").filter(o => o.kind ? o.kind === (orderSection === "Labs" ? "labs" : "products") : o.items.some(i => Boolean((i.snapshot || catalog.find(p => p.id === i.id))?.lab) === (orderSection === "Labs"))).map(o => { const items=o.items.filter(i=>Boolean((i.snapshot || catalog.find(p=>p.id===i.id))?.lab)===(orderSection==="Labs")); return items.length===o.items.length ? o : {...o,items,total:items.reduce((n,i)=>n+((i.snapshot || catalog.find(p=>p.id===i.id))?.price || 0)*i.quantity,0)}; });
   useEffect(() => {
     if (!state.user?.id) return;
     let active = true;
@@ -216,9 +227,25 @@ function Main() {
     return () => { active = false; if (timer) clearInterval(timer); listener.remove(); };
   }, [state.user?.id, page === "My Orders"]);
   useEffect(() => {
-    if(!state.user?.id)return;let active=true;
-    request<{data:Order[]}>("/orders").then(({data})=>{if(active)update(p=>{let cart=p.cart; for(const order of data)if(order.paymentStatus==="Paid" && p.orders.some(old=>old.id===order.id && old.paymentStatus!=="Paid"))cart=removePurchased(cart,order.items);return {...p,cart,orders:[...data,...p.orders.filter(o=>!data.some(d=>d.id===o.id))]};});}).catch(e=>{if(active)setToast(e.message);});
-    return()=>{active=false;};
+    if(!state.user?.id)return;
+    let active=true, refreshing=false;
+    const refresh=async()=>{
+      if(refreshing)return;refreshing=true;
+      try {
+        const {data}=await request<{data:Order[]}>("/orders");
+        if(active)update(p=>{
+          if(p.user?.id!==state.user?.id)return p;
+          let cart=p.cart;
+          for(const order of data)if(order.paymentStatus==="Paid" && p.orders.some(old=>old.id===order.id && old.paymentStatus!=="Paid"))cart=removePurchased(cart,order.items);
+          return {...p,cart,orders:[...data,...p.orders.filter(o=>!data.some(d=>d.id===o.id))]};
+        });
+      }catch(e){if(active && page==="My Orders")setToast(e instanceof Error?e.message:"Could not refresh orders.");}
+      finally{refreshing=false;}
+    };
+    void refresh();
+    const listener=AppState.addEventListener('change',status=>{if(status==='active')void refresh();});
+    const timer=setInterval(()=>{if(AppState.currentState==='active')void refresh();},30000);
+    return()=>{active=false;listener.remove();clearInterval(timer);};
   },[state.user?.id,page==="My Orders"]);
   const count = Object.values(state.cart).reduce((a, b) => a + b, 0);
   const notify = (text: string) => setToast(text);
@@ -269,6 +296,7 @@ function Main() {
     return () => listener.remove();
   }, [stack, tab, deleteModal, labStep, cartSection]);
   const addItem = (p: Product, n = 1) => {
+    if (!p.lab && (p.available === false || (p.stock !== undefined && (state.cart[p.id] || 0) + n > p.stock))) { notify('This quantity is not available in stock'); return; }
     if (p.lab) {
       if (p.labId !== "redcliffe") return;
       if (state.cart[p.id]) { notify("This test is already in your Labs cart"); return; }
@@ -334,9 +362,9 @@ function Main() {
       )}
     />
   );
-  const categoryGrid = (full = false) => (
+  const categoryGrid = (full = false, expanded = full) => (
     <View style={[s.grid, { gap: 10 }]}>
-      {categories.map((c) => (
+      {(expanded ? categories : categories.slice(0, full ? 9 : 8)).map((c) => (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={c.name}
@@ -446,7 +474,7 @@ function Main() {
   const placeOrder = async () => {
     if (placingRef.current) return;
     const problem = checkoutProblem(); if (problem) { setError(problem); setPaymentOpen(false); return; }
-    if (cartSection === "Products") {setPaymentOpen(true);return;}
+    if (cartSection === "Products") {setPaymentMethod("online");setPaymentOpen(true);return;}
     placingRef.current=true;setPlacing(true);setError("");
     try {
       const payload = {couponCode: labCoupon?.code, memberId:recipientDraft.id, address:recipientSnapshot(recipientDraft).address, notes:recipientDraft.notes, ...collection, items:cartItems.map(p=>({id:p.id,quantity:p.quantity}))};
@@ -461,16 +489,34 @@ function Main() {
   const startProductPayment = async () => {
     if (placingRef.current) return;
     const problem=checkoutProblem(); if(problem){setError(problem);return;}
-    placingRef.current=true;setPlacing(true);setError("");
+    placingRef.current=true;setPlacing(true);setError("");setPaymentOpen(false);
     try {
-      const body={items:cartItems.map(p=>({id:p.id,quantity:p.quantity})),address:recipientSnapshot(recipientDraft).address,notes:recipientDraft.notes,couponCode:productCoupon?.code};
+      const body={paymentMethod,items:cartItems.map(p=>({id:p.id,quantity:p.quantity})),address:recipientSnapshot(recipientDraft).address,notes:recipientDraft.notes,couponCode:productCoupon?.code};
       const fingerprint=JSON.stringify(body);
       if(bookingFingerprint.current!==fingerprint){bookingFingerprint.current=fingerprint;bookingKey.current="product-"+Date.now()+"-"+Math.random().toString(36).slice(2);}
       const order=await request<Order>("/orders","POST",{...body,requestKey:bookingKey.current});
-      update(p=>({...p,orders:[order,...p.orders.filter(o=>o.id!==order.id)]}));
-      setPaymentOpen(false);setOrderSection("Products");setOrderFilter("All Orders");setStack([{page:"My Orders"}]);
-      if(order.paymentUrl)try{await Linking.openURL(order.paymentUrl);}catch{notify("Order saved. Open My Orders to continue payment.");}
-    } catch(e){setError(e instanceof Error?e.message:"Could not start payment.");setPaymentOpen(false);}
+      // Keep pending attempts locally for late-payment reconciliation, but hide them from My Orders.
+      update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:order.paymentMethod === "cod" || order.paymentStatus === "Paid" ? p.orders : [order,...p.orders.filter(o=>o.id!==order.id)]}));
+      const finish = (confirmed: Order) => {
+        update(p=>p.user?.id !== state.user?.id ? p : ({...p,cart:p.orders.some(o=>o.id===confirmed.id && (o.paymentStatus==="Paid" || o.paymentMethod==="cod")) ? p.cart : removePurchased(p.cart,confirmed.items),orders:[confirmed,...p.orders.filter(o=>o.id!==confirmed.id)]}));
+        setProductCoupon(null); bookingFingerprint.current=''; bookingKey.current='';
+        setOrderSection("Products");setOrderFilter("All Orders");setStack([{page:"My Orders"}]);
+      };
+      if(order.paymentMethod === 'cod' || order.paymentStatus === 'Paid') { finish(order); return; }
+      switchTab("Home");
+      if(!order.paymentUrl) { notify("Payment could not start. Your products are still in the cart."); return; }
+      try {
+        await openPayment(order.paymentUrl, order.paymentReturnUrl);
+        const refreshed=await request<Order>(`/orders/${order.id}`);
+        if(refreshed.paymentStatus === 'Paid') { finish(refreshed); return; }
+        update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:p.orders.map(existing=>existing.id===refreshed.id?refreshed:existing)}));
+        if(refreshed.paymentStatus === 'Failed') {
+          bookingFingerprint.current=''; bookingKey.current='';
+          notify("Payment failed. Your products are still in the cart.");
+        } else notify("Payment is not confirmed. Your cart is unchanged. If debited, wait for confirmation before retrying.");
+      } catch { notify("Payment could not be verified. Your cart is unchanged. If debited, wait for confirmation before retrying."); }
+      switchTab("Home");
+    } catch(e){switchTab("Home");notify(e instanceof Error?e.message:"Could not start payment. Your cart is unchanged.");setPaymentOpen(false);}
     finally{placingRef.current=false;setPlacing(false);}
   };
 
@@ -546,6 +592,7 @@ function Main() {
                   onPress={() => switchTab("Categories")}
                 />
                 {categoryGrid()}
+                <Button secondary label="Explore all categories" onPress={() => switchTab('Categories')} />
               </View>
               <View style={[s.success, { justifyContent: "space-between" }]}>
                 <View style={[s.row, { flex: 1 }]}>
@@ -603,7 +650,11 @@ function Main() {
                     .includes(search.toLowerCase()),
                 ),
               )
-            : categoryGrid(true)}
+            : <>
+                <Section title="Shop by category" action={`${categories.length} categories`} />
+                <Button secondary label="Explore all products" onPress={() => {setSearch('');setFilter('All');setBrandFilter('All brands');go('Products');}} />
+                {categoryGrid(true)}
+              </>}
           <Banner bannerKey="categories" onPress={() => go("Products")} small />
         </>
       );
@@ -625,15 +676,23 @@ function Main() {
       const source = lab
         ? selectedLabTests
         : products.filter(
-            (p) => !route?.category || p.categoryId === route.category,
+            (p) => !route?.category || p.categoryId === route.category || !!p.categoryIds?.includes(route.category),
           );
       const list = source.filter(
         (p) =>
-          (p.name + " " + p.subtitle)
+          (p.name + " " + p.subtitle + " " + (p.brandName || ''))
             .toLowerCase()
             .includes(search.toLowerCase()) &&
-          (filter === "All" || (p.categories?.length ? p.categories : [p.category]).includes(filter)),
+          (filter === "All" || (p.categories?.length ? p.categories : [p.category]).includes(filter)) &&
+          (lab || brandFilter === 'All brands' || p.brandName === brandFilter),
       );
+      if (!lab && productSort !== 'default') list.sort((a, b) => {
+        if (productSort === 'name-asc' || productSort === 'name-desc') {
+          const comparison = a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true });
+          return productSort === 'name-asc' ? comparison : -comparison;
+        }
+        return productSort === 'price-asc' ? a.price - b.price : b.price - a.price;
+      });
       return (
         <>
           <Search
@@ -644,20 +703,22 @@ function Main() {
             }
           />
           {lab && selectedLab && <LabProviderBanner lab={selectedLab} />}
-          {!lab && chips(
-            ["All", ...Array.from(new Set(source.flatMap((p) => p.categories?.length ? p.categories : [p.category])))],
-            filter,
-            setFilter,
-          )}
+          {!lab && <ProductFilters
+            categories={Array.from(new Set(source.flatMap(p => p.categories?.length ? p.categories : [p.category])))}
+            brands={Array.from(new Set(source.map(p => p.brandName).filter((name): name is string => !!name)))}
+            category={filter} brand={brandFilter} sort={productSort}
+            onApply={(category, brand) => {setFilter(category);setBrandFilter(brand);}} onSort={setProductSort}
+          />}
           {!lab && <Banner bannerKey="products-list" small action="View offers and coupons" onPress={() => go("Offers & Coupons")} />}
           <Section
-            title={lab ? (route?.catalogType === 'package' ? "Health packages" : "Tests") : "Popular products"}
+            title={lab ? (route?.catalogType === 'package' ? "Health packages" : "Tests") : "Our products"}
             action={`${list.length} available`}
           />
           {list.length ? (
             <>
-              {cards(lab ? list.slice(0, testLimit) : list)}
+              {cards(list.slice(0, lab ? testLimit : productLimit))}
               {lab && list.length > testLimit && <Button secondary label={`Load more tests (${Math.min(testLimit, list.length)} of ${list.length})`} onPress={() => setTestLimit(limit => limit + 30)} />}
+              {!lab && list.length > productLimit && <Button secondary label={`Load more products (${productLimit} of ${list.length})`} onPress={() => setProductLimit(limit => limit + 30)} />}
             </>
           ) : (
             <Empty
@@ -669,6 +730,7 @@ function Main() {
                 else {
                   setSearch("");
                   setFilter("All");
+                  setBrandFilter('All brands');
                 }
               }}
             />
@@ -686,26 +748,27 @@ function Main() {
       return (
         <>
           <ProductGallery key={selected.id + JSON.stringify(selected.images || [])} product={selected} wished={state.wishlist.includes(selected.id)} onWish={() => wish(selected.id)} />
-          <View style={{ gap: 7 }}>
+          <View style={{ gap: 10, backgroundColor:colors.surface, padding:18, borderRadius:20, borderWidth:1, borderColor:colors.line }}>
+            {!!selected.brandName && <Text style={[s.tiny,{color:colors.purple,fontWeight:'700',letterSpacing:1}]}>{selected.brandName.toUpperCase()}</Text>}
             <Text style={s.title}>{selected.name}</Text>
             <Text style={s.muted}>{selected.subtitle}</Text>
-            {!selected.lab && <Text style={s.muted}>
-              <Text style={{ color: "#e5a957" }}>★</Text> {selected.rating} (120
-              verified reviews)
-            </Text>}
+            {!selected.lab && <>
+              <View style={[s.row,{gap:6}]}><Icon name={selected.available === false ? 'alert-circle-outline' : 'checkmark-circle'} size={16} color={selected.available === false ? colors.muted : colors.accent}/><Text style={s.tiny}>{selected.available === false ? 'Out of stock' : 'In stock'}</Text></View>
+            </>}
             <View style={s.row}>
               <Text style={[s.title, { fontSize: 27 }]}>₹{selected.price}</Text>
               <Text style={[s.muted, { textDecorationLine: "line-through" }]}>
                 ₹{selected.mrp}
               </Text>
-              <View style={s.badge}>
+              {selected.mrp > selected.price && <View style={s.badge}>
                 <Text style={s.badgeText}>
                   {Math.round((1 - selected.price / selected.mrp) * 100)}% OFF
                 </Text>
-              </View>
+              </View>}
             </View>
             <Text style={s.tiny}>Inclusive of all taxes</Text>
           </View>
+          {!selected.lab && <ProductOptions product={selected} variants={selected.productId ? products.filter(p => p.productId === selected.productId) : [selected]} onSelect={id => {setQuantity(1);setStack(previous => [...previous.slice(0,-1), {page:'Product Details',id}]);}} />}
           {selected.lab ? (
             <>
               <View style={s.grid}>
@@ -766,10 +829,9 @@ function Main() {
             </>
           ) : (
             <Card>
-              <Text style={s.heading}>About this product</Text>
-              <Text style={s.muted}>
-                A sample product from the Merabetta care collection. Product
-                descriptions, prices and availability are for demonstration.
+              <Text style={s.heading}>Product description</Text>
+              <Text selectable style={[s.text, {lineHeight:24}]}>
+                {selected.description || selected.subtitle}
               </Text>
               <Row
                 title="Offers & coupons"
@@ -782,21 +844,22 @@ function Main() {
               />
             </Card>
           )}
-          <View style={s.success}>
+          {selected.mrp > selected.price && <View style={s.success}>
             <Icon name="pricetag" color={colors.accent} size={18} />
             <Text style={[s.text, { color: colors.accent }]}>
-              You save ₹{selected.mrp - selected.price} on this{" "}
+              You save ₹{selected.mrp - selected.price} ({Math.round((selected.mrp - selected.price) / selected.mrp * 100)}%) on this{" "}
               {selected.lab ? "test" : "product"}
             </Text>
-          </View>
+          </View>}
           {!selected.lab && <View style={s.between}>
             <Text style={s.text}>Quantity</Text>
             {quantityControl(quantity, (n) =>
-              setQuantity((q) => Math.max(1, Math.min(99, q + n))),
+              setQuantity((q) => Math.max(1, Math.min(selected.stock ?? 99, 99, q + n))),
             )}
           </View>}
           <Button
-            label={selected.lab ? "Add test to cart" : "Add to cart"}
+            label={selected.lab ? "Add test to cart" : selected.available === false ? "Out of stock" : "Add to cart"}
+            disabled={!selected.lab && selected.available === false}
             onPress={() => addItem(selected, quantity)}
           />
           <Button
@@ -837,7 +900,7 @@ function Main() {
           <View style={s.success}>
             <Icon name="checkmark-circle" color={colors.accent} />
             <Text style={[s.text, { color: colors.accent }]}>
-              You save ₹{bill.savings} on this order
+              You save ₹{bill.savings} ({bill.mrp > 0 ? Math.round(bill.savings / bill.mrp * 100) : 0}%) on this order
             </Text>
           </View>
           {cartItems.map((p) => (
@@ -1207,7 +1270,7 @@ function Main() {
             onSaveForLater={setSaveForLater}
           />
 
-          <Card><Text style={s.heading}>{cartSection === "Labs" ? "Payment after booking" : "HDFC secure payment"}</Text><Text style={s.muted}>{cartSection === "Labs" ? "You will receive payment information shortly after your booking is created." : "Your order is saved before opening the secure HDFC payment page."}</Text></Card>
+          <Card><Text style={s.heading}>{cartSection === "Labs" ? "Payment after booking" : "HDFC secure payment"}</Text><Text style={s.muted}>{cartSection === "Labs" ? "You will receive payment information shortly after your booking is created." : "Choose online payment or Cash on Delivery. Online orders are confirmed only after successful payment."}</Text></Card>
           {couponPicker()}
           {summary()}
           {error.length > 0 && <Text style={s.error}>{error}</Text>}
@@ -1242,7 +1305,7 @@ function Main() {
             {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Booking created!" : "A little care is on its way!"}
           </Text>
           <Text style={[s.muted, { textAlign: "center" }]}>
-            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Your Redcliffe booking is confirmed. Payment will be collected by Redcliffe." : "Your payment has been verified and your order is confirmed."}{"\n"}{state.orders.find(o => o.id === route?.id)?.kind === "labs" ? `Booking #${state.orders.find(o => o.id === route?.id)?.providerBookingId || "Pending"}` : `Order #${route?.id}`}
+            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Your Redcliffe booking is confirmed. Payment will be collected by Redcliffe." : "Your payment has been verified and your order is confirmed."}{"\n"}{state.orders.find(o => o.id === route?.id)?.kind === "labs" ? `Booking #${state.orders.find(o => o.id === route?.id)?.providerBookingId || "Pending"}` : `Order #${state.orders.find(o => o.id === route?.id)?.orderNumber || route?.id}`}
           </Text>
           {state.orders.find((o) => o.id === route?.id)?.recipient && (
             <Card style={{ alignSelf: "stretch" }}>
@@ -1774,7 +1837,11 @@ Phone: +91 89991 88267
                 </Text>
               </View>
             )}
-            <Modal visible={paymentOpen} transparent animationType="fade" onRequestClose={()=>{if(!placing)setPaymentOpen(false);}}><View style={s.modal}><Card><Text style={s.title}>HDFC secure payment</Text><Text style={s.muted}>You will be taken to HDFC to complete payment. Your bank details are not stored in the app.</Text><Text style={s.heading}>Amount: Rs. {bill.total}</Text><Button loading={placing} label="Continue to HDFC" onPress={startProductPayment}/><Button secondary disabled={placing} label="Back" onPress={()=>setPaymentOpen(false)}/></Card></View></Modal>
+            <Modal visible={paymentOpen} transparent animationType="fade" onRequestClose={()=>{if(!placing)setPaymentOpen(false);}}><View style={s.modal}><Card>
+              <Text style={s.title}>Choose payment method</Text><Text style={s.heading}>Amount: Rs. {bill.total}</Text>
+              {([{value:'cod',title:'Cash on Delivery',description:'Pay when your order is delivered.'},{value:'online',title:'Pay Online',description:'Pay securely with UPI, card or net banking.'}] as const).map(method=><Pressable key={method.value} accessibilityRole="radio" accessibilityState={{checked:paymentMethod===method.value,disabled:placing}} disabled={placing} onPress={()=>setPaymentMethod(method.value)} style={[s.row,{padding:16,borderRadius:14,borderWidth:1,borderColor:paymentMethod===method.value?colors.purple:colors.line,backgroundColor:paymentMethod===method.value?colors.lavenderLight:colors.surface}]}><Icon name={paymentMethod===method.value?'radio-button-on':'radio-button-off'} color={colors.purple}/><View style={{flex:1,gap:4}}><Text style={s.heading}>{method.title}</Text><Text style={s.tiny}>{method.description}</Text></View></Pressable>)}
+              <Button loading={placing} label={paymentMethod==='cod'?'Place COD order':'Continue to payment'} onPress={startProductPayment}/><Button secondary disabled={placing} label="Back" onPress={()=>setPaymentOpen(false)}/>
+            </Card></View></Modal>
             <Modal
               visible={deleteModal}
               transparent

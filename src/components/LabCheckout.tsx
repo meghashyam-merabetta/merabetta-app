@@ -1,3 +1,4 @@
+import { useCatalog } from '../services/catalog-context';
 import React, { useEffect, useRef, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { Product } from "../data/types";
@@ -83,7 +84,8 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
   const days: Day[] = dates.map(value => ({ date: value, slots: slotResult?.key === requestKey && value === date ? slotResult.slots : [] }));
   const day = days.find(day => day.date === date);
   const slot = day?.slots.find(slot => slot.id === selection.slotId && slot.available);
-  const bill = totals(items, coupon, "labs");
+  const { pricingSettings } = useCatalog();
+  const bill = totals(items, coupon, "labs", pricingSettings);
 
   const changeStep = (next: number) => { setValidation(""); onStepChange(next); };
   const next = () => {

@@ -1,3 +1,5 @@
+import type { PricingSettings } from './commerce';
+import { AppState } from 'react-native';
 import React, {
   createContext,
   useContext,
@@ -20,6 +22,7 @@ const empty: CatalogData = {
   offerings: [],
 };
 type Value = ReturnType<typeof buildCatalog> & {
+  pricingSettings: PricingSettings | undefined;
   labSync: { status: string; pages_done?: number; processed?: number; total?: number; error?: string };
   loading: boolean;
   error: string;
@@ -58,6 +61,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     const timer = setTimeout(reloadLabs, labSync.status === "complete" && !labError ? 60000 : 5000);
     return () => clearTimeout(timer);
   }, [state.user?.id, labLoading, labSync, labError, reloadLabs]);
+  const [pricingSettings, setPricingSettings] = useState<PricingSettings>();
   const [data, setData] = useState(empty);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -66,9 +70,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    loadCatalog(controller.signal)
-      .then((d) => {
-        if (!controller.signal.aborted) setData(d);
+    Promise.all([loadCatalog(controller.signal), request<{data: PricingSettings}>("/pricing-settings")])
+      .then(([d, settings]) => {
+        if (!controller.signal.aborted) { setData(d); setPricingSettings(settings.data); }
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -81,11 +85,13 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       });
     return () => controller.abort();
   }, [version]);
+  useEffect(() => { const listener = AppState.addEventListener('change', state => { if (state === 'active') setVersion(value => value + 1); }); return () => listener.remove(); }, []);
   const catalog = useMemo(() => buildCatalog(data), [data]);
   return (
     <Context.Provider
       value={{
         ...catalog,
+        pricingSettings,
         tests: remoteTests,
         catalog: [...catalog.products, ...remoteTests],
         labs: directory.filter(lab => lab.active && lab.id === "redcliffe"),
