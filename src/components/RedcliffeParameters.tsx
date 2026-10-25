@@ -1,43 +1,43 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { request } from "../services/customer-api";
+import { ActivityIndicator, Text, View } from "react-native";
+import { loadLabParameters, labParameterCount } from "../services/lab-parameters";
 import { Button, Card, Icon } from "./ui";
 import { colors, s } from "../theme";
 
-export function RedcliffeParameters({ code, name }: { code: string; name: string }) {
+export function RedcliffeParameters({ code, name, mode = "parameters", onCount }: { code: string; name: string; mode?: "parameters" | "tests"; onCount?: (count: number) => void }) {
   const [groups, setGroups] = useState<{ name: string; parameters: string[] }[]>([]);
+  const [count, setCount] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
-  const [expanded, setExpanded] = useState<number[]>([]);
   useEffect(() => {
-    let active = true; setLoading(true); setError(""); setExpanded([]);
-    request<{ data: typeof groups }>(`/redcliffe/packages/${encodeURIComponent(code)}/parameters`)
-      .then(({ data }) => { if (active) setGroups(data); })
+    let active = true;
+    setLoading(true); setError(""); setGroups([]); setCount(null);
+    loadLabParameters(code)
+      .then(({ data, parameter }) => {
+        if (active) {
+          setGroups(data);
+          const total = labParameterCount({ data, parameter });
+          setCount(total);
+          onCount?.(total);
+        }
+      })
       .catch(e => { if (active) setError(e.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [code, attempt]);
-  return <View style={{ gap: 16 }}><Text style={s.title}>Included tests</Text><Text style={s.muted}>{name}</Text>
+  }, [code, attempt, onCount]);
+  const parameters = (mode === "tests" ? groups.map(group => group.name) : groups.flatMap(group => group.parameters)).filter(value => value.trim());
+  return <View style={{ gap: 16 }}>
+    {mode === "parameters" && <Text style={s.heading}>{name}</Text>}
     {loading && <ActivityIndicator color={colors.purple} />}
-    {!!error && <Card><Text style={s.error}>{error}</Text><Button secondary label="Retry test details" onPress={() => setAttempt(value => value + 1)} /></Card>}
-    {!loading && !error && groups.map((group, index) => {
-      const parameters = group.parameters.filter(parameter => parameter.trim());
-      const open = expanded.includes(index);
-      return <Card key={`${group.name}-${index}`}>
-        {parameters.length ? <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={group.name}
-          accessibilityState={{ expanded: open }}
-          onPress={() => setExpanded(current => current.includes(index) ? current.filter(item => item !== index) : [...current, index])}
-          style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 }}
-        >
-          <Text style={[s.heading, { flex: 1 }]}>{group.name}</Text>
-          <Icon name={open ? "chevron-up" : "chevron-down"} color={colors.purple} />
-        </Pressable> : <Text style={s.heading}>{group.name}</Text>}
-        {open && parameters.map((parameter, i) => <Text key={`${parameter}-${i}`} style={s.text}>• {parameter}</Text>)}
-      </Card>;
-    })}
-    {!loading && !error && !groups.length && <Text style={s.muted}>No parameter details are available for this package.</Text>}
+    {!!error && <Card><Text style={s.error}>{error}</Text><Button secondary label={mode === "tests" ? "Retry included tests" : "Retry parameters"} onPress={() => setAttempt(value => value + 1)} /></Card>}
+    {!loading && !error && parameters.length > 0 && <View style={{ gap: 10 }}>
+      <Text style={s.muted}>{mode === "tests" ? `${parameters.length} tests included` : `${count ?? parameters.length} ${(count ?? parameters.length) === 1 ? 'parameter' : 'parameters'}`}</Text>
+      {parameters.map((parameter, index) => <View key={`${parameter}-${index}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.lavenderLight, borderWidth: 1, borderColor: colors.line }}>
+        {mode === "tests" ? <Icon name="flask-outline" size={20} color={colors.purple} /> : <Text style={{ color: colors.purple, fontWeight: '700', minWidth: 24 }}>{index + 1}</Text>}
+        <Text style={[s.text, { flex: 1 }]}>{parameter}</Text>
+      </View>)}
+    </View>}
+    {!loading && !error && !parameters.length && <Text style={s.muted}>{mode === "tests" ? "Included tests are not available yet." : "No parameter details are available for this test."}</Text>}
   </View>;
 }

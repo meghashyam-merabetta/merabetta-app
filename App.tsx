@@ -90,7 +90,7 @@ type Page =
   | "Why Trust Us?"
   | "Pre-test Instructions"
   | "Report Format"
-  | "Included Tests"
+  | "Parameters"
   | "Pre-test Expert Guidance"
   | "Frequently Booked Together"
   | "FAQs"
@@ -542,7 +542,7 @@ function Main() {
     if (
       [
         "Product Details",
-        "Included Tests",
+        "Parameters",
         "Pre-test Instructions",
         "Report Format",
         "Report Preview",
@@ -811,7 +811,7 @@ function Main() {
               <Card>
                 {(
                   [
-                    "Included Tests",
+                    "Parameters",
                     "Pre-test Instructions",
                     "Report Format",
                     "Why Trust Us?",
@@ -1056,7 +1056,7 @@ function Main() {
         }} />}
       </>;
     }
-    if (page === "Included Tests") {
+    if (page === "Parameters") {
       if (selected?.packageCode) return <RedcliffeParameters code={selected.packageCode} name={selected.name} />;
       const groups = selected.groups || [];
       return (

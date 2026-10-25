@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Product } from '../data/types';
 import { Button, Card, Icon, Row, type IconName } from './ui';
 import { RedcliffeParameters } from './RedcliffeParameters';
+import { loadLabParameters, labParameterCount } from '../services/lab-parameters';
 import { brandGradient, colors, s } from '../theme';
 
 function TestRail({ test }: { test: Product }) {
@@ -28,6 +29,16 @@ type Props = { product: Product; onAdd: () => void; inCart: boolean; onCart: () 
 
 export function TestCard({ product: test, onOpen, onAdd, inCart, onCart }: Props & { onOpen: () => void }) {
   const [quickInfo, setQuickInfo] = useState(false);
+  const [parameterCount, setParameterCount] = useState<number | null>(null);
+  useEffect(() => {
+    let active = true;
+    setParameterCount(null);
+    if (test.packageCode) loadLabParameters(test.packageCode)
+      .then(response => { if (active) setParameterCount(labParameterCount(response)); })
+      .catch(() => { /* Keep the count unknown instead of displaying stale catalogue data. */ });
+    return () => { active = false; };
+  }, [test.packageCode]);
+  const count = test.packageCode ? parameterCount : test.parameters;
   return <View style={[styles.cardShell, inCart && styles.selectedCard]}>
     <View style={styles.testCard}>
     <View style={styles.ticketTop}>
@@ -39,7 +50,7 @@ export function TestCard({ product: test, onOpen, onAdd, inCart, onCart }: Props
         <Pressable accessibilityRole="button" accessibilityLabel={`View details for ${test.name}`} onPress={onOpen} style={({ pressed }) => [styles.titlePress, pressed && styles.pressed]}>
           <Text numberOfLines={2} style={styles.name}>{test.name}</Text>
           <View style={styles.facts}>
-            {!!test.parameters && <View style={styles.fact}><Icon name="list-outline" size={14} color={colors.purple} /><Text style={styles.factText}>{test.parameters} parameters</Text></View>}
+            <View style={styles.fact}><Icon name="list-outline" size={14} color={colors.purple} /><Text style={styles.factText}>{count == null ? 'View parameters' : `${count} ${count === 1 ? 'parameter' : 'parameters'}`}</Text></View>
             {!!test.reportTime && <View style={styles.fact}><Icon name="time-outline" size={14} color={colors.purple} /><Text style={styles.factText}>{test.reportTime}</Text></View>}
           </View>
         </Pressable>
@@ -66,7 +77,9 @@ export function TestCard({ product: test, onOpen, onAdd, inCart, onCart }: Props
 }
 
 export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollection, onInfo }: Props & { homeCollection: boolean; onInfo: (page: string) => void }) {
-  const [included, setIncluded] = useState(false);
+  const [included, setIncluded] = useState(true);
+  const [showParameters, setShowParameters] = useState(false);
+  const [parameterCount, setParameterCount] = useState<number | null>(null);
   return <View style={{ gap: 12 }}>
     <View style={[styles.cardShell, inCart && styles.selectedCard]}>
       <View style={styles.testCard}>
@@ -94,26 +107,48 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
       </View>
       <View style={styles.infoGrid}>
         {([
-          ['Parameters', test.parameters ? String(test.parameters) : 'See included tests', 'list-outline'],
+          ['Parameters', test.packageCode ? (parameterCount === null ? 'View parameters' : String(parameterCount)) : (test.parameters ? String(test.parameters) : 'View parameters'), 'list-outline'],
           ['Recommended gender', test.recommendedGender?.toLowerCase() === 'both' ? 'Male & Female' : test.recommendedGender || 'Confirm with the lab', 'people-outline'],
           ['Recommended age', test.recommendedAge || 'Confirm with the lab', 'body-outline'],
           ['Fasting', test.fasting || 'Confirm with the lab', 'restaurant-outline'],
           ['Report time', test.reportTime || 'Confirm with the lab', 'time-outline'],
           ['Collection', homeCollection ? 'Home sample collection' : 'Visit the lab', 'home-outline'],
-        ] as [string, string, IconName][]).map(([label, value, icon], index) => <View key={label} style={styles.infoBox}>
+        ] as [string, string, IconName][]).map(([label, value, icon], index) => <Pressable key={label} style={styles.infoBox}
+          disabled={label !== 'Parameters'}
+          accessibilityRole={label === 'Parameters' ? 'button' : undefined}
+          accessibilityLabel={label === 'Parameters' ? `View parameters for ${test.name}` : undefined}
+          accessibilityState={label === 'Parameters' ? { expanded: showParameters } : undefined}
+          onPress={() => setShowParameters(value => !value)}>
           <LinearGradient colors={index % 2 === 0 ? ['#FAF6FF', '#FFFFFF'] : ['#FFF9F2', '#FFFFFF']} style={styles.infoBoxInner}>
             <View style={[styles.infoIcon, index % 2 !== 0 && styles.infoIconWarm]}><Icon name={icon} size={21} color={index % 2 === 0 ? colors.purple : '#995F23'} /></View>
             <Text style={styles.boxLabel}>{label}</Text>
             <Text style={styles.infoValue}>{value}</Text>
+            {label === 'Parameters' && <Text style={styles.link}>{showParameters ? 'Hide parameters' : 'View parameters'}</Text>}
           </LinearGradient>
-        </View>)}
+        </Pressable>)}
       </View>
     </View>
+    <Modal visible={showParameters} transparent animationType="fade" onRequestClose={() => setShowParameters(false)}>
+      <View style={styles.modalBackdrop}>
+        <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Close parameters" onPress={() => setShowParameters(false)} />
+        <View accessibilityViewIsModal style={styles.modalPanel}>
+          <View style={styles.modalHeader}>
+            <Text accessibilityRole="header" style={s.heading}>Test parameters</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close parameters" onPress={() => setShowParameters(false)} style={styles.closeButton}>
+              <Icon name="close" size={24} color={colors.purple} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator>
+            {showParameters && (test.packageCode ? <RedcliffeParameters code={test.packageCode} name={test.name} onCount={setParameterCount} /> : <Text style={styles.body}>Confirm parameters with the lab.</Text>)}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
     <Card style={styles.detailSection}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: included }} onPress={() => setIncluded(value => !value)} style={{ ...s.between, minHeight: 48 }}>
-        <Text style={s.heading}>What's included?</Text><Icon name={included ? 'chevron-up' : 'chevron-down'} color={colors.purple} />
+        <Text style={s.heading}>Included Tests</Text><Icon name={included ? 'chevron-up' : 'chevron-down'} color={colors.purple} />
       </Pressable>
-      {included && (test.packageCode ? <RedcliffeParameters code={test.packageCode} name={test.name} /> : <Text style={styles.body}>Confirm included tests with the lab.</Text>)}
+      {included && (test.packageCode ? <RedcliffeParameters code={test.packageCode} name={test.name} mode="tests" onCount={setParameterCount} /> : <Text style={styles.body}>Confirm included tests with the lab.</Text>)}
     </Card>
     <Card style={styles.detailSection}>
       <Text accessibilityRole="header" style={s.heading}>Need more information?</Text>
@@ -124,6 +159,10 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
 }
 
 const styles = StyleSheet.create({
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(28,18,37,0.55)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 48 },
+  modalPanel: { width: '100%', maxWidth: 560, maxHeight: '100%', flexShrink: 1, backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  closeButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   infoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   overview: { gap: 14, paddingVertical: 6 },
   overviewHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
