@@ -15,7 +15,10 @@
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_CUSTOMER_API_URL": "https://api.merabetta.com"
+      }
     }
   },
   "submit": {
