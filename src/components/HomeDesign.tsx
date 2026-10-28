@@ -1,0 +1,164 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, AppState, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import type { Category } from '../data/types';
+import { Icon, type IconName } from './ui';
+import { openSupportContact, SUPPORT_PHONE_LABEL } from '../services/support-contact';
+
+const ink = '#260B50';
+const purple = '#8522AC';
+const photos = {
+  diapers: require('../../assets/images/home/diapers.webp'),
+  mobility: require('../../assets/images/home/mobility.webp'),
+  device: require('../../assets/images/home/device.webp'),
+  skincare: require('../../assets/images/home/skincare.webp'),
+  furniture: require('../../assets/images/home/furniture.webp'),
+  medicine: require('../../assets/images/home/medicine.webp'),
+  vitamins: require('../../assets/images/home/vitamins.webp'),
+};
+
+function categoryPhoto(name: string): ImageSourcePropType | undefined {
+  if (/diaper|absorbent/i.test(name)) return photos.diapers;
+  if (/mobility|assistive|wheelchair|walker/i.test(name)) return photos.mobility;
+  if (/monitor|device|equipment|cardiac/i.test(name)) return photos.device;
+  if (/beauty|personal|daily|skin|hygiene/i.test(name)) return photos.skincare;
+  if (/furniture|comfort/i.test(name)) return photos.furniture;
+  if (/vitamin|nutrition/i.test(name)) return photos.vitamins;
+  if (/healthcare products|first aid|medical supplies/i.test(name)) return photos.medicine;
+  return undefined;
+}
+
+function AutoScrollCategoryName({ name }: { name: string }) {
+  const offset = useRef(new Animated.Value(0)).current;
+  const [width, setWidth] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  const [reduceMotion, setReduceMotion] = useState(true);
+  useEffect(() => {
+    let mounted = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted) setReduceMotion(value); }).catch(() => {});
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    const app = AppState.addEventListener('change', state => setActive(state === 'active'));
+    return () => { mounted = false; motion.remove(); app.remove(); };
+  }, []);
+  useEffect(() => {
+    offset.setValue(0);
+    const distance = Math.max(0, contentWidth - width);
+    if (!active || reduceMotion || !width || distance < 2) return;
+    const duration = Math.max(1800, distance * 45);
+    const animation = Animated.loop(Animated.sequence([
+      Animated.delay(1400),
+      Animated.timing(offset, { toValue: -distance, duration, easing: Easing.linear, useNativeDriver: true, isInteraction: false }),
+      Animated.delay(1400),
+      Animated.timing(offset, { toValue: 0, duration, easing: Easing.linear, useNativeDriver: true, isInteraction: false }),
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [name, width, contentWidth, active, reduceMotion, offset]);
+  return <ScrollView key={name} horizontal showsHorizontalScrollIndicator={false} bounces={false}
+    scrollEnabled={reduceMotion} nestedScrollEnabled style={{ flex: 1 }}
+    onLayout={event => setWidth(event.nativeEvent.layout.width)}
+    onContentSizeChange={value => setContentWidth(value)} contentContainerStyle={styles.homeNameContent}>
+    <Animated.Text style={[styles.homeCategoryText, { transform: [{ translateX: offset }] }]}>{name}</Animated.Text>
+  </ScrollView>;
+}
+
+export function ProductCategoryTiles({ categories, onSelect, home = false }: { categories: Category[]; onSelect: (category: Category) => void; home?: boolean }) {
+  return <View style={styles.grid}>{categories.map((category, index) => {
+    const photo = categoryPhoto(category.name);
+    return <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name}
+      onPress={() => onSelect(category)} style={({ pressed }) => [styles.category, { backgroundColor: index % 2 ? '#FFF3E9' : '#F2ECFB' }, home && styles.homeCategory, pressed && styles.pressed]}>
+      <View style={[styles.categoryArt, home && styles.homeCategoryArt]}>
+        {photo ? <Image source={photo} resizeMode={home ? "contain" : "cover"} style={[styles.categoryPhoto, home && styles.homeCategoryPhoto]} />
+          : <Icon name={category.icon as IconName} size={32} color={purple} />}
+      </View>
+      <View style={[styles.categoryLabel, home && styles.homeCategoryLabel]}>
+        {home ? <AutoScrollCategoryName name={category.name.trim()} /> : <Text style={styles.categoryText}>{category.name.trim()}</Text>}
+        {!home && <Icon name="chevron-forward" size={16} color="#D47A32" />}
+      </View>
+    </Pressable>;
+  })}</View>;
+}
+
+export function HomeBrand() {
+  return <View style={{ gap: 2 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 44, height: 40, overflow: 'hidden' }}><Image source={require('../../assets/images/optimized/merabetta-logo.png')} resizeMode="contain" style={{ width: 88, height: 64, position: 'absolute', left: -22, top: 0 }} /></View>
+      <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '800', color: purple }}>mera<Text style={{ color: '#ED7E28' }}>betta</Text><Text style={{ fontSize: 17 }}>.com</Text></Text>
+    </View>
+    <Text style={{ fontSize: 10, color: '#655974' }}>Products, health & services for life after 55</Text>
+  </View>;
+}
+
+export function HomeDelivery({ city, postalCode, onPress }: { city?: string; postalCode?: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel="Choose delivery address" onPress={onPress} style={styles.delivery}>
+    <Icon name="location" size={25} color={purple} />
+    <View style={{ flex: 1 }}><Text style={styles.deliveryTitle}>{city ? `Deliver to ${city}` : 'Choose delivery location'}</Text><Text style={styles.small}>Select delivery address</Text></View>
+    <Icon name="chevron-down" size={17} color={purple} />
+    <View style={styles.pin}><Icon name="create-outline" size={19} color={purple} /><Text style={{ color: purple, fontSize: 11, fontWeight: '700' }}>{postalCode || 'Enter PIN'}</Text></View>
+  </Pressable>;
+}
+
+export function HomeExplore({ onComingSoon }: { onComingSoon: (title: string) => void }) {
+  return <View style={{ gap: 12 }}>
+    <Text accessibilityRole="header" style={styles.heading}>Explore life after 55</Text>
+    <View style={styles.grid}>{([
+      { title: 'Senior Living', description: 'Old age homes & assisted living', image: require('../../assets/images/home/senior-living.jpg') },
+      { title: 'Senior Travel', description: 'Pilgrimage · Leisure · Luxury', image: require('../../assets/images/home/senior-travel.jpg') },
+      { title: 'Life Mate 50+', description: 'Companionship & marriage', image: require('../../assets/images/home/life-mate.jpg') },
+    ] as const).map(item => <Pressable accessibilityRole="button" key={item.title} onPress={() => onComingSoon(item.title)} style={styles.exploreCard}>
+      <View style={styles.exploreArt}><Image source={item.image} resizeMode="contain" style={{ width: '100%', height: '100%' }} /></View>
+      <View style={{ paddingHorizontal: 4, paddingTop: 8, paddingBottom: 4, gap: 4 }}><Text style={[styles.categoryText, { flex: 0 }]}>{item.title}</Text><Text style={styles.exploreDescription}>{item.description}</Text><Text style={styles.soon}>Coming soon</Text></View>
+    </Pressable>)}</View>
+    <View style={{ flexDirection: 'row', gap: 10 }}>{([['people', 'Community'], ['book-outline', 'Blogs']] as const).map(([icon, label]) => <Pressable key={label} accessibilityRole="button" onPress={() => onComingSoon(label)} style={[styles.shortcut, { backgroundColor: '#F1E9FA' }]}><Icon name={icon} size={27} color={purple} /><View style={{ flex: 1 }}><Text style={styles.deliveryTitle}>{label}</Text><Text style={styles.soon}>Coming soon</Text></View><Icon name="chevron-forward" size={16} color={purple} /></Pressable>)}</View>
+  </View>;
+}
+
+type HelpProps = { onError: (message: string) => void; onDelivery: () => void; onReturns: () => void; onPrivacy: () => void };
+export function HomeHelp({ onError, onDelivery, onReturns, onPrivacy }: HelpProps) {
+  const contact = (channel: 'phone' | 'whatsapp') => {
+    void openSupportContact(channel).catch(() => onError(`Could not open ${channel === 'phone' ? 'the dialler' : 'WhatsApp'}. Contact us on ${SUPPORT_PHONE_LABEL}.`));
+  };
+  return <View style={{ gap: 12 }}>
+    <View style={styles.help}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={styles.headset}><Icon name="headset" color="#ED7E28" size={26} /></View><View style={{ flex: 1 }}><Text style={styles.deliveryTitle}>Need help choosing?</Text><Text style={styles.small}>Talk to our care team</Text></View></View>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Call support ${SUPPORT_PHONE_LABEL}`} onPress={() => contact('phone')} style={[styles.contact, { borderColor: '#D98645' }]}><Icon name="call" color="#D77628" size={19} /><Text style={{ color: '#B75F1C', fontWeight: '700' }}>Call us</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Chat with support on WhatsApp" onPress={() => contact('whatsapp')} style={[styles.contact, { borderColor: '#62B78C' }]}><Icon name="logo-whatsapp" color="#189C5B" size={21} /><Text style={{ color: '#13804B', fontWeight: '700' }}>WhatsApp</Text></Pressable>
+      </View>
+    </View>
+    <View style={styles.policyRow}>{([
+      { title: 'Delivery information', icon: 'car-outline', onPress: onDelivery },
+      { title: 'Returns & refunds', icon: 'cube-outline', onPress: onReturns },
+      { title: 'Privacy & support', icon: 'shield-checkmark-outline', onPress: onPrivacy },
+    ] satisfies { title: string; icon: IconName; onPress: () => void }[]).map(item => <Pressable key={item.title} accessibilityRole="button" onPress={item.onPress} style={styles.policy}><Icon name={item.icon} size={20} color="#665873" /><Text style={styles.policyText}>{item.title}</Text><Icon name="chevron-forward" size={12} color="#665873" /></Pressable>)}</View>
+  </View>;
+}
+
+export const homeHeading = { fontSize: 24, lineHeight: 29, fontWeight: '800' as const, color: ink };
+const styles = StyleSheet.create({
+  pressed: { opacity: 0.7 }, heading: homeHeading,
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  category: { width: '32%', borderRadius: 12, overflow: 'hidden' },
+  categoryArt: { width: '100%', aspectRatio: 1.3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  categoryPhoto: { width: '100%', height: '100%' },
+  categoryLabel: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 8, minHeight: 44 },
+  categoryText: { color: ink, fontWeight: '700', fontSize: 12, lineHeight: 16, flex: 1 },
+  homeCategory: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#ECE4F1', padding: 6, shadowColor: '#392147', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 5, elevation: 1 },
+  homeCategoryArt: { aspectRatio: 1, borderRadius: 11, backgroundColor: '#F7F3FA' },
+  homeCategoryPhoto: { width: '100%', height: '100%', borderRadius: 11 },
+  homeCategoryLabel: { paddingHorizontal: 0, paddingTop: 5, paddingBottom: 2, minHeight: 28, justifyContent: 'center' },
+  homeNameContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  homeCategoryText: { fontSize: 11, lineHeight: 16, fontWeight: '600', color: '#38244A', flexShrink: 0 },
+  delivery: { flexDirection: 'row', alignItems: 'center', padding: 10, gap: 7, backgroundColor: '#F5EFFB', borderRadius: 12 },
+  deliveryTitle: { fontSize: 14, lineHeight: 19, fontWeight: '800', color: ink }, small: { fontSize: 12, lineHeight: 17, color: '#6D6379' },
+  pin: { flexDirection: 'row', gap: 4, alignItems: 'center', borderLeftWidth: 1, borderColor: '#D9CEE5', paddingLeft: 8, minHeight: 36 },
+  exploreCard: { width: '32%', borderRadius: 15, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECE4F1', padding: 5 },
+  exploreArt: { width: '100%', aspectRatio: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: '#F1E9FA', flexShrink: 0 },
+  exploreDescription: { fontSize: 10, lineHeight: 14, color: '#6D6379', minHeight: 28 }, soon: { fontSize: 9, color: '#8B6B48', lineHeight: 14 },
+  shortcut: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, padding: 12, borderRadius: 12, minHeight: 65 },
+  help: { padding: 13, borderRadius: 13, backgroundColor: '#FFF5EA', gap: 12 },
+  headset: { width: 42, height: 42, borderRadius: 24, backgroundColor: '#FFE6CC', alignItems: 'center', justifyContent: 'center' },
+  contact: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1, borderRadius: 9, minHeight: 44, backgroundColor: '#fff' },
+  policyRow: { flexDirection: 'row', borderTopWidth: 1, borderColor: '#E9E3EC', paddingTop: 10 },
+  policy: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 3, minHeight: 44 }, policyText: { flex: 1, fontSize: 9, lineHeight: 13, color: '#63576E' },
+});

@@ -42,8 +42,8 @@ import { OrderCard } from "./src/components/OrderCard";
 import { OrderFilters } from "./src/components/OrderFilters";
 import { ProductLabTabs } from "./src/components/ProductLabTabs";
 import { Auth } from "./src/components/Auth";
-import { HomeCareIntro, HomeFutureCare, HomeLabFeature } from "./src/components/HomeCare";
-import { HomeBanners } from "./src/components/HomeBanners";
+import { HomeBrand, HomeDelivery, HomeExplore, HomeHelp, ProductCategoryTiles, homeHeading } from "./src/components/HomeDesign";
+import { CampaignBanner } from './src/components/CampaignBanner';
 import {
   Banner,
   BrandLogo,
@@ -100,6 +100,7 @@ type Page =
   | "Order Confirmed"
   | "Family & Addresses"
   | "Customer Support"
+  | "Delivery Information"
   | "Privacy Policy"
   | "Terms & Conditions"
   | "Return & Refund Policy"
@@ -362,56 +363,14 @@ function Main() {
       )}
     />
   );
-  const categoryGrid = (full = false, expanded = full) => (
-    <View style={[s.grid, { gap: 10 }]}>
-      {(expanded ? categories : categories.slice(0, full ? 9 : 8)).map((c) => (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={c.name}
-          key={c.id}
-          onPress={() =>
-            go("Products", { category: c.allProducts ? undefined : c.id })
-          }
-          style={{
-            width: full ? "30.8%" : "22.5%",
-            flexGrow: 1,
-            backgroundColor: "#fff",
-            borderRadius: 20,
-            paddingVertical: full ? 18 : 12,
-            alignItems: "center",
-            gap: 9,
-            borderWidth: 1,
-            borderColor: colors.line,
-          }}
-        >
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 14,
-              backgroundColor: c.bg,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Icon name={c.icon as IconName} color={c.color} size={26} />
-          </View>
-          <Text
-            style={{
-              fontSize: 10,
-              color: colors.ink,
-              textAlign: "center",
-              fontWeight: "600",
-              minHeight: 28,
-              paddingHorizontal: 3,
-            }}
-          >
-            {c.name.replace(" & ", " &\n")}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
+  const categoryGrid = (full = false) => <ProductCategoryTiles
+    home
+    categories={full ? categories : categories.slice(0, 6)}
+    onSelect={category => go("Products", { category: category.allProducts ? undefined : category.id })}
+  />;
+  const supportFooter = () => <HomeHelp onError={notify}
+    onDelivery={() => go("Delivery Information")} onReturns={() => go("Return & Refund Policy")}
+    onPrivacy={() => go("Privacy Policy")} />;
   const quantityControl = (value: number, onChange: (n: number) => void) => (
     <View style={s.quantity}>
       <Pressable
@@ -561,83 +520,26 @@ function Main() {
       );
     if (page === "Labs")
       return <LabList onSelect={(labId) => go("Lab Categories", { labId })} />;
-    if (page === "Home")
-      return (
-        <>
-          <Search value={search} onChange={setSearch} />
-          {search ? (
-            cards(
-              products.filter((p) =>
-                (p.name + " " + p.category)
-                  .toLowerCase()
-                  .includes(search.toLowerCase()),
-              ),
-            )
-          ) : (
-            <>
-              <HomeBanners
-                onProducts={() => go("Products")}
-                onLabs={() => switchTab("Labs")}
-                onFamily={() => go("Family & Addresses")}
-              />
-              <HomeCareIntro
-                onProducts={() => go("Products")}
-                onLabs={() => switchTab("Labs")}
-                onOrders={() => go("My Orders")}
-              />
-              <View style={{ gap: 12 }}>
-                <Section
-                  title="Shop by category"
-                  action="View all"
-                  onPress={() => switchTab("Categories")}
-                />
-                {categoryGrid()}
-                <Button secondary label="Explore all categories" onPress={() => switchTab('Categories')} />
-              </View>
-              <View style={[s.success, { justifyContent: "space-between" }]}>
-                <View style={[s.row, { flex: 1 }]}>
-                  <Icon name="bicycle-outline" color={colors.accent} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.text, { fontWeight: "700" }]}>
-                      Care, delivered to your door
-                    </Text>
-                    <Text style={s.tiny}>
-                      Free delivery on orders above ₹499
-                    </Text>
-                  </View>
-                </View>
-                <Icon name="arrow-forward" size={17} color={colors.accent} />
-              </View>
-              <View style={{ gap: 12 }}>
-                <Section
-                  title="Everyday favourites"
-                  action="View all"
-                  onPress={() => go("Products")}
-                />
-                {cards(products.slice(0, 2))}
-              </View>
-              <HomeLabFeature onLabs={() => switchTab("Labs")} />
-              <HomeFutureCare onSupport={() => go("Customer Support")} />
-              <View style={[s.row, { justifyContent: "space-around" }]}>
-                {[
-                  ["shield-checkmark-outline", "Trusted care"],
-                  ["cube-outline", "Quality products"],
-                  ["heart-outline", "Made for you"],
-                ].map(([icon, text]) => (
-                  <View key={text} style={{ alignItems: "center", gap: 7 }}>
-                    <Icon
-                      name={icon as IconName}
-                      color={colors.purple}
-                      size={22}
-                    />
-                    <Text style={s.tiny}>{text}</Text>
-                  </View>
-                ))}
-              </View>
-            </>
-          )}
-        </>
-      );
+    if (page === "Home") {
+      const address = state.addresses[0] || (state.recipients.find(member => member.id === state.defaultRecipientId) || state.recipients[0])?.address;
+      return <>
+        <HomeDelivery city={address?.city} postalCode={address?.postalCode} onPress={() => go("Family & Addresses")} />
+        <Search value={search} onChange={setSearch} />
+        {search ? cards(products.filter(p => (p.name + " " + p.category).toLowerCase().includes(search.toLowerCase()))) : <>
+          <CampaignBanner variant="essentials" action="Shop everyday essentials" onPress={() => go("Products")} />
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text accessibilityRole="header" style={[homeHeading, { flex: 1, fontSize: 21, lineHeight: 26 }]}>Care for everyday living</Text>
+              <Pressable accessibilityRole="button" onPress={() => switchTab("Categories")} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 3 }}><Text style={{ color: colors.purple, fontSize: 12, fontWeight: '700' }}>View all</Text><Icon name="chevron-forward" size={14} color={colors.purple} /></Pressable>
+            </View>
+            {categoryGrid()}
+          </View>
+          <CampaignBanner variant="labs" action="Explore tests and packages" onPress={() => switchTab("Labs")} />
+          <HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />
+          {supportFooter()}
+        </>}
+      </>;
+    }
     if (page === "Categories")
       return (
         <>
@@ -1348,9 +1250,19 @@ function Main() {
           />
         </>
       );
+    if (page === "Delivery Information")
+      return <>
+        <Card><Text style={s.heading}>Delivery to your address</Text>
+          <Text style={s.text}>Add your address and PIN code in Family & Addresses. Delivery charges are shown at checkout before you place a product order.</Text>
+          <Text style={s.text}>View the latest status of your product orders and lab bookings in My Orders. For help with delivery availability or timing, contact our care team.</Text>
+          <Button label="My Orders" onPress={() => go("My Orders")} />
+        </Card>
+        {supportFooter()}
+      </>;
     if (page === "Customer Support")
       return (
         <>
+          {supportFooter()}
           <Card>
             <View style={s.row}>
               <View style={s.avatar}>
@@ -1704,24 +1616,7 @@ Phone: +91 89991 88267
               ]}
             >
               {page === "Home" ? (
-                <View style={[s.row, { flex: 1 }]}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Open profile"
-                    onPress={() => switchTab("Profile")}
-                  >
-                    <BrandLogo width={80} />
-                  </Pressable>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.heading, { fontSize: 15 }]}>
-                      Welcome to Merabetta
-                    </Text>
-                    <Text style={s.tiny}>
-                      Wellness starts here{" "}
-                      <Text style={{ color: colors.orange }}>✦</Text>
-                    </Text>
-                  </View>
-                </View>
+                <HomeBrand />
               ) : (
                 <View style={[s.row, { flex: 1 }]}>
                   {route && (
