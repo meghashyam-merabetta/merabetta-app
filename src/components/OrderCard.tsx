@@ -47,9 +47,12 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
         <View style={styles.headerIcon}><Icon name={hasTests ? 'flask-outline' : 'bag-handle-outline'} size={20} color="#FFFFFF" /></View>
         <View style={styles.copy}><Text style={styles.eyebrow}>{hasTests ? 'LAB BOOKING' : 'PRODUCT ORDER'}</Text><Text style={styles.orderId}>{displayId}</Text><Text style={styles.headerDate}>{orderDate(order.date)}</Text></View>
       </View>
-      <View style={[styles.status, { backgroundColor: statusBackground }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+      <View style={[styles.status, { backgroundColor: statusBackground, alignSelf: 'center' }]}>
         <Icon name={status.icon} size={15} color={statusColor} />
         <Text style={[styles.statusText, { color: statusColor }]}>{order.status}</Text>
+      </View>
+      {hasTests && <ReportDownloads order={order} />}
       </View>
     </LinearGradient>
     <View style={styles.items}>
@@ -69,7 +72,6 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     {hasTests && order.recipient && <Text style={styles.patientSummary}>For {order.recipient.name}{order.additionalMembers?.length ? ` + ${order.additionalMembers.length} family members` : ""}</Text>}
     {order.totalEstimated && <Text style={styles.muted}>Estimated total. Final charges confirmed by Redcliffe.</Text>}
     {!hasTests && <ProductPayment order={order} onChanged={onBookingChanged} />}
-    {hasTests && <ReportDownloads order={order} />}
     {hasTests && <BookingManage order={order} onChanged={onBookingChanged} />}
 
     {!!order.paymentStatus && order.paymentStatus.trim().toLowerCase() !== 'payment to redcliffe' && <Text style={[styles.muted, {paddingHorizontal:16,paddingBottom:12}]}>{order.paymentStatus}</Text>}
@@ -82,6 +84,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
       </Pressable>
     </View>
     {expanded && <View style={styles.details}>
+      {!hasTests && detail("card-outline", "Payment mode", order.paymentMethod === 'cod' ? 'Cash on Delivery (COD)' : order.paymentMethod === 'online' ? 'Online payment' : 'Not available')}
     {hasTests && order.recipient && <View style={styles.patient}>
       <Icon name="person-outline" color={colors.purple} size={22} />
       <View style={styles.copy}><Text style={styles.label}>TESTS BOOKED FOR</Text><Text style={styles.name}>{order.recipient.name}</Text><Text style={styles.muted}>{order.recipient.relationship === "Self" ? "Myself" : order.recipient.relationship}</Text></View>
@@ -128,8 +131,8 @@ const styles = StyleSheet.create({
   items: { padding: 14, gap: 10 }, item: { flexDirection: "row", alignItems: "center", gap: 12 }, thumbnail: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.peach, padding: 6, alignItems: "center", justifyContent: "center" }, image: { width: "100%", height: "100%" },
   name: { fontSize: 14, fontWeight: "600", color: colors.ink, lineHeight: 21 }, quantity: { fontSize: 13, color: colors.purple, fontWeight: "600" },
   patient: { padding: 10, borderRadius: 14, backgroundColor: colors.lavenderLight, flexDirection: "row", alignItems: "center", gap: 12 },
-  label: { fontSize: 12, fontWeight: "600", color: colors.muted, lineHeight: 16 }, totalRow: { paddingHorizontal: 14, paddingVertical: 8 }, total: { fontSize: 22, fontWeight: "800", color: colors.ink },
-  detailsButton: { width: "100%", minHeight: 48, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, borderRadius: 12 }, link: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.purple },
+  label: { fontSize: 12, fontWeight: "600", color: colors.muted, lineHeight: 16 }, totalRow: { paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }, total: { fontSize: 22, fontWeight: "800", color: colors.ink },
+  detailsButton: { flexGrow: 1, flexShrink: 1, minHeight: 48, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, borderRadius: 12 }, link: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.purple },
   details: { padding: 14, paddingTop: 0, gap: 12 }, detail: { flexDirection: "row", gap: 10 }, detailIcon: { paddingTop: 3 }, detailValue: { fontSize: 13, lineHeight: 20, color: colors.ink },
   cancel: { minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderColor: colors.line, padding: 12 }, cancelText: { fontSize: 12, fontWeight: "600", color: "#b42f4d" },
 });

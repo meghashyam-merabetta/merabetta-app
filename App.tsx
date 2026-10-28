@@ -1216,7 +1216,7 @@ function Main() {
     if (page === "My Orders")
       return (
         <>
-          <OrderFilters section={orderSection} onSectionChange={value => {setOrderSection(value);setOrderFilter("All Orders");}} filter={orderFilter} onFilterChange={setOrderFilter} statuses={Array.from(new Set([...(orderSection === "Labs" ? ["All Orders", "Booking created"] : ["All Orders", "Processing", "Delivered", "Cancelled"]), ...sectionOrders.map(order => order.status)]))} />
+          <OrderFilters section={orderSection} onSectionChange={value => {setOrderSection(value);setOrderFilter("All Orders");}} filter={orderFilter} onFilterChange={setOrderFilter} statuses={Array.from(new Set([...(orderSection === "Labs" ? ["All Orders", "Booking created"] : ["All Orders", "Confirmed", "Processing", "Delivered", "Cancelled"]), ...sectionOrders.map(order => order.status)]))} />
           {sectionOrders.filter(
             (o) => orderFilter === "All Orders" || o.status === orderFilter,
           ).length ? (
