@@ -13,6 +13,10 @@ export function ReportDownloads({ order }: { order: Order }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [preview, setPreview] = useState('');
+  const [sharing, setSharing] = useState(false);
+  const pendingShare = useRef('');
+  const shareLocked = useRef(false);
+  const sharedFile = useRef('');
   const files = useRef(new Set<string>());
   const mounted = useRef(true);
   useEffect(() => {
@@ -20,18 +24,44 @@ export function ReportDownloads({ order }: { order: Order }) {
     return () => {
       mounted.current = false;
       for (const uri of files.current) {
+        if (uri === sharedFile.current) continue;
         if (Platform.OS === 'web') URL.revokeObjectURL(uri);
         else void FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
       }
       files.current.clear();
     };
   }, []);
+  const shareFile = async (uri: string) => {
+    sharedFile.current = uri;
+    try {
+      if (!await Sharing.isAvailableAsync()) throw Error('Sharing is unavailable on this device.');
+      await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+    } catch (e) {
+      if (mounted.current) setError(e instanceof Error ? e.message : 'Could not share report.');
+    } finally {
+      sharedFile.current = '';
+      shareLocked.current = false;
+      if (mounted.current) setSharing(false);
+      else void FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+    }
+  };
+  const shareReport = () => {
+    if (!preview || shareLocked.current) return;
+    shareLocked.current = true;
+    setSharing(true);
+    setError('');
+    if (Platform.OS === 'ios') {
+      // Present the native share sheet only after the PDF modal has dismissed.
+      pendingShare.current = preview;
+      setPreview('');
+    } else void shareFile(preview);
+  };
   const close = () => {
     setPreview('');
     setError('');
   };
   const open = async (reportId: string) => {
-    if (busy) return;
+    if (busy || shareLocked.current) return;
     setBusy(reportId); setError('');
     try {
       const data = await request<{ filename: string; base64: string }>(`/lab-bookings/${encodeURIComponent(order.id)}/reports/${reportId}`);
@@ -63,7 +93,12 @@ export function ReportDownloads({ order }: { order: Order }) {
       <Text style={{ color: '#382314', fontSize: 13, fontWeight: '600', flexShrink: 1 }}>Download report</Text>
     </Pressable>)}
     {!!error && !preview && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-    <Modal visible={!!preview} animationType="slide" onRequestClose={close} presentationStyle="fullScreen">
+    <Modal visible={!!preview} animationType="slide" onRequestClose={close} presentationStyle="fullScreen"
+      onDismiss={() => {
+        const uri = pendingShare.current;
+        pendingShare.current = '';
+        if (uri && mounted.current) void shareFile(uri);
+      }}>
       <SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
         <View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={s.heading}>Lab report</Text>
@@ -73,12 +108,7 @@ export function ReportDownloads({ order }: { order: Order }) {
         {!!preview && (Platform.OS === 'web'
           ? <iframe title="Lab report PDF" src={preview} style={{ flex: 1, width: '100%', border: 0 }} />
           : <WebView source={{ uri: preview }} originWhitelist={['file://*']} allowingReadAccessToURL={preview} javaScriptEnabled={false} onShouldStartLoadWithRequest={event => event.url === preview || event.url === 'about:blank'} onError={() => setError('Could not preview this PDF. Use Save / Share to open it in another PDF viewer.')} style={{ flex: 1 }} />)}
-        {!!preview && Platform.OS !== 'web' && <View style={{ padding: 12 }}><Button secondary label="Save / Share PDF" onPress={async () => {
-          try {
-            if (!await Sharing.isAvailableAsync()) throw Error('Sharing is unavailable on this device.');
-            await Sharing.shareAsync(preview, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
-          } catch (e) { setError(e instanceof Error ? e.message : 'Could not share report.'); }
-        }} /></View>}
+        {!!preview && Platform.OS !== 'web' && <View style={{ padding: 12 }}><Button secondary disabled={sharing} loading={sharing} label="Save / Share PDF" onPress={shareReport} /></View>}
       </SafeAreaView></SafeAreaProvider>
     </Modal>
   </View>;

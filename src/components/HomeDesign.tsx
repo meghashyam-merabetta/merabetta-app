@@ -1,30 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Category } from '../data/types';
 import { Icon, type IconName } from './ui';
 import { openSupportContact, SUPPORT_PHONE_LABEL } from '../services/support-contact';
 
 const ink = '#260B50';
 const purple = '#8522AC';
-const photos = {
-  diapers: require('../../assets/images/home/diapers.webp'),
-  mobility: require('../../assets/images/home/mobility.webp'),
-  device: require('../../assets/images/home/device.webp'),
-  skincare: require('../../assets/images/home/skincare.webp'),
-  furniture: require('../../assets/images/home/furniture.webp'),
-  medicine: require('../../assets/images/home/medicine.webp'),
-  vitamins: require('../../assets/images/home/vitamins.webp'),
-};
-
-function categoryPhoto(name: string): ImageSourcePropType | undefined {
-  if (/diaper|absorbent/i.test(name)) return photos.diapers;
-  if (/mobility|assistive|wheelchair|walker/i.test(name)) return photos.mobility;
-  if (/monitor|device|equipment|cardiac/i.test(name)) return photos.device;
-  if (/beauty|personal|daily|skin|hygiene/i.test(name)) return photos.skincare;
-  if (/furniture|comfort/i.test(name)) return photos.furniture;
-  if (/vitamin|nutrition/i.test(name)) return photos.vitamins;
-  if (/healthcare products|first aid|medical supplies/i.test(name)) return photos.medicine;
-  return undefined;
+const defaultCategoryImage = require('../../assets/images/optimized/medicine.png');
+function CategoryImage({ category, home }: { category: Category; home: boolean }) {
+  const uri = category.image?.trim();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [uri]);
+  return <Image source={uri && !failed ? { uri } : defaultCategoryImage}
+    onError={() => setFailed(true)} resizeMode="contain"
+    style={[styles.categoryPhoto, home && styles.homeCategoryPhoto]} />;
 }
 
 function AutoScrollCategoryName({ name }: { name: string }) {
@@ -64,12 +53,10 @@ function AutoScrollCategoryName({ name }: { name: string }) {
 
 export function ProductCategoryTiles({ categories, onSelect, home = false }: { categories: Category[]; onSelect: (category: Category) => void; home?: boolean }) {
   return <View style={styles.grid}>{categories.map((category, index) => {
-    const photo = categoryPhoto(category.name);
     return <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name}
       onPress={() => onSelect(category)} style={({ pressed }) => [styles.category, { backgroundColor: index % 2 ? '#FFF3E9' : '#F2ECFB' }, home && styles.homeCategory, pressed && styles.pressed]}>
       <View style={[styles.categoryArt, home && styles.homeCategoryArt]}>
-        {photo ? <Image source={photo} resizeMode={home ? "contain" : "cover"} style={[styles.categoryPhoto, home && styles.homeCategoryPhoto]} />
-          : <Icon name={category.icon as IconName} size={32} color={purple} />}
+        <CategoryImage category={category} home={home} />
       </View>
       <View style={[styles.categoryLabel, home && styles.homeCategoryLabel]}>
         {home ? <AutoScrollCategoryName name={category.name.trim()} /> : <Text style={styles.categoryText}>{category.name.trim()}</Text>}
@@ -89,10 +76,10 @@ export function HomeBrand() {
   </View>;
 }
 
-export function HomeDelivery({ city, postalCode, onPress }: { city?: string; postalCode?: string; onPress: () => void }) {
+export function HomeDelivery({ city, postalCode, addressLabel, onPress }: { city?: string; postalCode?: string; addressLabel?: string; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="Choose delivery address" onPress={onPress} style={styles.delivery}>
     <Icon name="location" size={25} color={purple} />
-    <View style={{ flex: 1 }}><Text style={styles.deliveryTitle}>{city ? `Deliver to ${city}` : 'Choose delivery location'}</Text><Text style={styles.small}>Select delivery address</Text></View>
+    <View style={{ flex: 1 }}><Text style={styles.deliveryTitle}>{city ? `Deliver to ${city}` : 'Choose delivery location'}</Text><Text numberOfLines={2} style={styles.small}>{addressLabel || 'Select delivery address'}</Text></View>
     <Icon name="chevron-down" size={17} color={purple} />
     <View style={styles.pin}><Icon name="create-outline" size={19} color={purple} /><Text style={{ color: purple, fontSize: 11, fontWeight: '700' }}>{postalCode || 'Enter PIN'}</Text></View>
   </Pressable>;

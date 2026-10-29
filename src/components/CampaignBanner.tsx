@@ -16,7 +16,7 @@ export function CampaignBanner({ variant = 'family', onPress, action, bannerKey 
   if (banner && !banner.is_active) return null;
   const configured = !!banner?.image_path && banner.image_path !== failedPath;
   return <View style={styles.card}>
-    <View style={[styles.imageFrame, banner && { aspectRatio: banner.width_px / banner.height_px }]}><Image source={configured ? asset(banner.image_path) : campaign.image} onError={() => setFailedPath(banner?.image_path || '')} accessibilityLabel={banner?.banner_name || campaign.label} resizeMode="contain" style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} /></View>
+    <Pressable disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? (action || 'Explore care') : undefined} onPress={onPress} style={({ pressed }) => [styles.imageFrame, banner && { aspectRatio: banner.width_px / banner.height_px }, pressed && !!onPress && { opacity: 0.8 }]}><Image source={configured ? asset(banner.image_path) : campaign.image} onError={() => setFailedPath(banner?.image_path || '')} accessibilityLabel={banner?.banner_name || campaign.label} resizeMode="contain" style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} /></Pressable>
     {!!onPress && <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}>
       <Text style={styles.actionText}>{action || 'Explore care'}</Text><Text accessible={false} style={styles.arrow}>→</Text>
     </Pressable>}

@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { formatAddress } from "../services/recipients";
 import { ReportDownloads } from "./ReportDownloads";
 import { ProductPayment } from "./ProductPayment";
+import { PaymentReceipt } from './PaymentReceipt';
 import { BookingManage } from "./BookingManage";
 import { request } from "../services/customer-api";
 import React, { useState } from "react";
@@ -72,6 +73,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     {hasTests && order.recipient && <Text style={styles.patientSummary}>For {order.recipient.name}{order.additionalMembers?.length ? ` + ${order.additionalMembers.length} family members` : ""}</Text>}
     {order.totalEstimated && <Text style={styles.muted}>Estimated total. Final charges confirmed by Redcliffe.</Text>}
     {!hasTests && <ProductPayment order={order} onChanged={onBookingChanged} />}
+    {!hasTests && <PaymentReceipt order={order} />}
     {hasTests && <BookingManage order={order} onChanged={onBookingChanged} />}
 
     {!!order.paymentStatus && order.paymentStatus.trim().toLowerCase() !== 'payment to redcliffe' && <Text style={[styles.muted, {paddingHorizontal:16,paddingBottom:12}]}>{order.paymentStatus}</Text>}

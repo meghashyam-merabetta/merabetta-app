@@ -43,7 +43,7 @@ export function validateCatalog(value: unknown): CatalogData {
   if (
     !d.products.every(
       (p) => money(p) && d.categories.some((c) => c.id === p.categoryId) &&
-        (p.images === undefined || (Array.isArray(p.images) && p.images.length <= 6 &&
+        (p.images === undefined || (Array.isArray(p.images) &&
           p.images.every(image => typeof image === 'string' && image.trim().length > 0))),
     ) ||
     !d.labs.every(

@@ -1,4 +1,6 @@
+import { HomeAddressPicker } from './src/components/HomeAddressPicker';
 import { PaymentScreen } from './src/components/PaymentScreen';
+import { PaymentReceipt } from './src/components/PaymentReceipt';
 import { ProductFilters, type ProductSort } from './src/components/ProductFilters';
 import { ActiveCoupons } from './src/components/ActiveCoupons';
 import { Profile } from "./src/components/Profile";
@@ -42,7 +44,7 @@ import { OrderCard } from "./src/components/OrderCard";
 import { OrderFilters } from "./src/components/OrderFilters";
 import { ProductLabTabs } from "./src/components/ProductLabTabs";
 import { Auth } from "./src/components/Auth";
-import { HomeBrand, HomeDelivery, HomeExplore, HomeHelp, ProductCategoryTiles, homeHeading } from "./src/components/HomeDesign";
+import { HomeBrand, HomeExplore, HomeHelp, ProductCategoryTiles, homeHeading } from "./src/components/HomeDesign";
 import { CampaignBanner } from './src/components/CampaignBanner';
 import {
   Banner,
@@ -157,6 +159,7 @@ function Main() {
   const [paymentMethod, setPaymentMethod] = useState<"online" | "cod">("online");
   const [accountBusy, setAccountBusy] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
   const placingRef = useRef(false);
   const checkoutScroll = useRef<ScrollView>(null);
   useEffect(() => { checkoutScroll.current?.scrollTo({ y: 0, animated: false }); }, [labStep]);
@@ -363,9 +366,10 @@ function Main() {
       )}
     />
   );
+  const rootCategories = categories.filter(category => category.parentId === null);
   const categoryGrid = (full = false) => <ProductCategoryTiles
     home
-    categories={full ? categories : categories.slice(0, 6)}
+    categories={full ? rootCategories : rootCategories.slice(0, 6)}
     onSelect={category => go("Products", { category: category.allProducts ? undefined : category.id })}
   />;
   const supportFooter = () => <HomeHelp onError={notify}
@@ -401,8 +405,8 @@ function Main() {
       state.recipients[0];
     setRecipientDraft(
       saved
-        ? { ...recipientSnapshot(saved), address: { ...(state.addresses.find(a => a.ownerId === accountId(state.user)) || emptyRecipient().address) } }
-        : { ...emptyRecipient(state.user?.name || ""), address: { ...(state.addresses.find(a => a.ownerId === accountId(state.user)) || emptyRecipient().address) } },
+        ? { ...recipientSnapshot(saved), address: { ...(state.addresses.find(a => a.id === state.defaultAddressId && a.ownerId === accountId(state.user)) || state.addresses.find(a => a.ownerId === accountId(state.user)) || emptyRecipient().address) } }
+        : { ...emptyRecipient(state.user?.name || ""), address: { ...(state.addresses.find(a => a.id === state.defaultAddressId && a.ownerId === accountId(state.user)) || state.addresses.find(a => a.ownerId === accountId(state.user)) || emptyRecipient().address) } },
     );
     bookingKey.current = "booking-" + Date.now() + "-" + Math.random().toString(36).slice(2);
     setSaveForLater(true);
@@ -459,11 +463,12 @@ function Main() {
       const finish = (confirmed: Order) => {
         update(p=>p.user?.id !== state.user?.id ? p : ({...p,cart:p.orders.some(o=>o.id===confirmed.id && (o.paymentStatus==="Paid" || o.paymentMethod==="cod")) ? p.cart : removePurchased(p.cart,confirmed.items),orders:[confirmed,...p.orders.filter(o=>o.id!==confirmed.id)]}));
         setProductCoupon(null); bookingFingerprint.current=''; bookingKey.current='';
-        setOrderSection("Products");setOrderFilter("All Orders");setStack([{page:"My Orders"}]);
+        setOrderSection("Products");setOrderFilter("All Orders");setStack([{page:"Order Confirmed",id:confirmed.id}]);
       };
       if(order.paymentMethod === 'cod' || order.paymentStatus === 'Paid') { finish(order); return; }
       switchTab("Home");
       if(!order.paymentUrl) { notify("Payment could not start. Your products are still in the cart."); return; }
+      setVerifyingPayment(true);
       try {
         await openPayment(order.paymentUrl, order.paymentReturnUrl);
         const refreshed=await request<Order>(`/orders/${order.id}`);
@@ -476,10 +481,15 @@ function Main() {
       } catch { notify("Payment could not be verified. Your cart is unchanged. If debited, wait for confirmation before retrying."); }
       switchTab("Home");
     } catch(e){switchTab("Home");notify(e instanceof Error?e.message:"Could not start payment. Your cart is unchanged.");setPaymentOpen(false);}
-    finally{placingRef.current=false;setPlacing(false);}
+    finally{placingRef.current=false;setPlacing(false);setVerifyingPayment(false);}
   };
 
   function render() {
+    if (verifyingPayment) return <View style={s.empty}>
+      <ActivityIndicator size="large" color={colors.purple} />
+      <Text style={s.heading}>Verifying payment...</Text>
+      <Text style={s.muted}>Please wait while we confirm your payment status.</Text>
+    </View>;
     if (!tests.length && (page === "Lab Categories" || page === "Lab Tests" || (page === "Cart" && cartSection === "Labs") || (page === "Checkout" && cartSection === "Labs")) && (labLoading || labError || labSync.status !== "complete"))
       return !labError ? <View style={s.empty}><ActivityIndicator color={colors.purple} /><Text style={s.muted}>Loading tests…</Text></View> : <Empty title="Could not load Merabetta tests" description={labError} action="Retry" onPress={reloadLabs} />;
     if (catalogLoading)
@@ -521,9 +531,8 @@ function Main() {
     if (page === "Labs")
       return <LabList onSelect={(labId) => go("Lab Categories", { labId })} />;
     if (page === "Home") {
-      const address = state.addresses[0] || (state.recipients.find(member => member.id === state.defaultRecipientId) || state.recipients[0])?.address;
       return <>
-        <HomeDelivery city={address?.city} postalCode={address?.postalCode} onPress={() => go("Family & Addresses")} />
+        <HomeAddressPicker onManage={() => go("Family & Addresses")} />
         <Search value={search} onChange={setSearch} />
         {search ? cards(products.filter(p => (p.name + " " + p.category).toLowerCase().includes(search.toLowerCase()))) : <>
           <CampaignBanner variant="essentials" action="Shop everyday essentials" onPress={() => go("Products")} />
@@ -553,7 +562,7 @@ function Main() {
                 ),
               )
             : <>
-                <Section title="Shop by category" action={`${categories.length} categories`} />
+                <Section title="Shop by category" action={`${rootCategories.length} categories`} />
                 <Button secondary label="Explore all products" onPress={() => {setSearch('');setFilter('All');setBrandFilter('All brands');go('Products');}} />
                 {categoryGrid(true)}
               </>}
@@ -1204,11 +1213,15 @@ function Main() {
             <Icon name="checkmark" color="#18724b" size={60} />
           </View>
           <Text style={[s.title, { fontSize: 26 }]}>
-            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Booking created!" : "A little care is on its way!"}
+            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Booking created!" : state.orders.find(o => o.id === route?.id)?.paymentMethod === 'cod' ? 'Order created' : 'Payment successful'}
           </Text>
           <Text style={[s.muted, { textAlign: "center" }]}>
-            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Your Redcliffe booking is confirmed. Payment will be collected by Redcliffe." : "Your payment has been verified and your order is confirmed."}{"\n"}{state.orders.find(o => o.id === route?.id)?.kind === "labs" ? `Booking #${state.orders.find(o => o.id === route?.id)?.providerBookingId || "Pending"}` : `Order #${state.orders.find(o => o.id === route?.id)?.orderNumber || route?.id}`}
+            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Your Redcliffe booking is confirmed. Payment will be collected by Redcliffe." : state.orders.find(o => o.id === route?.id)?.isTestOrder ? 'UAT test only. No goods or services will be supplied.' : state.orders.find(o => o.id === route?.id)?.paymentMethod === 'cod' ? 'Your order is confirmed. Pay on delivery.' : "Your payment has been verified and your order is confirmed."}{"\n"}{state.orders.find(o => o.id === route?.id)?.kind === "labs" ? `Booking #${state.orders.find(o => o.id === route?.id)?.providerBookingId || "Pending"}` : `Order #${state.orders.find(o => o.id === route?.id)?.orderNumber || route?.id}`}
           </Text>
+          {state.orders.find(o => o.id === route?.id)?.kind === 'products' && <>
+            <Text style={s.heading}>Amount: INR {(state.orders.find(o => o.id === route?.id)?.total || 0).toFixed(2)}</Text>
+            <PaymentReceipt order={state.orders.find(o => o.id === route?.id)!} />
+          </>}
           {state.orders.find((o) => o.id === route?.id)?.recipient && (
             <Card style={{ alignSelf: "stretch" }}>
               <Text style={s.heading}>

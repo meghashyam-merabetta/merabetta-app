@@ -5,6 +5,9 @@ export type Category = {
   color: string;
   bg: string;
   allProducts?: boolean;
+  parentId?: string | null;
+  sortOrder?: number | null;
+  image?: string | null;
 };
 export type ProductRecord = {
   productId?: string;
@@ -29,6 +32,7 @@ export type ProductRecord = {
   rating: string;
 };
 export type Lab = {
+  testCount?: number;
   id: string;
   name: string;
   description: string;

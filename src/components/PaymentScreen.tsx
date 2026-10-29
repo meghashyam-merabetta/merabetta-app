@@ -3,6 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, NativeModules,
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { registerPaymentHandler } from '../services/payment-browser';
+import { isPaymentNavigationAllowed, isPaymentReturnUrl } from '../services/payment-navigation';
 import { colors, s } from '../theme';
 import { Button, IconButton } from './ui';
 import type { WebViewProps } from 'react-native-webview';
@@ -27,14 +28,15 @@ export function PaymentScreen() {
     return () => { unregister(); complete.current?.(); };
   }, []);
   const navigate = (target: string, topFrame = true) => {
-    if (topFrame && paymentReturn.current) {
-      try {
-        const expected = new URL(paymentReturn.current), actual = new URL(target);
-        if (actual.origin === expected.origin && actual.pathname === expected.pathname) { close(); return false; }
-      } catch { /* Only match the configured HTTPS return endpoint. */ }
+    if (topFrame && isPaymentReturnUrl(target, paymentReturn.current)) {
+      // The caller queries our authenticated order API; redirect parameters
+      // never establish payment success.
+      close();
+      return false;
     }
-    if (target.startsWith('merabetta://payment-return')) { close(); return false; }
-    if (/^https:\/\//i.test(target) || /^about:(blank|srcdoc)([#?].*)?$/i.test(target)) return true;
+    if (target === 'merabetta://payment-return') { close(); return false; }
+    if (isPaymentNavigationAllowed(target, paymentReturn.current) || /^about:(blank|srcdoc)([#?].*)?$/i.test(target)) return true;
+    if (/^https?:/i.test(target)) { setError('This payment redirect is not approved. Close this screen and check payment status.'); return false; }
     // Checkout embeds frames and probes native SDK availability. These are not payment links.
     if (!topFrame && /^(data:|blob:)/i.test(target)) return true;
     if (/^(juspay|hyper|hyperpay):/i.test(target)) {
@@ -64,6 +66,9 @@ export function PaymentScreen() {
       {!!url && (Platform.OS === 'web' ? <View style={{ padding: 20 }}><Button label="Open secure payment" onPress={() => { void Linking.openURL(url); }}/></View> : <GatewayWebView key={retry} source={{ uri: url }} style={{ flex: 1, width: '100%' }} containerStyle={{ flex: 1, minHeight: 0, width: '100%' }}
         contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
         originWhitelist={['*']} onShouldStartLoadWithRequest={request => navigate(request.url, request.isTopFrame !== false)}
+        onNavigationStateChange={state => {
+          if (isPaymentReturnUrl(state.url, paymentReturn.current)) close();
+        }}
         onOpenWindow={event => { const target = event.nativeEvent.targetUrl; if (target && target !== 'about:blank' && navigate(target)) setUrl(target); }}
         startInLoadingState renderLoading={() => <ActivityIndicator style={{ padding: 24 }} color={colors.purple}/>}
         javaScriptEnabled domStorageEnabled sharedCookiesEnabled thirdPartyCookiesEnabled mixedContentMode="never"

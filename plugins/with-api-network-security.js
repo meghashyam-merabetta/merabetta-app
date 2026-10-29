@@ -2,13 +2,10 @@ const { withAndroidManifest, withDangerousMod } = require('expo/config-plugins')
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
-// Temporary compatibility for the existing HTTP API; all other hosts require TLS.
+// Release traffic requires TLS for every host.
 const networkConfig = `<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
   <base-config cleartextTrafficPermitted="false" />
-  <domain-config cleartextTrafficPermitted="true">
-    <domain includeSubdomains="false">16.4.61.3</domain>
-  </domain-config>
 </network-security-config>
 `;
 
