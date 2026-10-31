@@ -6,7 +6,12 @@ export type Customer = { id: string; name: string; firstName: string; lastName: 
 export type Account = { user: Customer; identities: { method: "phone" | "email"; contact: string }[]; addresses: SavedAddress[]; members: { id: string; name: string; relationship: "Self" | "Mother" | "Father" | "Spouse" | "Grandparent" | "Other"; phone: string; dateOfBirth?: string | null; age?: number | null; gender?: Gender | null }[]; token?: string };
 const developmentHost = Constants.expoConfig?.hostUri?.split(":")[0];
 const developmentBase = Platform.OS === "web" ? "http://localhost:3000" : `http://${developmentHost || (Platform.OS === "android" ? "10.0.2.2" : "localhost")}:3000`;
-const base = (process.env.EXPO_PUBLIC_CUSTOMER_API_URL || (__DEV__ ? developmentBase : "")).replace(/\/$/, "");
+// Local web and API must share a site so browser session cookies survive login.
+// Native builds continue to use the production/customer API configuration.
+const localWeb = Platform.OS === "web" && __DEV__ &&
+  typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+const localWebBase = localWeb ? `${window.location.protocol}//${window.location.hostname}:3000` : '';
+const base = (localWeb ? localWebBase : process.env.EXPO_PUBLIC_CUSTOMER_API_URL || (__DEV__ ? developmentBase : "")).replace(/\/$/, "");
 const key = "merabetta-customer-token";
 let token: string | null = null;
 let sessionVersion = 0;

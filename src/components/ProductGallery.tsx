@@ -12,13 +12,14 @@ function Photo({ source, label, thumbnail = false }: { source: string; label: st
 }
 
 export function ProductGallery({ product, wished, onWish }: { product: Product; wished: boolean; onWish: () => void }) {
+  const thumbnailStep = 72;
   const images = [...new Set([product.image, ...(product.images || [])].map(image => image.trim()).filter(Boolean))].slice(0, 6);
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const pager = useRef<ScrollView>(null);
   const thumbnails = useRef<ScrollView>(null);
   useEffect(() => { pager.current?.scrollTo({ x: index * width, animated: false }); }, [width]);
-  useEffect(() => { thumbnails.current?.scrollTo({ x: Math.max(0, index - 1) * 72, animated: true }); }, [index]);
+  useEffect(() => { thumbnails.current?.scrollTo({ x: Math.max(0, index - 1) * thumbnailStep, animated: true }); }, [index, thumbnailStep]);
   const select = (next: number) => {
     const selected = Math.max(0, Math.min(images.length - 1, next));
     setIndex(selected);
@@ -28,7 +29,7 @@ export function ProductGallery({ product, wished, onWish }: { product: Product; 
     <View style={styles.hero} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
       {width > 0 && <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={event => setIndex(Math.max(0, Math.min(images.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}>
-        {images.map((source, i) => <View key={source} style={{ width, height: 270, padding: 24 }}><Photo source={source} label={`${product.name}, image ${i + 1} of ${images.length}`} /></View>)}
+        {images.map((source, i) => <View key={source} style={{ width, height: Math.max(220, Math.min(440, width * 0.8)), padding: 24 }}><Photo source={source} label={`${product.name}, image ${i + 1} of ${images.length}`} /></View>)}
       </ScrollView>}
       <View style={styles.wishlist}><IconButton name={wished ? 'heart' : 'heart-outline'} label="Toggle wishlist" onPress={onWish} /></View>
       {images.length > 1 && <>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors } from "../theme";
 import { Icon, IconName } from "./ui";
 import { ProductLabTabs } from "./ProductLabTabs";

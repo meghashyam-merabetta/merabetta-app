@@ -22,7 +22,7 @@ import {
   Text,
   TextInput,
   View,
-} from "react-native";
+} from 'react-native';
 import {
   SafeAreaProvider,
   SafeAreaView,

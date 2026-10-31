@@ -67,7 +67,7 @@ export function ProductCategoryTiles({ categories, onSelect, home = false }: { c
 }
 
 export function HomeBrand() {
-  return <View style={{ gap: 2 }}>
+  return <View style={{ gap: 2, flexShrink: 1, minWidth: 0 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <View style={{ width: 44, height: 40, overflow: 'hidden' }}><Image source={require('../../assets/images/optimized/merabetta-logo.png')} resizeMode="contain" style={{ width: 88, height: 64, position: 'absolute', left: -22, top: 0 }} /></View>
       <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '800', color: purple }}>mera<Text style={{ color: '#ED7E28' }}>betta</Text><Text style={{ fontSize: 17 }}>.com</Text></Text>
@@ -124,7 +124,7 @@ export function HomeHelp({ onError, onDelivery, onReturns, onPrivacy }: HelpProp
 export const homeHeading = { fontSize: 24, lineHeight: 29, fontWeight: '800' as const, color: ink };
 const styles = StyleSheet.create({
   pressed: { opacity: 0.7 }, heading: homeHeading,
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', columnGap: '2%', rowGap: 10 },
   category: { width: '32%', borderRadius: 12, overflow: 'hidden' },
   categoryArt: { width: '100%', aspectRatio: 1.3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   categoryPhoto: { width: '100%', height: '100%' },

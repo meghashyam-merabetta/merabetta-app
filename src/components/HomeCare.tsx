@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { brandGradient, colors, s } from "../theme";
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconName } from "./ui";

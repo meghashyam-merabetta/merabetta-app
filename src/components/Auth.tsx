@@ -11,7 +11,7 @@ import {
   Text,
   TextInput,
   View,
-} from "react-native";
+} from 'react-native';
 import { Onboarding } from "./Onboarding";
 import { isEmail } from "../services/commerce";
 import { normalizePhone } from "../services/recipients";

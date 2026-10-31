@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { Product } from "../data/types";
 import { Empty, Icon, Search } from "./ui";
 import { CategoryIcon } from './CategoryIcon';

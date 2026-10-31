@@ -1,6 +1,6 @@
 import { useCatalog } from '../services/catalog-context';
 import React, { useEffect, useRef, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Product } from "../data/types";
 import { asset } from "../services/assets";
 import { request } from "../services/customer-api";

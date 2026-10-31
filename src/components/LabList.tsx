@@ -1,6 +1,6 @@
 import { CampaignBanner } from "./CampaignBanner";
 import React, { useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from 'react-native';
 import { useCatalog } from "../services/catalog-context";
 import { asset } from "../services/assets";
 import { Button, Card, Empty, Icon, Search, Section, Loader } from "./ui";

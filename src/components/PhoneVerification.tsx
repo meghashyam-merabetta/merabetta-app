@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from 'react-native';
 import { request, saveAccountSession, Account } from "../services/customer-api";
 import { useStore } from "../services/store";
 import { Button } from "./ui";

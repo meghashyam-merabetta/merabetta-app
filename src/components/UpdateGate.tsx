@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, AppState, Linking, Platform, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Linking, Platform, Text, View } from 'react-native';
 import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { request } from "../services/customer-api";

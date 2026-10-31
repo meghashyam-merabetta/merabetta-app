@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AppState, Text, View } from "react-native";
+import { AppState, Text, View } from 'react-native';
 import { openPayment } from '../services/payment-browser';
 import { request } from "../services/customer-api";
 import type { Order } from "../services/store";

@@ -8,12 +8,14 @@ import {
   View,
   TextInput,
   ViewStyle,
-} from "react-native";
+  useWindowDimensions,
+} from 'react-native';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, s } from "../theme";
 import { asset } from "../services/assets";
 import { Product } from "../data/catalog";
+import { responsiveScale } from '../services/responsive-metrics';
 export function BrandLogo({ width = 110 }: { width?: number }) {
   return <Image source={require("../../assets/images/optimized/merabetta-logo.png")} accessibilityLabel="Merabetta logo" resizeMode="contain" style={{ width, height: width * 0.72 }} />;
 }
@@ -27,7 +29,8 @@ export function Icon({
   size?: number;
   color?: string;
 }) {
-  return <Ionicons name={name} size={size} color={color} />;
+  const { width } = useWindowDimensions();
+  return <Ionicons name={name} size={size * responsiveScale(width)} color={color} />;
 }
 export function IconButton({
   name,
