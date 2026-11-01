@@ -60,6 +60,7 @@ export function validateCatalog(value: unknown): CatalogData {
     !d.offerings.every(
       (o) =>
         money(o) &&
+        (o.couponEligible === undefined || typeof o.couponEligible === "boolean") &&
         typeof o.available === "boolean" &&
         Number.isFinite(o.reportHours) &&
         o.reportHours > 0 &&

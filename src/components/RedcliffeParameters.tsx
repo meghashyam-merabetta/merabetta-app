@@ -1,5 +1,6 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { loadLabParameters, labParameterCount } from "../services/lab-parameters";
 import { Button, Card, Icon } from "./ui";
 import { colors, s } from "../theme";

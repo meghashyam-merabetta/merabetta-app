@@ -8,6 +8,21 @@
       "developmentClient": true,
       "distribution": "internal"
     },
+    "sandbox": {
+      "extends": "preview",
+      "environment": "preview",
+      "distribution": "internal",
+      "autoIncrement": true
+    },
+    "testflight-sandbox": {
+      "extends": "preview",
+      "environment": "preview",
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_CUSTOMER_API_URL": "https://api.merabetta.com"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "android": {

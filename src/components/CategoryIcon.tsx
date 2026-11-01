@@ -1,5 +1,6 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../theme';

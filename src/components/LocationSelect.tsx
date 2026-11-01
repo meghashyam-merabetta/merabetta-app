@@ -1,5 +1,6 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './ResponsiveText';
 import React, { useMemo, useState } from "react";
-import { FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useMasterData, type MasterOption } from "../services/master-api";
 import { colors, inputTypography } from "../theme";

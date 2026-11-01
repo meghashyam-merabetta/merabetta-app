@@ -1,17 +1,8 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './ResponsiveText';
 import { customerApi } from "../services/customer-api";
 import { useStore } from "../services/store";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Keyboard,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Onboarding } from "./Onboarding";
 import { isEmail } from "../services/commerce";
 import { normalizePhone } from "../services/recipients";

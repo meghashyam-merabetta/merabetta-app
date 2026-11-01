@@ -1,6 +1,7 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React from 'react';
 import { CampaignBanner } from './CampaignBanner';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Lab } from '../data/types';
 import { asset } from '../services/assets';

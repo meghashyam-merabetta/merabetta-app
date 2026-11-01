@@ -11,6 +11,14 @@ import com.facebook.react.defaults.DefaultReactActivityDelegate
 import expo.modules.ReactActivityDelegateWrapper
 
 class MainActivity : ReactActivity() {
+  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    if (`in`.juspay.hypersdkreact.HyperSdkReactModule.getPermissionRequestCodes().contains(requestCode)) {
+      `in`.juspay.hypersdkreact.HyperSdkReactModule.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    } else {
+      super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+  }
+
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
     `in`.juspay.hypersdk.webview.react.HyperWebViewManager.onActivityResult(requestCode, resultCode, data)

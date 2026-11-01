@@ -1,3 +1,4 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './src/components/ResponsiveText';
 import { HomeAddressPicker } from './src/components/HomeAddressPicker';
 import { PaymentScreen } from './src/components/PaymentScreen';
 import { PaymentReceipt } from './src/components/PaymentReceipt';
@@ -7,22 +8,7 @@ import { Profile } from "./src/components/Profile";
 import { LabProviderBanner } from "./src/components/LabProviderBanner";
 import { sectionItems, removePurchased } from "./src/services/cart";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  AppState,
-  BackHandler,
-  FlatList,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import {
   SafeAreaProvider,
   SafeAreaView,
@@ -44,8 +30,9 @@ import { OrderCard } from "./src/components/OrderCard";
 import { OrderFilters } from "./src/components/OrderFilters";
 import { ProductLabTabs } from "./src/components/ProductLabTabs";
 import { Auth } from "./src/components/Auth";
-import { HomeBrand, HomeExplore, HomeHelp, ProductCategoryTiles, homeHeading } from "./src/components/HomeDesign";
+import { HomeBrand, HomeExplore, HomeHelp, ProductCategoryTiles } from "./src/components/HomeDesign";
 import { CampaignBanner } from './src/components/CampaignBanner';
+import { HomeBannerSlider } from './src/components/HomeBanners';
 import {
   Banner,
   BrandLogo,
@@ -155,6 +142,9 @@ function Main() {
   const [cartSection, setCartSection] = useState("Products");
   const [orderSection, setOrderSection] = useState("Products");
   const [labStep, setLabStep] = useState(0);
+  const [homeViewport, setHomeViewport] = useState(0);
+  const homeCategoryHeight = Math.max(42, Math.min(72, (homeViewport || 600) * 0.1));
+  const homeBannerHeight = Math.max(90, Math.min(170, ((homeViewport || 600) - 240 - 2 * homeCategoryHeight) / 2));
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"online" | "cod">("online");
   const [accountBusy, setAccountBusy] = useState(false);
@@ -208,8 +198,9 @@ function Main() {
   const cartItems = sectionItems(allCartItems, cartSection);
   const coupon = cartSection === "Labs" ? labCoupon : productCoupon;
   const bill = totals(cartItems, coupon, cartSection === "Labs" ? "labs" : "products", pricingSettings);
-  const couponPicker = () => <CouponPicker key={cartSection} scope={cartSection === "Labs" ? "labs" : "products"} value={coupon} onChange={cartSection === "Labs" ? setLabCoupon : setProductCoupon} disabled={placing} />;
-  const sectionOrders = state.orders.filter(o => o.kind !== "products" || o.paymentStatus === "Paid" || o.paymentMethod === "cod").filter(o => o.kind ? o.kind === (orderSection === "Labs" ? "labs" : "products") : o.items.some(i => Boolean((i.snapshot || catalog.find(p => p.id === i.id))?.lab) === (orderSection === "Labs"))).map(o => { const items=o.items.filter(i=>Boolean((i.snapshot || catalog.find(p=>p.id===i.id))?.lab)===(orderSection==="Labs")); return items.length===o.items.length ? o : {...o,items,total:items.reduce((n,i)=>n+((i.snapshot || catalog.find(p=>p.id===i.id))?.price || 0)*i.quantity,0)}; });
+  const labCouponEligibleSubtotal = cartItems.reduce((sum, item) => sum + (item.couponEligible ? item.price * item.quantity : 0), 0);
+  const couponPicker = (autoApply = false) => <CouponPicker key={cartSection} scope={cartSection === "Labs" ? "labs" : "products"} value={coupon} onChange={cartSection === "Labs" ? setLabCoupon : setProductCoupon} disabled={placing} autoApply={autoApply} eligibleSubtotal={cartSection === "Labs" ? labCouponEligibleSubtotal : 0} />;
+  const sectionOrders = state.orders.filter(o => o.kind ? o.kind === (orderSection === "Labs" ? "labs" : "products") : o.items.some(i => Boolean((i.snapshot || catalog.find(p => p.id === i.id))?.lab) === (orderSection === "Labs"))).map(o => { const items=o.items.filter(i=>Boolean((i.snapshot || catalog.find(p=>p.id===i.id))?.lab)===(orderSection==="Labs")); return items.length===o.items.length ? o : {...o,items,total:items.reduce((n,i)=>n+((i.snapshot || catalog.find(p=>p.id===i.id))?.price || 0)*i.quantity,0)}; });
   useEffect(() => {
     if (!state.user?.id) return;
     let active = true;
@@ -369,8 +360,11 @@ function Main() {
   const rootCategories = categories.filter(category => category.parentId === null);
   const categoryGrid = (full = false) => <ProductCategoryTiles
     home
-    categories={full ? rootCategories : rootCategories.slice(0, 6)}
+    columns={full ? 3 : 4}
+    imageHeight={full ? undefined : homeCategoryHeight}
+    categories={full ? rootCategories : rootCategories.slice(0, 7)}
     onSelect={category => go("Products", { category: category.allProducts ? undefined : category.id })}
+    onViewAll={full ? undefined : () => switchTab("Categories")}
   />;
   const supportFooter = () => <HomeHelp onError={notify}
     onDelivery={() => go("Delivery Information")} onReturns={() => go("Return & Refund Policy")}
@@ -470,7 +464,7 @@ function Main() {
       if(!order.paymentUrl) { notify("Payment could not start. Your products are still in the cart."); return; }
       setVerifyingPayment(true);
       try {
-        await openPayment(order.paymentUrl, order.paymentReturnUrl);
+        await openPayment(order.paymentUrl, order.paymentReturnUrl, order.id);
         const refreshed=await request<Order>(`/orders/${order.id}`);
         if(refreshed.paymentStatus === 'Paid') { finish(refreshed); return; }
         update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:p.orders.map(existing=>existing.id===refreshed.id?refreshed:existing)}));
@@ -532,21 +526,16 @@ function Main() {
       return <LabList onSelect={(labId) => go("Lab Categories", { labId })} />;
     if (page === "Home") {
       return <>
+        <View style={{ gap: 8 }}>
         <HomeAddressPicker onManage={() => go("Family & Addresses")} />
         <Search value={search} onChange={setSearch} />
         {search ? cards(products.filter(p => (p.name + " " + p.category).toLowerCase().includes(search.toLowerCase()))) : <>
-          <CampaignBanner variant="essentials" action="Shop everyday essentials" onPress={() => go("Products")} />
-          <View style={{ gap: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text accessibilityRole="header" style={[homeHeading, { flex: 1, fontSize: 21, lineHeight: 26 }]}>Care for everyday living</Text>
-              <Pressable accessibilityRole="button" onPress={() => switchTab("Categories")} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 3 }}><Text style={{ color: colors.purple, fontSize: 12, fontWeight: '700' }}>View all</Text><Icon name="chevron-forward" size={14} color={colors.purple} /></Pressable>
-            </View>
-            {categoryGrid()}
-          </View>
-          <CampaignBanner variant="labs" action="Explore tests and packages" onPress={() => switchTab("Labs")} />
-          <HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />
-          {supportFooter()}
+          <HomeBannerSlider group="home-essentials" variant="essentials" height={homeBannerHeight} action="Shop everyday essentials" onPress={() => go("Products")} />
+          {categoryGrid()}
+          <HomeBannerSlider group="home-labs" variant="labs" height={homeBannerHeight} action="Explore tests and packages" onPress={() => switchTab("Labs")} />
         </>}
+        </View>
+        {!search && <><HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />{supportFooter()}</>}
       </>;
     }
     if (page === "Categories")
@@ -1127,7 +1116,7 @@ function Main() {
     if (page === "My Orders")
       return (
         <>
-          <OrderFilters section={orderSection} onSectionChange={value => {setOrderSection(value);setOrderFilter("All Orders");}} filter={orderFilter} onFilterChange={setOrderFilter} statuses={Array.from(new Set([...(orderSection === "Labs" ? ["All Orders", "Booking created"] : ["All Orders", "Confirmed", "Processing", "Delivered", "Cancelled"]), ...sectionOrders.map(order => order.status)]))} />
+          <OrderFilters section={orderSection} onSectionChange={value => {setOrderSection(value);setOrderFilter("All Orders");}} filter={orderFilter} onFilterChange={setOrderFilter} statuses={Array.from(new Set(["All Orders", ...(orderSection === "Labs" ? ["Booking created"] : ["Payment pending", "Confirmed", "Processing", "Delivered", "Cancelled"]), ...sectionOrders.map(order => order.status)]))} />
           {sectionOrders.filter(
             (o) => orderFilter === "All Orders" || o.status === orderFilter,
           ).length ? (
@@ -1152,7 +1141,7 @@ function Main() {
         </>
       );
     if (page === "Checkout" && cartSection === "Labs")
-      return <LabCheckout coupon={labCoupon} couponPicker={couponPicker()} step={labStep} onStepChange={step => { setLabStep(step); setError(""); }} items={cartItems} recipient={recipientDraft} onRecipientChange={changeRecipient} saved={state.recipients} accountName={state.user?.name || ""} selection={collection} onSelectionChange={value => { setCollection(value); setError(""); }} busy={placing} error={error} onBook={placeOrder} onCart={() => switchTab("Cart")} />;
+      return <LabCheckout coupon={labCoupon} couponPicker={couponPicker(true)} step={labStep} onStepChange={step => { setLabStep(step); setError(""); }} items={cartItems} recipient={recipientDraft} onRecipientChange={changeRecipient} saved={state.recipients} accountName={state.user?.name || ""} selection={collection} onSelectionChange={value => { setCollection(value); setError(""); }} busy={placing} error={error} onBook={placeOrder} onCart={() => switchTab("Cart")} />;
     if (page === "Checkout")
       return (
         <>
@@ -1626,10 +1615,11 @@ Phone: +91 89991 88267
               style={[
                 s.between,
                 s.header,
+                page === "Home" && { paddingVertical: 4, paddingHorizontal: 12 },
               ]}
             >
               {page === "Home" ? (
-                <HomeBrand />
+                <HomeBrand compact />
               ) : (
                 <View style={[s.row, { flex: 1 }]}>
                   {route && (
@@ -1679,7 +1669,8 @@ Phone: +91 89991 88267
                 key={`${page}-${route?.id || ""}-${route?.category || ""}-${route?.labId || ""}`}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={s.content}
+                onLayout={event => { if (page === "Home") setHomeViewport(event.nativeEvent.layout.height); }}
+                contentContainerStyle={[s.content, page === "Home" && { padding: 12, gap: 12 }]}
               >
                 {render()}
               </ScrollView>}

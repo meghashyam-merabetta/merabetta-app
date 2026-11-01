@@ -7,6 +7,7 @@ test("empty cart never incurs delivery charges", () =>
     mrp: 0,
     discount: 0,
     delivery: 0,
+    handling: 0,
     total: 0,
     savings: 0,
   }));
@@ -24,6 +25,7 @@ test("quantities, discounts and delivery reconcile", () =>
       mrp: 521,
       discount: 71,
       delivery: 40,
+      handling: 0,
       total: 322,
       savings: 239,
     },

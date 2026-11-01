@@ -1,5 +1,6 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './ResponsiveText';
 import React, { useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import dummyAreas from "../data/lab-service-areas.json";
 import { Button, Card } from "./ui";
 import { colors, s } from "../theme";

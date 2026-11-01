@@ -1,6 +1,10 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 
 buildscript {
+  // HDFC Hypercheckout assets
+  ext {
+    clientId = System.getenv('HDFC_SDK_CLIENT_ID') ?: 'hdfcmaster'
+  }
   repositories {
     google()
     mavenCentral()

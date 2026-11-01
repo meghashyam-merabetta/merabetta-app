@@ -1,7 +1,8 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './ResponsiveText';
 import { ageFromBirthdate } from "../services/recipients";
 import { customerApi } from "../services/customer-api";
 import React, { useState } from "react";
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Card, Button, Icon } from "./ui";
 import { AddressEditor } from "./AddressEditor";
 import { colors, s } from "../theme";

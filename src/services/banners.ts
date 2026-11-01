@@ -15,6 +15,10 @@ function fetchBanners() {
   return pending;
 }
 export function usePageBanner(key: string) {
+  const banners = usePageBanners();
+  return banners.find(banner => banner.banner_key === key);
+}
+export function usePageBanners() {
   const [banners, setBanners] = useState(cached);
   useEffect(() => {
     let active = true;
@@ -23,6 +27,6 @@ export function usePageBanner(key: string) {
     const timer = setInterval(refresh, 30000);
     const listener = AppState.addEventListener('change', state => { if (state === 'active') refresh(); });
     return () => { active = false; clearInterval(timer); listener.remove(); };
-  }, [key]);
-  return banners.find(banner => banner.banner_key === key);
+  }, []);
+  return banners;
 }

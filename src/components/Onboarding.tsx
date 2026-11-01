@@ -1,8 +1,9 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './ResponsiveText';
 import { customerApi } from "../services/customer-api";
 import { PhoneVerification } from './PhoneVerification';
 import { EmailVerification } from './EmailVerification';
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, s, inputTypography } from "../theme";
 import { Button, Icon } from "./ui";
 import { useStore } from "../services/store";

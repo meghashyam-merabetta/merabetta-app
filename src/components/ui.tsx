@@ -1,15 +1,7 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './ResponsiveText';
 import React, { useState } from "react";
 import { CampaignBanner } from "./CampaignBanner";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  Text,
-  View,
-  TextInput,
-  ViewStyle,
-  useWindowDimensions,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, View, ViewStyle, useWindowDimensions } from 'react-native';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, s } from "../theme";

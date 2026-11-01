@@ -1,5 +1,6 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useState } from "react";
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { Card, Row, Button } from "./ui";
 import { useMasterData, type Faq } from "../services/master-api";
 import { colors, s } from "../theme";

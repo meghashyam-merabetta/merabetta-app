@@ -1,3 +1,4 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './ResponsiveText';
 import { PriceSummary } from "./PriceSummary";
 import { LinearGradient } from 'expo-linear-gradient';
 import { formatAddress } from "../services/recipients";
@@ -7,7 +8,7 @@ import { PaymentReceipt } from './PaymentReceipt';
 import { BookingManage } from "./BookingManage";
 import { request } from "../services/customer-api";
 import React, { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { Order } from "../services/store";
 import type { Product } from "../data/types";
 import { asset } from "../services/assets";

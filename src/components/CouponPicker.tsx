@@ -1,11 +1,12 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './ResponsiveText';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { request } from '../services/customer-api';
 import type { Coupon } from '../services/commerce';
 import { colors, s } from '../theme';
 import { Button, Card, Icon } from './ui';
 
-export function CouponPicker({ scope, value, onChange, disabled = false }: { scope: 'labs' | 'products'; value: Coupon | null; onChange: (coupon: Coupon | null) => void; disabled?: boolean }) {
+export function CouponPicker({ scope, value, onChange, disabled = false, autoApply = false, eligibleSubtotal = 0 }: { scope: 'labs' | 'products'; value: Coupon | null; onChange: (coupon: Coupon | null) => void; disabled?: boolean; autoApply?: boolean; eligibleSubtotal?: number }) {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -13,6 +14,7 @@ export function CouponPicker({ scope, value, onChange, disabled = false }: { sco
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const mounted = useRef(false);
+  const autoApplied = useRef(false);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
@@ -27,6 +29,14 @@ export function CouponPicker({ scope, value, onChange, disabled = false }: { sco
     return () => { active = false; };
   }, [scope, reload]);
   useEffect(() => {
+    if (scope === 'labs' && eligibleSubtotal <= 0 && value) onChange(null);
+  }, [scope, eligibleSubtotal, value, onChange]);
+  useEffect(() => {
+    if (!autoApply || scope !== 'labs' || loading || eligibleSubtotal <= 0 || value || autoApplied.current || !coupons.length) return;
+    autoApplied.current = true;
+    onChange(coupons[0]);
+  }, [autoApply, scope, loading, eligibleSubtotal, value, coupons, onChange]);
+  useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') setReload(n => n + 1);
     });
@@ -39,6 +49,7 @@ export function CouponPicker({ scope, value, onChange, disabled = false }: { sco
       if (!mounted.current) return;
       setCoupons(data);
       const coupon = data.find(c => c.code === input.trim().toUpperCase());
+      if (scope === 'labs' && eligibleSubtotal <= 0) { onChange(null); setError('Coupons apply only to tests with an offer adjustment.'); return; }
       if (!coupon) { onChange(null); setError('This coupon is invalid or no longer active.'); return; }
       onChange(coupon); setCode('');
     } catch (e) { if (mounted.current) setError(e instanceof Error ? e.message : 'Could not check coupon.'); }
@@ -58,15 +69,15 @@ export function CouponPicker({ scope, value, onChange, disabled = false }: { sco
       <Text style={s.tiny}>{coupon.scope === 'both' ? 'Labs & products' : coupon.scope === 'labs' ? 'Lab tests & packages' : 'Products'}</Text>
       <View style={styles.ticketFooter}>
         <Text accessibilityLiveRegion="polite" style={[styles.status, applied && styles.green]}>{applied ? 'Coupon applied' : 'Available for you'}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={applied ? 'Remove coupon ' + coupon.code : 'Apply coupon ' + coupon.code} accessibilityState={{ disabled: locked }} disabled={locked} onPress={() => applied ? onChange(null) : void apply(coupon.code)} style={({ pressed }) => [styles.ticketAction, applied && styles.removeAction, (pressed || locked) && styles.dim]}>
-          <Text style={[styles.actionText, applied && styles.removeText]}>{applied ? 'Remove' : 'Apply'}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={applied ? (autoApply && scope === 'labs' ? 'Default coupon applied ' : 'Remove coupon ') + coupon.code : 'Apply coupon ' + coupon.code} accessibilityState={{ disabled: locked || (applied && autoApply && scope === 'labs') }} disabled={locked || (applied && autoApply && scope === 'labs')} onPress={() => applied ? onChange(null) : void apply(coupon.code)} style={({ pressed }) => [styles.ticketAction, applied && styles.removeAction, (pressed || locked || (applied && autoApply && scope === 'labs')) && styles.dim]}>
+          <Text style={[styles.actionText, applied && styles.removeText]}>{applied ? autoApply && scope === 'labs' ? 'Auto applied' : 'Remove' : 'Apply'}</Text>
         </Pressable>
       </View>
     </View>
   </View>;
   return <Card>
     <View style={s.row}><View style={styles.headerIcon}><Icon name="pricetag-outline" color={colors.purple} size={22} /></View><View style={{ flex: 1 }}><Text style={s.heading}>Offers & coupons</Text><Text style={s.tiny}>A little extra saving on your care</Text></View></View>
-    {value ? ticket(value, true) : <>
+    {scope === 'labs' && eligibleSubtotal <= 0 ? <Text style={s.muted}>No selected test has an offer adjustment eligible for a coupon.</Text> : value ? ticket(value, true) : <>
       <View style={styles.inputRow}>
         <TextInput style={styles.input} accessibilityLabel="Coupon code" placeholder="Enter coupon code" placeholderTextColor={colors.muted} autoCapitalize="characters" autoCorrect={false} maxLength={40} value={code} onChangeText={setCode} onFocus={() => setReload(n => n + 1)} editable={!locked} onSubmitEditing={() => { if (code.trim() && !locked) void apply(code); }} />
         <Pressable accessibilityRole="button" accessibilityLabel="Apply entered coupon" accessibilityState={{ disabled: locked || !code.trim() }} disabled={locked || !code.trim()} onPress={() => void apply(code)} style={({ pressed }) => [styles.inputAction, (pressed || locked || !code.trim()) && styles.dim]}><Text style={styles.inputActionText}>Apply</Text></Pressable>

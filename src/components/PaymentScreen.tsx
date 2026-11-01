@@ -1,5 +1,6 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, NativeModules, Platform, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, NativeModules, Platform, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { registerPaymentHandler } from '../services/payment-browser';

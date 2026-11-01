@@ -1,5 +1,6 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { Product } from '../data/types';
 import { colors, s } from '../theme';
 import { Card, Icon } from './ui';

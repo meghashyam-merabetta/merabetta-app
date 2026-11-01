@@ -64,6 +64,7 @@ export type LabOffering = {
   sampleType: string;
   fasting: string;
   available: boolean;
+  couponEligible?: boolean;
 };
 export type CatalogData = {
   categories: Category[];
@@ -92,4 +93,5 @@ export type Product = Omit<ProductRecord, "categoryId"> & {
   specimenInstructions?: string;
   recommendedGender?: string | null;
   recommendedAge?: string | null;
+  couponEligible?: boolean;
 };

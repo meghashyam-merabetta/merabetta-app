@@ -1,8 +1,9 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React from 'react';
 import { EmailVerification } from './EmailVerification';
 import { PhoneVerification } from './PhoneVerification';
 import { useStore } from '../services/store';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Button, Icon, type IconName } from './ui';
 import { brandGradient, colors, s } from '../theme';

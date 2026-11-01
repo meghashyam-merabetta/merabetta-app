@@ -1,5 +1,6 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { type Coupon, totals } from '../services/commerce';
 import { colors, s } from '../theme';
 import { Card, Icon } from './ui';

@@ -1,11 +1,13 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { Category } from '../data/types';
 import { Icon, type IconName } from './ui';
 import { openSupportContact, SUPPORT_PHONE_LABEL } from '../services/support-contact';
 
 const ink = '#260B50';
 const purple = '#8522AC';
+const AnimatedCategoryText = Animated.createAnimatedComponent(Text);
 const defaultCategoryImage = require('../../assets/images/optimized/medicine.png');
 function CategoryImage({ category, home }: { category: Category; home: boolean }) {
   const uri = category.image?.trim();
@@ -47,15 +49,15 @@ function AutoScrollCategoryName({ name }: { name: string }) {
     scrollEnabled={reduceMotion} nestedScrollEnabled style={{ flex: 1 }}
     onLayout={event => setWidth(event.nativeEvent.layout.width)}
     onContentSizeChange={value => setContentWidth(value)} contentContainerStyle={styles.homeNameContent}>
-    <Animated.Text style={[styles.homeCategoryText, { transform: [{ translateX: offset }] }]}>{name}</Animated.Text>
+    <AnimatedCategoryText style={[styles.homeCategoryText, { transform: [{ translateX: offset }] }]}>{name}</AnimatedCategoryText>
   </ScrollView>;
 }
 
-export function ProductCategoryTiles({ categories, onSelect, home = false }: { categories: Category[]; onSelect: (category: Category) => void; home?: boolean }) {
+export function ProductCategoryTiles({ categories, onSelect, home = false, imageHeight, columns = 3, onViewAll }: { categories: Category[]; onSelect: (category: Category) => void; home?: boolean; imageHeight?: number; columns?: 3 | 4; onViewAll?: () => void }) {
   return <View style={styles.grid}>{categories.map((category, index) => {
     return <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name}
-      onPress={() => onSelect(category)} style={({ pressed }) => [styles.category, { backgroundColor: index % 2 ? '#FFF3E9' : '#F2ECFB' }, home && styles.homeCategory, pressed && styles.pressed]}>
-      <View style={[styles.categoryArt, home && styles.homeCategoryArt]}>
+      onPress={() => onSelect(category)} style={({ pressed }) => [styles.category, columns === 4 && { width: '23.5%', padding: 4 }, { backgroundColor: index % 2 ? '#FFF3E9' : '#F2ECFB' }, home && styles.homeCategory, pressed && styles.pressed]}>
+      <View style={[styles.categoryArt, home && styles.homeCategoryArt, imageHeight !== undefined && { height: imageHeight, aspectRatio: undefined }]}>
         <CategoryImage category={category} home={home} />
       </View>
       <View style={[styles.categoryLabel, home && styles.homeCategoryLabel]}>
@@ -63,23 +65,36 @@ export function ProductCategoryTiles({ categories, onSelect, home = false }: { c
         {!home && <Icon name="chevron-forward" size={16} color="#D47A32" />}
       </View>
     </Pressable>;
-  })}</View>;
+  })}
+  {onViewAll && <Pressable accessibilityRole="button" accessibilityLabel="View all categories"
+    onPress={onViewAll} style={({ pressed }) => [styles.category, columns === 4 && { width: '23.5%', padding: 4 }, { backgroundColor: categories.length % 2 ? '#FFF3E9' : '#F2ECFB' }, home && styles.homeCategory, pressed && styles.pressed]}>
+    <View style={[styles.categoryArt, home && styles.homeCategoryArt, imageHeight !== undefined && { height: imageHeight, aspectRatio: undefined }, styles.viewAllArt]}>
+      <View style={styles.viewAllIconCircle}>
+        <Icon name="grid-outline" size={20} color={purple} />
+      </View>
+    </View>
+    <View style={[styles.categoryLabel, home && styles.homeCategoryLabel, home && { alignItems: 'center' }]}>
+      {home ? <Text numberOfLines={1} style={[styles.homeCategoryText, { color: purple, fontWeight: '700' }]}>View all</Text> : <Text style={[styles.categoryText, { color: purple, fontWeight: '700' }]}>View all</Text>}
+      {!home && <Icon name="chevron-forward" size={16} color={purple} />}
+    </View>
+  </Pressable>}
+  </View>;
 }
 
-export function HomeBrand() {
+export function HomeBrand({ compact = false }: { compact?: boolean }) {
   return <View style={{ gap: 2, flexShrink: 1, minWidth: 0 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 44, height: 40, overflow: 'hidden' }}><Image source={require('../../assets/images/optimized/merabetta-logo.png')} resizeMode="contain" style={{ width: 88, height: 64, position: 'absolute', left: -22, top: 0 }} /></View>
-      <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '800', color: purple }}>mera<Text style={{ color: '#ED7E28' }}>betta</Text><Text style={{ fontSize: 17 }}>.com</Text></Text>
+      <View style={{ width: compact ? 35 : 44, height: compact ? 32 : 40, overflow: 'hidden' }}><Image source={require('../../assets/images/optimized/merabetta-logo.png')} resizeMode="contain" style={{ width: compact ? 70 : 88, height: compact ? 51 : 64, position: 'absolute', left: compact ? -17.5 : -22, top: 0 }} /></View>
+      <Text accessibilityRole="header" style={{ fontSize: compact ? 22 : 26, fontWeight: '800', color: purple }}>mera<Text style={{ color: '#ED7E28' }}>betta</Text><Text style={{ fontSize: compact ? 14 : 17 }}>.com</Text></Text>
     </View>
-    <Text style={{ fontSize: 10, color: '#655974' }}>Products, health & services for life after 55</Text>
+    <Text style={{ fontSize: compact ? 9 : 10, color: '#655974' }}>Products, health & services for life after 55</Text>
   </View>;
 }
 
 export function HomeDelivery({ city, postalCode, addressLabel, onPress }: { city?: string; postalCode?: string; addressLabel?: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel="Choose delivery address" onPress={onPress} style={styles.delivery}>
-    <Icon name="location" size={25} color={purple} />
-    <View style={{ flex: 1 }}><Text style={styles.deliveryTitle}>{city ? `Deliver to ${city}` : 'Choose delivery location'}</Text><Text numberOfLines={2} style={styles.small}>{addressLabel || 'Select delivery address'}</Text></View>
+  return <Pressable accessibilityRole="button" accessibilityLabel="Choose delivery address" onPress={onPress} style={[styles.delivery, { paddingVertical: 6, gap: 5 }]}>
+    <Icon name="location" size={20} color={purple} />
+    <View style={{ flex: 1 }}><Text style={[styles.deliveryTitle, { fontSize: 12, lineHeight: 16 }]}>{city ? `Deliver to ${city}` : 'Choose delivery location'}</Text><Text numberOfLines={1} style={[styles.small, { fontSize: 10, lineHeight: 14 }]}>{addressLabel || 'Select delivery address'}</Text></View>
     <Icon name="chevron-down" size={17} color={purple} />
     <View style={styles.pin}><Icon name="create-outline" size={19} color={purple} /><Text style={{ color: purple, fontSize: 11, fontWeight: '700' }}>{postalCode || 'Enter PIN'}</Text></View>
   </Pressable>;
@@ -136,6 +151,8 @@ const styles = StyleSheet.create({
   homeCategoryLabel: { paddingHorizontal: 0, paddingTop: 5, paddingBottom: 2, minHeight: 28, justifyContent: 'center' },
   homeNameContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   homeCategoryText: { fontSize: 11, lineHeight: 16, fontWeight: '600', color: '#38244A', flexShrink: 0 },
+  viewAllArt: { backgroundColor: '#F3ECFB', alignItems: 'center', justifyContent: 'center' },
+  viewAllIconCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#E8DCF5', alignItems: 'center', justifyContent: 'center' },
   delivery: { flexDirection: 'row', alignItems: 'center', padding: 10, gap: 7, backgroundColor: '#F5EFFB', borderRadius: 12 },
   deliveryTitle: { fontSize: 14, lineHeight: 19, fontWeight: '800', color: ink }, small: { fontSize: 12, lineHeight: 17, color: '#6D6379' },
   pin: { flexDirection: 'row', gap: 4, alignItems: 'center', borderLeftWidth: 1, borderColor: '#D9CEE5', paddingLeft: 8, minHeight: 36 },

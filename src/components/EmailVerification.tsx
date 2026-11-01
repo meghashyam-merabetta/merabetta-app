@@ -1,5 +1,6 @@
+import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './ResponsiveText';
 import React, { useEffect, useState } from "react";
-import { Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { useStore } from "../services/store";
 import {
   request,

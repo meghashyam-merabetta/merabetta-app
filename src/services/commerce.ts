@@ -1,7 +1,7 @@
 export type PricingSettings = { product_delivery_charge_paise: number; product_delivery_below_paise: number; product_handling_charge_paise: number; product_handling_below_paise: number; lab_collection_charge_paise: number; lab_collection_below_paise: number; lab_markup_percent: number };
 export type Coupon = { code: string; scope: "labs" | "products" | "both"; percent: number | string; max_discount_paise: number };
 export function totals(
-  items: { price: number; mrp: number; quantity: number }[],
+  items: { price: number; mrp: number; quantity: number; couponEligible?: boolean }[],
   coupon: Coupon | null | false,
   scope: "labs" | "products" = "products",
   settings?: PricingSettings,
@@ -9,7 +9,10 @@ export function totals(
   const subtotalPaise = items.reduce((n, i) => n + Math.round(i.price * 100) * i.quantity, 0);
   const subtotal = subtotalPaise / 100;
   const mrp = items.reduce((n, i) => n + i.mrp * i.quantity, 0);
-  const discount = coupon ? Math.min(subtotalPaise, Number(coupon.max_discount_paise), Math.ceil(subtotalPaise * Number(coupon.percent) / 10000) * 100) / 100 : 0;
+  const eligiblePaise = scope === "labs"
+    ? items.reduce((n, i) => n + (i.couponEligible === true ? Math.round(i.price * 100) * i.quantity : 0), 0)
+    : subtotalPaise;
+  const discount = coupon ? Math.min(eligiblePaise, Number(coupon.max_discount_paise), Math.ceil(eligiblePaise * Number(coupon.percent) / 10000) * 100) / 100 : 0;
   const rules = settings || { product_delivery_charge_paise: 4000, product_delivery_below_paise: 49900, product_handling_charge_paise: 0, product_handling_below_paise: 0, lab_collection_charge_paise: 15000, lab_collection_below_paise: 59900 };
   const handling = scope === "products" && items.length > 0 && subtotalPaise < rules.product_handling_below_paise ? rules.product_handling_charge_paise / 100 : 0;
   const delivery = scope === "labs" ? (items.length > 0 && Math.round((subtotal - discount) * 100) < rules.lab_collection_below_paise ? rules.lab_collection_charge_paise / 100 : 0) : (items.length === 0 || subtotalPaise >= rules.product_delivery_below_paise ? 0 : rules.product_delivery_charge_paise / 100);

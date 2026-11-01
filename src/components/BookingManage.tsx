@@ -1,5 +1,6 @@
+import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useRef, useState } from "react";
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Button, Search } from "./ui";
 import { useStore, type Order } from "../services/store";
 import { useCatalog } from "../services/catalog-context";
