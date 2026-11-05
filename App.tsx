@@ -1,6 +1,7 @@
 import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './src/components/ResponsiveText';
 import { HomeAddressPicker } from './src/components/HomeAddressPicker';
 import { PaymentScreen } from './src/components/PaymentScreen';
+import { newestOrdersFirst } from './src/services/order-presentation';
 import { PaymentReceipt } from './src/components/PaymentReceipt';
 import { ProductFilters, type ProductSort } from './src/components/ProductFilters';
 import { ActiveCoupons } from './src/components/ActiveCoupons';
@@ -140,6 +141,7 @@ function Main() {
   const [productLimit, setProductLimit] = useState(30);
   const [toast, setToast] = useState("");
   const [cartSection, setCartSection] = useState("Products");
+  const [unavailableModal, setUnavailableModal] = useState(false);
   const [orderSection, setOrderSection] = useState("Products");
   const [labStep, setLabStep] = useState(0);
   const [homeViewport, setHomeViewport] = useState(0);
@@ -192,6 +194,14 @@ function Main() {
   const unavailableIds = Object.keys(state.cart).filter(
     (id) => !catalog.some((p) => p.id === id),
   );
+  const labsPending = unavailableIds.some((id) => id.startsWith("redcliffe:")) && (labLoading || !!labError);
+  useEffect(() => {
+    if (page === "Cart" && ready && !catalogLoading && !catalogError && !labsPending && unavailableIds.length) {
+      setUnavailableModal(true);
+    } else if (page !== "Cart" || !unavailableIds.length) {
+      setUnavailableModal(false);
+    }
+  }, [page, ready, catalogLoading, catalogError, labsPending, unavailableIds.length]);
   const allCartItems = catalog
     .filter((p) => state.cart[p.id])
     .map((p) => ({ ...p, quantity: state.cart[p.id] }));
@@ -200,7 +210,7 @@ function Main() {
   const bill = totals(cartItems, coupon, cartSection === "Labs" ? "labs" : "products", pricingSettings);
   const labCouponEligibleSubtotal = cartItems.reduce((sum, item) => sum + (item.couponEligible ? item.price * item.quantity : 0), 0);
   const couponPicker = (autoApply = false) => <CouponPicker key={cartSection} scope={cartSection === "Labs" ? "labs" : "products"} value={coupon} onChange={cartSection === "Labs" ? setLabCoupon : setProductCoupon} disabled={placing} autoApply={autoApply} eligibleSubtotal={cartSection === "Labs" ? labCouponEligibleSubtotal : 0} />;
-  const sectionOrders = state.orders.filter(o => o.kind ? o.kind === (orderSection === "Labs" ? "labs" : "products") : o.items.some(i => Boolean((i.snapshot || catalog.find(p => p.id === i.id))?.lab) === (orderSection === "Labs"))).map(o => { const items=o.items.filter(i=>Boolean((i.snapshot || catalog.find(p=>p.id===i.id))?.lab)===(orderSection==="Labs")); return items.length===o.items.length ? o : {...o,items,total:items.reduce((n,i)=>n+((i.snapshot || catalog.find(p=>p.id===i.id))?.price || 0)*i.quantity,0)}; });
+  const sectionOrders = newestOrdersFirst(state.orders.filter(o => o.kind ? o.kind === (orderSection === "Labs" ? "labs" : "products") : o.items.some(i => Boolean((i.snapshot || catalog.find(p => p.id === i.id))?.lab) === (orderSection === "Labs"))).map(o => { const items=o.items.filter(i=>Boolean((i.snapshot || catalog.find(p=>p.id===i.id))?.lab)===(orderSection==="Labs")); return items.length===o.items.length ? o : {...o,items,total:items.reduce((n,i)=>n+((i.snapshot || catalog.find(p=>p.id===i.id))?.price || 0)*i.quantity,0)}; }));
   useEffect(() => {
     if (!state.user?.id) return;
     let active = true;
@@ -452,7 +462,7 @@ function Main() {
       const fingerprint=JSON.stringify(body);
       if(bookingFingerprint.current!==fingerprint){bookingFingerprint.current=fingerprint;bookingKey.current="product-"+Date.now()+"-"+Math.random().toString(36).slice(2);}
       const order=await request<Order>("/orders","POST",{...body,requestKey:bookingKey.current});
-      // Keep pending attempts locally for late-payment reconciliation, but hide them from My Orders.
+      // Keep the attempt visible while the server reconciles its payment.
       update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:order.paymentMethod === "cod" || order.paymentStatus === "Paid" ? p.orders : [order,...p.orders.filter(o=>o.id!==order.id)]}));
       const finish = (confirmed: Order) => {
         update(p=>p.user?.id !== state.user?.id ? p : ({...p,cart:p.orders.some(o=>o.id===confirmed.id && (o.paymentStatus==="Paid" || o.paymentMethod==="cod")) ? p.cart : removePurchased(p.cart,confirmed.items),orders:[confirmed,...p.orders.filter(o=>o.id!==confirmed.id)]}));
@@ -471,8 +481,10 @@ function Main() {
         if(refreshed.paymentStatus === 'Failed') {
           bookingFingerprint.current=''; bookingKey.current='';
           notify("Payment failed. Your products are still in the cart.");
-        } else notify("Payment is not confirmed. Your cart is unchanged. If debited, wait for confirmation before retrying.");
-      } catch { notify("Payment could not be verified. Your cart is unchanged. If debited, wait for confirmation before retrying."); }
+        } else notify("Payment pending. Check My Orders for the latest status before retrying.");
+        setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"My Orders"}]);
+        return;
+      } catch { notify("Payment could not be verified yet. Check My Orders for the latest status before retrying."); setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"My Orders"}]); return; }
       switchTab("Home");
     } catch(e){switchTab("Home");notify(e instanceof Error?e.message:"Could not start payment. Your cart is unchanged.");setPaymentOpen(false);}
     finally{placingRef.current=false;setPlacing(false);setVerifyingPayment(false);}
@@ -638,6 +650,8 @@ function Main() {
         </>
       );
     }
+    if (page === "Product Details" && !selected)
+      return <Empty title="Product unavailable" description="This product is no longer available." action="Browse products" onPress={() => go("Products")} />;
     if (page === "Product Details" && selected?.lab)
       return <TestDetails key={selected.id} product={selected} onAdd={() => addItem(selected)}
         inCart={!!state.cart[selected.id]}
@@ -783,17 +797,8 @@ function Main() {
               </Text>
               <Button
                 secondary
-                label="Remove unavailable items"
-                onPress={() =>
-                  update((p) => ({
-                    ...p,
-                    cart: Object.fromEntries(
-                      Object.entries(p.cart).filter(
-                        ([id]) => !unavailableIds.includes(id),
-                      ),
-                    ),
-                  }))
-                }
+                label="Review unavailable items"
+                onPress={() => setUnavailableModal(true)}
               />
             </Card>
           )}
@@ -848,7 +853,21 @@ function Main() {
           action={cartSection === "Labs" ? "Explore labs" : "Explore products"}
           onPress={() => cartSection === "Labs" ? switchTab("Labs") : go("Products")}
         />
-      )}</>;
+      )}
+      <Modal visible={unavailableModal} transparent animationType="fade" onRequestClose={() => setUnavailableModal(false)}>
+        <View style={s.modal}><Card>
+          <Text style={s.heading}>Some items are no longer available</Text>
+          <Text style={s.muted}>Remove unavailable items before checkout. Your other selections are kept.</Text>
+          <Button label="Remove unavailable items" onPress={() => {
+            update((p) => ({
+              ...p,
+              cart: Object.fromEntries(Object.entries(p.cart).filter(([id]) => !unavailableIds.includes(id))),
+            }));
+            setUnavailableModal(false);
+          }} />
+          <Button secondary label="Cancel" onPress={() => setUnavailableModal(false)} />
+        </Card></View>
+      </Modal></>;
     if (page === "Profile")
       return <Profile
         name={state.user?.name}

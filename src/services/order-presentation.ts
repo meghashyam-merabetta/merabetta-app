@@ -14,3 +14,11 @@ export function orderDate(value: string) {
     timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true,
   });
 }
+
+export function newestOrdersFirst<T extends { date: string }>(orders: T[]): T[] {
+  const timestamp = (value: string) => {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+  };
+  return [...orders].sort((a, b) => timestamp(b.date) - timestamp(a.date));
+}
