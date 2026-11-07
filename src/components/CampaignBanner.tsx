@@ -9,14 +9,15 @@ export const campaigns = {
   labs: { image: require('../../assets/images/campaign/home-testing.png'), label: 'Health checks. Closer to home. Explore tests and packages.' },
   essentials: { image: require('../../assets/images/campaign/essentials.png'), label: 'Everyday care. Thoughtfully chosen. Essentials for your family.' },
 };
-export function CampaignBanner({ variant = 'family', onPress, action, bannerKey, height }: { variant?: keyof typeof campaigns; onPress?: () => void; action?: string; bannerKey?: string; height?: number }) {
+export function CampaignBanner({ variant = 'family', onPress, action, bannerKey }: { variant?: keyof typeof campaigns; onPress?: () => void; action?: string; bannerKey?: string }) {
   const campaign = campaigns[variant];
   const banner = usePageBanner(bannerKey || `home-${variant}`);
   const [failedPath, setFailedPath] = useState('');
   if (banner && !banner.is_active) return null;
   const configured = !!banner?.image_path && banner.image_path !== failedPath;
+  const aspectRatio = configured && banner && Number.isFinite(banner.width_px) && Number.isFinite(banner.height_px) && banner.width_px > 0 && banner.height_px > 0 ? banner.width_px / banner.height_px : 2;
   return <View style={styles.card}>
-    <Pressable disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? (action || 'Explore care') : undefined} onPress={onPress} style={({ pressed }) => [styles.imageFrame, banner && { aspectRatio: banner.width_px / banner.height_px }, height !== undefined && { height, aspectRatio: undefined }, pressed && !!onPress && { opacity: 0.8 }]}><Image source={configured ? asset(banner.image_path) : campaign.image} onError={() => setFailedPath(banner?.image_path || '')} accessibilityLabel={banner?.banner_name || campaign.label} resizeMode="contain" style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} /></Pressable>
+    <Pressable disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? (action || 'Explore care') : undefined} onPress={onPress} style={({ pressed }) => [styles.imageFrame, { aspectRatio }, pressed && !!onPress && { opacity: 0.8 }]}><Image source={configured ? asset(banner.image_path) : campaign.image} onError={() => setFailedPath(banner?.image_path || '')} accessibilityLabel={banner?.banner_name || campaign.label} resizeMode="contain" style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} /></Pressable>
 
   </View>;
 }

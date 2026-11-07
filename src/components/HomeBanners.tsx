@@ -8,10 +8,9 @@ type HomeBannerSliderProps = {
   variant: 'essentials' | 'labs';
   action: string;
   onPress: () => void;
-  height?: number;
 };
 
-export function HomeBannerSlider({ group, variant, action, onPress, height }: HomeBannerSliderProps) {
+export function HomeBannerSlider({ group, variant, action, onPress }: HomeBannerSliderProps) {
   const banners = usePageBanners();
   const numbered = banners
     .filter(banner => banner.banner_key.startsWith(`${group}-`) && banner.is_active)
@@ -63,7 +62,7 @@ export function HomeBannerSlider({ group, variant, action, onPress, height }: Ho
         setDragging(false);
       }}>
       {width > 0 && slides.map((item, index) => <View key={item.key} style={{ width }} accessibilityElementsHidden={active !== index} importantForAccessibility={active === index ? 'auto' : 'no-hide-descendants'}>
-        <CampaignBanner variant={item.variant} bannerKey={item.bannerKey} height={height} action={action} onPress={onPress} />
+        <CampaignBanner variant={item.variant} bannerKey={item.bannerKey} action={action} onPress={onPress} />
       </View>)}
     </ScrollView>
   </View>;

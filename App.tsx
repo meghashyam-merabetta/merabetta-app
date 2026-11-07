@@ -146,7 +146,6 @@ function Main() {
   const [labStep, setLabStep] = useState(0);
   const [homeViewport, setHomeViewport] = useState(0);
   const homeCategoryHeight = Math.max(42, Math.min(72, (homeViewport || 600) * 0.1));
-  const homeBannerHeight = Math.max(90, Math.min(170, ((homeViewport || 600) - 240 - 2 * homeCategoryHeight) / 2));
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"online" | "cod">("online");
   const [accountBusy, setAccountBusy] = useState(false);
@@ -541,9 +540,9 @@ function Main() {
         <View style={{ gap: 8 }}>
         <HomeAddressPicker onManage={() => go("Family & Addresses")} />
         <HomeSearch products={products} tests={tests} loadingTests={labLoading} onSelect={item => go("Product Details", { id: item.id })} />
-          <HomeBannerSlider group="home-essentials" variant="essentials" height={homeBannerHeight} action="Shop everyday essentials" onPress={() => go("Products")} />
+          <HomeBannerSlider group="home-essentials" variant="essentials" action="Shop everyday essentials" onPress={() => go("Products")} />
           {categoryGrid()}
-          <HomeBannerSlider group="home-labs" variant="labs" height={homeBannerHeight} action="Explore tests and packages" onPress={() => switchTab("Labs")} />
+          <HomeBannerSlider group="home-labs" variant="labs" action="Explore tests and packages" onPress={() => switchTab("Labs")} />
         </View>
         <HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />{supportFooter()}
       </>;
