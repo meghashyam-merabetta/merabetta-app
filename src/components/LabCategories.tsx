@@ -1,19 +1,31 @@
 import { ResponsiveText as Text } from './ResponsiveText';
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { Product } from "../data/types";
 import { Empty, Icon, Search } from "./ui";
 import { CategoryIcon } from './CategoryIcon';
+import { findMatches } from './HomeSearch';
 import { colors, s } from "../theme";
 
-export function LabCategories({ name, tests, onSelect }: {
+export function LabCategories({ name, tests, onSelect, onSelectTest }: {
   name: string;
   tests: Product[];
   onSelect: (category: string | undefined, kind: 'test' | 'package') => void;
+  onSelectTest: (test: Product) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [settledQuery, setSettledQuery] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledQuery(query.trim().toLowerCase()), 200);
+    return () => clearTimeout(timer);
+  }, [query]);
   const [kind, setKind] = useState<'test' | 'package'>('test');
   const typedTests = useMemo(() => tests.filter(test => (test.catalogType || 'test') === kind), [tests, kind]);
+  const groupedTests = useMemo(() => ({
+    tests: tests.filter(test => test.catalogType !== 'package'),
+    packages: tests.filter(test => test.catalogType === 'package'),
+  }), [tests]);
+  const matches = useMemo(() => settledQuery ? [...findMatches(groupedTests.tests, settledQuery, 4), ...findMatches(groupedTests.packages, settledQuery, 4)] : [], [groupedTests, settledQuery]);
   const { width, fontScale } = useWindowDimensions();
   const columns = fontScale > 1.6 ? 1 : width < 350 || fontScale > 1.3 ? 2 : 3;
   const cardWidth = (Math.min(width, 780) - 32 - (columns - 1) * 8) / columns;
@@ -47,7 +59,7 @@ export function LabCategories({ name, tests, onSelect }: {
 
       </Pressable>)}
     </View>
-    <Search value={query} onChange={setQuery} placeholder={`Search ${kind} categories...`} />
+    <Search value={query} onChange={setQuery} placeholder="Search tests, packages and categories..." />
     <View style={styles.categoryHeading}>
       <Text accessibilityRole="header" style={[s.heading, { flexShrink: 1 }]}>Browse by category</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`View all ${typedTests.length} ${kind}s`}
@@ -72,6 +84,13 @@ export function LabCategories({ name, tests, onSelect }: {
     showsVerticalScrollIndicator={false}
     contentContainerStyle={[s.content, { paddingTop: 10, gap: 10 }]}
     columnWrapperStyle={columns === 1 ? undefined : { gap: 8 }}
+    ListHeaderComponent={!!query.trim() && settledQuery === query.trim().toLowerCase() && matches.length ? <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, overflow: 'hidden' }}>
+      {matches.map((item, index) => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`View ${item.name}`} onPress={() => onSelectTest(item)} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, gap: 10, borderTopWidth: index ? 1 : 0, borderTopColor: colors.line }}>
+        <Icon name="flask-outline" size={18} color={colors.purple} />
+        <View style={{ flex: 1 }}><Text numberOfLines={1} style={s.text}>{item.name}</Text><Text style={s.tiny}>{item.catalogType === 'package' ? 'Lab package' : 'Lab test'}</Text></View>
+        <Icon name="chevron-forward" size={16} color={colors.muted} />
+      </Pressable>)}
+    </View> : null}
     renderItem={({ item: [category, count], index }) => <Pressable accessibilityRole="button" accessibilityLabel={`${category}, ${count} ${kind}s`} onPress={() => onSelect(category, kind)} style={({ pressed }) => [styles.categoryCard, { width: cardWidth, backgroundColor: colors.surface }, pressed && styles.pressed]}>
         <View style={styles.categoryIcon}><CategoryIcon name={category} kind={kind} /></View>
         <View style={styles.categoryDetails}>
@@ -80,7 +99,7 @@ export function LabCategories({ name, tests, onSelect }: {
         </View>
 
       </Pressable>}
-    ListEmptyComponent={<Empty title={typedTests.length ? "No matching categories" : `No ${kind}s available`} description={typedTests.length ? `Try another category name or browse all ${kind}s.` : "Please try again later."} action="Clear search" onPress={() => setQuery("")} />}
+    ListEmptyComponent={matches.length && settledQuery === query.trim().toLowerCase() ? null : <Empty title={typedTests.length ? "No matching categories" : `No ${kind}s available`} description={typedTests.length ? `Try another category name or browse all ${kind}s.` : "Please try again later."} action="Clear search" onPress={() => setQuery("")} />}
   />
   </View>;
 }

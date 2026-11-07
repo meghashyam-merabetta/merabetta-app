@@ -4,6 +4,7 @@ import { PaymentScreen } from './src/components/PaymentScreen';
 import { newestOrdersFirst } from './src/services/order-presentation';
 import { PaymentReceipt } from './src/components/PaymentReceipt';
 import { ProductFilters, type ProductSort } from './src/components/ProductFilters';
+import { HomeSearch } from './src/components/HomeSearch';
 import { ActiveCoupons } from './src/components/ActiveCoupons';
 import { Profile } from "./src/components/Profile";
 import { LabProviderBanner } from "./src/components/LabProviderBanner";
@@ -16,8 +17,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ProductOptions } from './src/components/ProductOptions';
-import { ProductGallery } from "./src/components/ProductGallery";
+import { ProductDetails } from "./src/components/ProductDetails";
 import { openPayment } from './src/services/payment-browser';
 import { PriceSummary } from "./src/components/PriceSummary";
 import { CouponPicker } from "./src/components/CouponPicker";
@@ -540,39 +540,27 @@ function Main() {
       return <>
         <View style={{ gap: 8 }}>
         <HomeAddressPicker onManage={() => go("Family & Addresses")} />
-        <Search value={search} onChange={setSearch} />
-        {search ? cards(products.filter(p => (p.name + " " + p.category).toLowerCase().includes(search.toLowerCase()))) : <>
+        <HomeSearch products={products} tests={tests} loadingTests={labLoading} onSelect={item => go("Product Details", { id: item.id })} />
           <HomeBannerSlider group="home-essentials" variant="essentials" height={homeBannerHeight} action="Shop everyday essentials" onPress={() => go("Products")} />
           {categoryGrid()}
           <HomeBannerSlider group="home-labs" variant="labs" height={homeBannerHeight} action="Explore tests and packages" onPress={() => switchTab("Labs")} />
-        </>}
         </View>
-        {!search && <><HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />{supportFooter()}</>}
+        <HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />{supportFooter()}
       </>;
     }
     if (page === "Categories")
       return (
         <>
-          <Search value={search} onChange={setSearch} />
-          {search
-            ? cards(
-                products.filter((p) =>
-                  (p.name + p.category)
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
-                ),
-              )
-            : <>
-                <Section title="Shop by category" action={`${rootCategories.length} categories`} />
-                <Button secondary label="Explore all products" onPress={() => {setSearch('');setFilter('All');setBrandFilter('All brands');go('Products');}} />
-                {categoryGrid(true)}
-              </>}
+          <HomeSearch products={products} tests={tests} loadingTests={labLoading} allowMore onSelect={item => go("Product Details", { id: item.id })} />
+          <Section title="Shop by category" action={`${rootCategories.length} categories`} />
+          <Button secondary label="Explore all products" onPress={() => {setSearch('');setFilter('All');setBrandFilter('All brands');go('Products');}} />
+          {categoryGrid(true)}
           <Banner bannerKey="categories" onPress={() => go("Products")} small />
         </>
       );
     if (page === "Lab Categories") {
       if (!selectedLab) return <Empty title="Lab unavailable" description="Please choose another lab." action="Choose a lab" onPress={() => switchTab("Labs")} />;
-      return <LabCategories name={selectedLab.name} tests={selectedLabTests} onSelect={(category, catalogType) => go("Lab Tests", {labId:selectedLab.id,category,catalogType})} />;
+      return <LabCategories name={selectedLab.name} tests={selectedLabTests} onSelect={(category, catalogType) => go("Lab Tests", {labId:selectedLab.id,category,catalogType})} onSelectTest={test => go("Product Details", { id: test.id })} />;
     }
     if (page === "Products" || page === "Lab Tests") {
       const lab = page === "Lab Tests";
@@ -658,131 +646,27 @@ function Main() {
         onCart={() => { setCartSection("Labs"); switchTab("Cart"); }}
         homeCollection={!!labs.find(lab => lab.id === selected.labId)?.homeCollection}
         onInfo={info => go(info as Page, { id: selected.id })} />;
-    if (page === "Product Details")
-      return (
-        <>
-          <ProductGallery key={selected.id + JSON.stringify(selected.images || [])} product={selected} wished={state.wishlist.includes(selected.id)} onWish={() => wish(selected.id)} />
-          <View style={{ gap: 10, backgroundColor:colors.surface, padding:18, borderRadius:20, borderWidth:1, borderColor:colors.line }}>
-            {!!selected.brandName && <Text style={[s.tiny,{color:colors.purple,fontWeight:'700',letterSpacing:1}]}>{selected.brandName.toUpperCase()}</Text>}
-            <Text style={s.title}>{selected.name}</Text>
-            <Text style={s.muted}>{selected.subtitle}</Text>
-            {!selected.lab && <>
-              <View style={[s.row,{gap:6}]}><Icon name={selected.available === false ? 'alert-circle-outline' : 'checkmark-circle'} size={16} color={selected.available === false ? colors.muted : colors.accent}/><Text style={s.tiny}>{selected.available === false ? 'Out of stock' : 'In stock'}</Text></View>
-            </>}
-            <View style={s.row}>
-              <Text style={[s.title, { fontSize: 27 }]}>₹{selected.price}</Text>
-              <Text style={[s.muted, { textDecorationLine: "line-through" }]}>
-                ₹{selected.mrp}
-              </Text>
-              {selected.mrp > selected.price && <View style={s.badge}>
-                <Text style={s.badgeText}>
-                  {Math.round((1 - selected.price / selected.mrp) * 100)}% OFF
-                </Text>
-              </View>}
-            </View>
-            <Text style={s.tiny}>Inclusive of all taxes</Text>
-          </View>
-          {!selected.lab && <ProductOptions product={selected} variants={selected.productId ? products.filter(p => p.productId === selected.productId) : [selected]} onSelect={id => {setQuantity(1);setStack(previous => [...previous.slice(0,-1), {page:'Product Details',id}]);}} />}
-          {selected.lab ? (
-            <>
-              <View style={s.grid}>
-                {[
-                  [
-                    "Includes",
-                    `${selected.parameters} parameters`,
-                    "list-outline",
-                  ],
-                  [
-                    "Report time",
-                    selected.reportTime || `Within ${selected.reportHours} hours`,
-                    "document-text-outline",
-                  ],
-                  [
-                    "Sample type",
-                    selected.sampleType || "Ask your lab",
-                    "water-outline",
-                  ],
-                  [
-                    "Collection",
-                    labs.find((l) => l.id === selected.labId)?.homeCollection
-                      ? "At your home"
-                      : "At the lab",
-                    "home-outline",
-                  ],
-                  [
-                    "Preparation",
-                    selected.fasting || "Confirm with your lab",
-                    "time-outline",
-                  ],
-                ].map(([a, b, c]) => (
-                  <Card key={a} style={{ width: "47%", flexGrow: 1 }}>
-                    <Icon name={c as IconName} color={colors.purple} />
-                    <Text style={s.tiny}>{a}</Text>
-                    <Text style={[s.text, { fontWeight: "600" }]}>{b}</Text>
-                  </Card>
-                ))}
-              </View>
-              <Card>
-                {(
-                  [
-                    "Parameters",
-                    "Pre-test Instructions",
-                    "Report Format",
-                    "Why Trust Us?",
-                    "Pre-test Expert Guidance",
-                    "Frequently Booked Together",
-                  ] as Page[]
-                ).map((p) => (
-                  <Row
-                    key={p}
-                    title={p}
-                    onPress={() => go(p, { id: selected.id })}
-                  />
-                ))}
-              </Card>
-            </>
-          ) : (
-            <Card>
-              <Text style={s.heading}>Product description</Text>
-              <Text selectable style={[s.text, {lineHeight:24}]}>
-                {selected.description || selected.subtitle}
-              </Text>
-              <Row
-                title="Offers & coupons"
-                subtitle="Save more on your everyday essentials"
-                onPress={() => go("Offers & Coupons")}
-              />
-              <Row
-                title="Delivery & returns"
-                onPress={() => go("Return & Refund Policy")}
-              />
-            </Card>
-          )}
-          {selected.mrp > selected.price && <View style={s.success}>
-            <Icon name="pricetag" color={colors.accent} size={18} />
-            <Text style={[s.text, { color: colors.accent }]}>
-              You save ₹{selected.mrp - selected.price} ({Math.round((selected.mrp - selected.price) / selected.mrp * 100)}%) on this{" "}
-              {selected.lab ? "test" : "product"}
-            </Text>
-          </View>}
-          {!selected.lab && <View style={s.between}>
-            <Text style={s.text}>Quantity</Text>
-            {quantityControl(quantity, (n) =>
-              setQuantity((q) => Math.max(1, Math.min(selected.stock ?? 99, 99, q + n))),
-            )}
-          </View>}
-          <Button
-            label={selected.lab ? "Add test to cart" : selected.available === false ? "Out of stock" : "Add to cart"}
-            disabled={!selected.lab && selected.available === false}
-            onPress={() => addItem(selected, quantity)}
-          />
-          <Button
-            secondary
-            label="View cart"
-            onPress={() => switchTab("Cart")}
-          />
-        </>
-      );
+    if (page === "Product Details") {
+      const categoryIds = new Set([selected.categoryId, ...(selected.categoryIds || [])].filter(Boolean));
+      const candidates = products.filter(p => p.id !== selected.id && (!selected.productId || p.productId !== selected.productId));
+      const related = candidates.filter(p => [p.categoryId, ...(p.categoryIds || [])].some(id => id && categoryIds.has(id)));
+      const relatedIds = new Set(related.map(p => p.id));
+      const suggestions = [...related, ...candidates.filter(p => !relatedIds.has(p.id))].slice(0, 7);
+      return <ProductDetails product={selected}
+        variants={selected.productId ? products.filter(p => p.productId === selected.productId) : [selected]}
+        wished={state.wishlist.includes(selected.id)} onWish={() => wish(selected.id)}
+        suggestions={suggestions.length ? <View style={{ gap: 12 }}><Section title="You may also like" /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+          {suggestions.map(product => <ProductCard key={product.id} product={product} style={{ width: 170, flexBasis: 170, flexGrow: 0, maxWidth: undefined }} onOpen={() => go("Product Details", { id: product.id })} onAdd={() => addItem(product)} onWish={() => wish(product.id)} wished={state.wishlist.includes(product.id)} />)}
+          <Pressable accessibilityRole="button" accessibilityLabel="Explore more products" onPress={() => go("Products")} style={({ pressed }) => ({ width: 150, minHeight: 200, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.lavenderLight, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16, opacity: pressed ? 0.75 : 1 })}>
+            <Icon name="arrow-forward-circle-outline" size={32} color={colors.purple} />
+            <Text style={[s.link, { textAlign: 'center' }]}>Explore more</Text>
+          </Pressable>
+        </ScrollView></View> : null}
+        quantityControl={quantityControl(quantity, n => setQuantity(q => Math.max(1, Math.min(selected.stock ?? 99, 99, q + n))))}
+        onSelectVariant={id => { setQuantity(1); setStack(previous => [...previous.slice(0, -1), { page: 'Product Details', id }]); }}
+        onAdd={() => addItem(selected, quantity)} onCart={() => { setCartSection("Products"); switchTab("Cart"); }}
+        onOffers={() => go("Offers & Coupons")} onReturns={() => go("Return & Refund Policy")} />;
+    }
     if (page === "Cart")
       return <>
         <ProductLabTabs value={cartSection} onChange={setCartSection} />

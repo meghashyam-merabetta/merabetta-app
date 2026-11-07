@@ -1,27 +1,17 @@
 import { ResponsiveText as Text } from './ResponsiveText';
 import { CampaignBanner } from "./CampaignBanner";
-import React, { useState } from "react";
+import React from "react";
 import { Image, Pressable, View } from 'react-native';
 import { useCatalog } from "../services/catalog-context";
 import { asset } from "../services/assets";
-import { Button, Card, Empty, Icon, Search, Section, Loader } from "./ui";
+import { Button, Card, Empty, Icon, Section, Loader } from "./ui";
 import { colors, s } from "../theme";
 export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
   const { labDirectory: labs, tests, labLoading, labError, reloadLabs } = useCatalog();
-  const [query, setQuery] = useState("");
-  const filtered = labs
-    .filter((l) =>
-      (l.name + " " + l.city).toLowerCase().includes(query.trim().toLowerCase()),
-    )
-    .sort((a, b) => Number(b.active) - Number(a.active));
+  const filtered = [...labs].sort((a, b) => Number(b.active) - Number(a.active));
   return (
     <>
       <CampaignBanner variant="labs" bannerKey="labs-list" />
-      <Search
-        value={query}
-        onChange={setQuery}
-        placeholder="Search labs by name or city..."
-      />
       <Section title="Choose your lab" action={`${filtered.length} labs`} />
       {labLoading && <Loader label="Loading lab tests..." />}
       {!!labError && <Card><Text accessibilityRole="alert" style={s.error}>{labError}</Text><Button secondary label="Retry lab tests" onPress={reloadLabs} /></Card>}
@@ -82,9 +72,9 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
       {!filtered.length && (
         <Empty
           title="No labs found"
-          description="Try a different name or city."
-          action="Clear search"
-          onPress={() => setQuery("")}
+          description="Please try again later."
+          action="Retry"
+          onPress={reloadLabs}
         />
       )}
       <Text style={s.tiny}>Collection times depend on your selected address and date.</Text>

@@ -161,16 +161,18 @@ export function ProductCard({
   onAdd,
   onWish,
   wished,
+  style,
 }: {
   product: Product;
   onOpen: () => void;
   onAdd: () => void;
   onWish: () => void;
   wished: boolean;
+  style?: ViewStyle;
 }) {
   const [failedImage, setFailedImage] = useState('');
   return (
-    <View style={s.product}>
+    <View style={[s.product, style]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`View ${product.name}`}
