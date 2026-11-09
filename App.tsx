@@ -159,6 +159,7 @@ function Main() {
   const [productCoupon, setProductCoupon] = useState<Coupon | null>(null);
   const [labCoupon, setLabCoupon] = useState<Coupon | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [cartActionExpanded, setCartActionExpanded] = useState(false);
   const [expanded, setExpanded] = useState<number[]>([]);
   const [orderFilter, setOrderFilter] = useState("All Orders");
   const [recipientDraft, setRecipientDraft] =
@@ -474,18 +475,25 @@ function Main() {
       setVerifyingPayment(true);
       try {
         await openPayment(order.paymentUrl, order.paymentReturnUrl, order.id);
-        const refreshed=await request<Order>(`/orders/${order.id}`);
+        let refreshed: Order | undefined;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          if (attempt) await new Promise(resolve => setTimeout(resolve, 3000));
+          try { refreshed = await request<Order>('/orders/' + order.id); }
+          catch { continue; }
+          if (refreshed.paymentStatus === 'Paid' || refreshed.paymentStatus === 'Failed') break;
+        }
+        if (!refreshed) throw new Error('Payment confirmation is pending.');
         if(refreshed.paymentStatus === 'Paid') { finish(refreshed); return; }
         update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:p.orders.map(existing=>existing.id===refreshed.id?refreshed:existing)}));
         if(refreshed.paymentStatus === 'Failed') {
           bookingFingerprint.current=''; bookingKey.current='';
           notify("Payment failed. Your products are still in the cart.");
-        } else notify("Payment pending. Check My Orders for the latest status before retrying.");
+        } else notify("Payment confirmation is pending. Your order will update automatically.");
         setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"My Orders"}]);
         return;
-      } catch { notify("Payment could not be verified yet. Check My Orders for the latest status before retrying."); setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"My Orders"}]); return; }
+      } catch { notify("Payment confirmation is pending. Your order will update automatically."); setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"My Orders"}]); return; }
       switchTab("Home");
-    } catch(e){switchTab("Home");notify(e instanceof Error?e.message:"Could not start payment. Your cart is unchanged.");setPaymentOpen(false);}
+    } catch(e){setError(e instanceof Error?e.message:"Could not start payment. Your cart is unchanged.");setPaymentOpen(false);}
     finally{placingRef.current=false;setPlacing(false);setVerifyingPayment(false);}
   };
 
@@ -663,7 +671,7 @@ function Main() {
         </ScrollView></View> : null}
         quantityControl={quantityControl(quantity, n => setQuantity(q => Math.max(1, Math.min(selected.stock ?? 99, 99, q + n))))}
         onSelectVariant={id => { setQuantity(1); setStack(previous => [...previous.slice(0, -1), { page: 'Product Details', id }]); }}
-        onAdd={() => addItem(selected, quantity)} onCart={() => { setCartSection("Products"); switchTab("Cart"); }}
+        onAdd={() => addItem(selected, quantity)}
         onOffers={() => go("Offers & Coupons")} onReturns={() => go("Return & Refund Policy")} />;
     }
     if (page === "Cart")

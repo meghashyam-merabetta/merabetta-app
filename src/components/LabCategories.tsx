@@ -1,4 +1,4 @@
-import { ResponsiveText as Text } from './ResponsiveText';
+﻿import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { Product } from "../data/types";
@@ -26,8 +26,8 @@ export function LabCategories({ name, tests, onSelect, onSelectTest }: {
     packages: tests.filter(test => test.catalogType === 'package'),
   }), [tests]);
   const matches = useMemo(() => settledQuery ? [...findMatches(groupedTests.tests, settledQuery, 4), ...findMatches(groupedTests.packages, settledQuery, 4)] : [], [groupedTests, settledQuery]);
-  const { width, fontScale } = useWindowDimensions();
-  const columns = fontScale > 1.6 ? 1 : width < 350 || fontScale > 1.3 ? 2 : 3;
+  const { width } = useWindowDimensions();
+  const columns = width < 350 ? 2 : 3;
   const cardWidth = (Math.min(width, 780) - 32 - (columns - 1) * 8) / columns;
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -46,7 +46,7 @@ export function LabCategories({ name, tests, onSelect, onSelectTest }: {
       <Text style={styles.labName}>{name.replace(/redcliffe(?: labs)?/ig, "Merabetta")}</Text>
     </View>
 
-    <View style={[styles.tabBar, fontScale > 1.3 && { flexDirection: 'column' }]}>
+    <View style={styles.tabBar}>
       {(['test', 'package'] as const).map(value => <Pressable key={value}
         accessibilityRole="tab" accessibilityState={{ selected: kind === value }}
         accessibilityLabel={value === 'test' ? 'Tests, individual health tests' : 'Packages, groups of health tests'}
@@ -83,7 +83,7 @@ export function LabCategories({ name, tests, onSelect, onSelectTest }: {
     keyboardShouldPersistTaps="handled"
     showsVerticalScrollIndicator={false}
     contentContainerStyle={[s.content, { paddingTop: 10, gap: 10 }]}
-    columnWrapperStyle={columns === 1 ? undefined : { gap: 8 }}
+    columnWrapperStyle={{ gap: 8 }}
     ListHeaderComponent={!!query.trim() && settledQuery === query.trim().toLowerCase() && matches.length ? <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, overflow: 'hidden' }}>
       {matches.map((item, index) => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`View ${item.name}`} onPress={() => onSelectTest(item)} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, gap: 10, borderTopWidth: index ? 1 : 0, borderTopColor: colors.line }}>
         <Icon name="flask-outline" size={18} color={colors.purple} />

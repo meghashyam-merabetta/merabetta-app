@@ -1,18 +1,27 @@
 import { ResponsiveText as Text } from './ResponsiveText';
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef } from 'react';
 import { AppState, View } from 'react-native';
-import { request } from "../services/customer-api";
-import type { Order } from "../services/store";
-import { Button } from "./ui";
-import { s } from "../theme";
-export function ProductPayment({order,onChanged}:{order:Order;onChanged:(order:Order)=>void}) {
- const [busy,setBusy]=useState(false);const [error,setError]=useState("");
- const check=async()=>{if(busy)return;setBusy(true);setError("");try{onChanged(await request<Order>(`/orders/${order.id}`));}catch(e){setError(e instanceof Error?e.message:"Could not verify payment.");}finally{setBusy(false);}};
- useEffect(()=>{const listener=AppState.addEventListener('change',state=>{if(state==='active')void check();});return()=>listener.remove();},[order.id,busy]);
- if(order.paymentMethod==='cod'||order.paymentStatus==='Paid'||order.kind!=='products'||!/^MB(?:[0-9]{11}|[a-f0-9]{18})$/.test(order.id))return null;
- return <View style={{padding:16,gap:12}}>
-  <Text style={s.muted}>{order.paymentStatus === 'Failed' ? 'Payment failed. Reserved stock has been released. Check the status before placing a new order if money was debited.' : order.paymentStatus === 'Pending' ? 'Payment pending. This order will stay here until HDFC confirms or declines it. Check the status again; do not pay again if money was debited.' : 'Your order is saved. Complete payment securely with HDFC, then check the payment status here.'}</Text>
-  {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-  <Button secondary loading={busy} label="Check payment status" onPress={check}/>
- </View>;
+import { request } from '../services/customer-api';
+import type { Order } from '../services/store';
+import { s } from '../theme';
+export function ProductPayment({ order, onChanged }: { order: Order; onChanged: (order: Order) => void }) {
+  const changed = useRef(onChanged); changed.current = onChanged;
+  const pending = order.kind === 'products' && order.paymentMethod !== 'cod' && order.paymentStatus !== 'Paid' && order.paymentStatus !== 'Failed' && /^MB(?:[0-9]{11}|[a-f0-9]{18})$/.test(order.id);
+  useEffect(() => {
+    if (!pending) return;
+    let active = true, checking = false;
+    const refresh = async () => {
+      if (checking || AppState.currentState !== 'active') return;
+      checking = true;
+      try { const result = await request<Order>('/orders/' + order.id); if (active) changed.current(result); }
+      catch { /* Keep the last known status and retry later. */ }
+      finally { checking = false; }
+    };
+    void refresh();
+    const timer = setInterval(() => void refresh(), 30000);
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') void refresh(); });
+    return () => { active = false; clearInterval(timer); listener.remove(); };
+  }, [order.id, pending]);
+  if (order.paymentMethod === 'cod' || order.paymentStatus === 'Paid' || order.kind !== 'products') return null;
+  return <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}><Text style={s.muted}>{order.paymentStatus === 'Failed' ? 'Payment was unsuccessful. Your items remain in the cart. If money was debited, contact support before paying again.' : 'Payment confirmation is in progress. Your order updates automatically. If money was debited, please do not pay again.'}</Text></View>;
 }

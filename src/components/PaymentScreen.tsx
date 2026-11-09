@@ -37,7 +37,7 @@ export function PaymentScreen() {
     }
     if (target === 'merabetta://payment-return') { close(); return false; }
     if (isPaymentNavigationAllowed(target, paymentReturn.current) || /^about:(blank|srcdoc)([#?].*)?$/i.test(target)) return true;
-    if (/^https?:/i.test(target)) { setError('This payment redirect is not approved. Close this screen and check payment status.'); return false; }
+    if (/^https?:/i.test(target)) { setError('This payment redirect is not approved. Close this screen to return to your order.'); return false; }
     // Checkout embeds frames and probes native SDK availability. These are not payment links.
     if (!topFrame && /^(data:|blob:)/i.test(target)) return true;
     if (/^(juspay|hyper|hyperpay):/i.test(target)) {
@@ -51,7 +51,7 @@ export function PaymentScreen() {
     }
     if (/^(upi|paytmmp|paytm|phonepe|phonepe-intent|tez|gpay|bhim|credpay|amazonpay):\/\//i.test(external)) {
       void Linking.openURL(external).catch(() => setError('Could not open the selected UPI app. Choose another payment method.'));
-    } else if (topFrame) setError(`Could not open payment link (${target.split(':')[0].replace(/[^a-z0-9-]/gi, '').slice(0, 24)}). Close this screen and check the order status before retrying.`);
+    } else if (topFrame) setError(`Could not open payment link (${target.split(':')[0].replace(/[^a-z0-9-]/gi, '').slice(0, 24)}). Close this screen to return to your order.`);
     return false;
   };
   return <Modal visible={!!url} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent={false} navigationBarTranslucent={false} onRequestClose={close}>
@@ -60,7 +60,7 @@ export function PaymentScreen() {
     <KeyboardAvoidingView style={{ flex: 1, minHeight: 0 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[s.between, { flexShrink: 0, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }]}>
         <View><Text style={s.heading}>Secure payment</Text><Text style={s.tiny}>HDFC · Merabetta</Text></View>
-        <IconButton name="close" label="Close payment and check status" onPress={close}/>
+        <IconButton name="close" label="Close payment" onPress={close}/>
       </View>
       {!!error && <View style={{ padding: 16, gap: 12 }}><Text style={s.error}>{error}</Text><Button secondary label="Reload payment" onPress={() => { setError(''); setRetry(value => value + 1); }}/></View>}
       <View style={{ flex: 1, minHeight: 0, width: '100%', overflow: 'hidden' }}>
@@ -75,7 +75,7 @@ export function PaymentScreen() {
         javaScriptEnabled domStorageEnabled sharedCookiesEnabled thirdPartyCookiesEnabled mixedContentMode="never"
         javaScriptCanOpenWindowsAutomatically setSupportMultipleWindows={false}
         onLoadStart={() => setError('')}
-        onHttpError={event => { if (event.nativeEvent.url === url) setError(`Payment page returned ${event.nativeEvent.statusCode}. Close this screen and check the order status.`); }}
+        onHttpError={event => { if (event.nativeEvent.url === url) setError(`Payment page returned ${event.nativeEvent.statusCode}. Close this screen to return to your order.`); }}
         onError={() => setError('Payment page could not load. Check your connection and reload.')}
       />)}
       </View>

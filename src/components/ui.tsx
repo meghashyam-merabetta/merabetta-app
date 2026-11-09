@@ -172,7 +172,7 @@ export function ProductCard({
 }) {
   const [failedImage, setFailedImage] = useState('');
   return (
-    <View style={[s.product, style]}>
+    <View style={[s.product, { gap: 5 }, style]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`View ${product.name}`}
@@ -208,28 +208,25 @@ export function ProductCard({
         />
       </Pressable>
       <Pressable onPress={onOpen}>
-        {!!product.brandName && <Text numberOfLines={1} style={[s.tiny, {color:colors.purple,fontWeight:'700',marginBottom:4}]}>{product.brandName}</Text>}
+        <Text numberOfLines={1} style={{ color: colors.purple, fontSize: 11, lineHeight: 15, fontWeight: '700' }}>{product.brandName || ''}</Text>
         <Text
           numberOfLines={2}
           style={{
-            fontSize: 15,
-            lineHeight: 22,
+            fontSize: 13,
+            lineHeight: 18,
             fontWeight: "700",
             color: colors.ink,
-            minHeight: 44,
           }}
         >
           {product.name}
         </Text>
-        <Text numberOfLines={1} style={s.tiny}>
-          {product.subtitle}
-        </Text>
+        {!!product.subtitle && <Text numberOfLines={1} style={s.tiny}>{product.subtitle}</Text>}
       </Pressable>
-      {!product.lab && product.rating !== 'Not rated' && <Text style={s.tiny}>
+      {!product.lab && product.rating !== 'Not rated' && !!product.rating && <Text style={s.tiny}>
         <Text style={{ color: "#eeb05c" }}>★</Text> {product.rating}
       </Text>}
-      <View style={[s.between, { flexWrap: "wrap" }]}>
-        <View style={{ gap: 3, flexGrow: 1, flexShrink: 1, minWidth: 105 }}>
+      <View style={[s.between, { flexWrap: "nowrap", alignItems: "center", gap: 4 }]}>
+        <View style={{ gap: 3, flexGrow: 1, flexShrink: 1, minWidth: 0, height: 48, justifyContent: "flex-start" }}>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.heading}>
             {'\u20B9'}{product.price}
             <Text style={[s.tiny, { textDecorationLine: 'line-through' }]}>{'  \u20B9'}{product.mrp}</Text>
@@ -255,7 +252,7 @@ export function ProductCard({
             justifyContent: "center",
           }}
         >
-          <Icon name="add" color={colors.onOrange} />
+          <Icon name="cart-outline" size={18} color={colors.onOrange} />
         </Pressable>
       </View>
       {product.available === false && <Text style={s.tiny}>Out of stock</Text>}

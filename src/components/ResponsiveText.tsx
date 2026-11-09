@@ -15,10 +15,10 @@ function useFontStyle(style: TextProps['style']) {
   return [style, adjusted];
 }
 export const ResponsiveText = forwardRef<NativeText, TextProps>((props, ref) =>
-  <NativeText {...props} ref={ref} style={useFontStyle(props.style)} />);
+  <NativeText {...props} allowFontScaling={false} ref={ref} style={useFontStyle(props.style)} />);
 ResponsiveText.displayName = 'ResponsiveText';
 export const ResponsiveTextInput = forwardRef<NativeTextInput, TextInputProps>((props, ref) =>
-  <NativeTextInput {...props} ref={ref} style={useFontStyle(props.style)} />);
+  <NativeTextInput {...props} allowFontScaling={false} ref={ref} style={useFontStyle(props.style)} />);
 ResponsiveTextInput.displayName = 'ResponsiveTextInput';
 export type ResponsiveText = NativeText;
 export type ResponsiveTextInput = NativeTextInput;
