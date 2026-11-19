@@ -27,7 +27,8 @@ export const colors = {
   peach: "#FFF0E6",
   onOrange: "#382314",
 };
-export const radius = { card: 20, control: 14, hero: 24 };
+export const radius = { card: 14, control: 12, hero: 18 };
+export const spacing = { page: 12, section: 10, card: 12, item: 8 };
 export const brandGradient: [string, string] = [colors.purpleDeep, colors.purpleLight];
 export const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
@@ -38,8 +39,8 @@ export const s = StyleSheet.create({
     alignSelf: "center",
     backgroundColor: colors.bg,
   },
-  content: { padding: 16, paddingBottom: 24, gap: 16 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  content: { padding: spacing.page, paddingBottom: 20, gap: spacing.section },
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
   between: {
     flexDirection: "row",
     alignItems: "center",
@@ -52,17 +53,17 @@ export const s = StyleSheet.create({
     color: colors.ink,
     letterSpacing: -0.5,
   },
-  heading: { fontSize: 17, lineHeight: 24, fontWeight: "800", color: colors.ink },
-  text: { fontSize: 15, color: colors.ink, lineHeight: 23 },
-  muted: { fontSize: 14, color: colors.muted, lineHeight: 22 },
-  tiny: { fontSize: 12, color: colors.muted, lineHeight: 18 },
+  heading: { fontSize: 16, lineHeight: 22, fontWeight: "800", color: colors.ink },
+  text: { fontSize: 14, color: colors.ink, lineHeight: 20 },
+  muted: { fontSize: 13, color: colors.muted, lineHeight: 19 },
+  tiny: { fontSize: 12, color: colors.muted, lineHeight: 17 },
   card: {
     backgroundColor: "#FFFFFF",
     borderRadius: radius.card,
-    padding: 16,
+    padding: spacing.card,
     borderWidth: 1,
     borderColor: colors.line,
-    gap: 12,
+    gap: spacing.item,
     shadowColor: colors.purpleDeep,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.07,
@@ -78,12 +79,12 @@ export const s = StyleSheet.create({
     alignItems: "center",
   },
   button: {
-    minHeight: 52,
-    borderRadius: 16,
+    minHeight: 48,
+    borderRadius: radius.control,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 10,
     flexDirection: "row",
     gap: 8,
   },
@@ -95,7 +96,7 @@ export const s = StyleSheet.create({
   activeNav: { backgroundColor: colors.lavenderLight, borderRadius: radius.control },
   search: {
     minHeight: 48,
-    borderRadius: 16,
+    borderRadius: radius.control,
     backgroundColor: "#fff",
     paddingHorizontal: 14,
     flexDirection: "row",
@@ -109,9 +110,9 @@ export const s = StyleSheet.create({
     ...inputTypography,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 14,
-    paddingHorizontal: 15,
-    minHeight: 52,
+    borderRadius: radius.control,
+    paddingHorizontal: 12,
+    minHeight: 48,
     color: colors.ink,
     fontSize: 14,
     backgroundColor: "#fff",
@@ -123,7 +124,7 @@ export const s = StyleSheet.create({
     marginBottom: 2,
   },
   link: { fontSize: 14, color: colors.purple, fontWeight: "700" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   product: {
     flexBasis: "47%",
     flexGrow: 1,
@@ -133,13 +134,13 @@ export const s = StyleSheet.create({
     borderColor: colors.line,
     borderRadius: radius.card,
     padding: 12,
-    gap: 10,
+    gap: 6,
   },
   productImage: {
     width: "100%",
     height: 148,
-    borderRadius: 13,
-    backgroundColor: "#fcfbff",
+    borderRadius: radius.control,
+    backgroundColor: colors.lavenderLight,
   },
   pill: {
     paddingHorizontal: 11,

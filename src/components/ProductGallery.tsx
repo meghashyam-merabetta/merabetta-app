@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import type { Product } from '../data/types';
 import { asset } from '../services/assets';
-import { colors } from '../theme';
+import { colors, radius } from '../theme';
 import { Icon, IconButton } from './ui';
 
 function Photo({ source, label }: { source: string; label: string }) {
@@ -41,7 +41,7 @@ export function ProductGallery({ product, wished, onWish }: { product: Product; 
 
 const styles = StyleSheet.create({
   gallery: { gap: 10 },
-  hero: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line, borderRadius: 24, overflow: 'hidden', minHeight: 270 },
+  hero: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line, borderRadius: radius.card, overflow: 'hidden', minHeight: 270 },
   photo: { width: '100%', height: '100%' },
   wishlist: { position: 'absolute', right: 12, top: 12 },
   previous: { position: 'absolute', left: 4, top: 116 },

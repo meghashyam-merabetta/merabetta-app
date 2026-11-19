@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ResponsiveText as Text } from './ResponsiveText';
 import type { Product } from '../data/types';
-import { colors, s } from '../theme';
+import { colors, radius, s, spacing } from '../theme';
 import { Icon } from './ui';
 import { ProductGallery } from './ProductGallery';
 import { ProductOptions } from './ProductOptions';
@@ -26,8 +26,8 @@ export function ProductDetails({ product, variants, wished, quantityControl, sug
   return <View style={styles.page}>
     <View style={styles.intro}>
       {!!product.brandName && <Text style={styles.brand}>{product.brandName}</Text>}
-      <Text accessibilityRole="header" numberOfLines={4} style={styles.title}>{product.name}</Text>
-      {!!product.subtitle && product.subtitle !== product.name && <Text numberOfLines={1} style={styles.subtitle}>{product.subtitle}</Text>}
+      <Text accessibilityRole="header" style={styles.title}>{product.name}</Text>
+      {!!product.subtitle && product.subtitle !== product.name && <Text style={styles.subtitle}>{product.subtitle}</Text>}
       {!!product.rating && product.rating !== 'Not rated' && <Text style={styles.rating}>★ {product.rating}</Text>}
     </View>
 
@@ -43,7 +43,7 @@ export function ProductDetails({ product, variants, wished, quantityControl, sug
           </View>
           <Text style={styles.caption}>Inclusive of all taxes</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={unavailable ? "Out of stock" : "Add to cart"} accessibilityState={{ disabled: unavailable }} disabled={unavailable} onPress={onAdd} style={({ pressed }) => [styles.cartButton, styles.cartExpanded, unavailable && { opacity: 0.5 }, pressed && { opacity: 0.8 }]}><Icon name="cart-outline" size={24} color={colors.onOrange} /><Text style={styles.addText}>{unavailable ? 'Out of stock' : 'Add to cart'}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={unavailable ? "Out of stock" : "Add to cart"} accessibilityState={{ disabled: unavailable }} disabled={unavailable} onPress={onAdd} style={({ pressed }) => [styles.cartButton, styles.cartExpanded, unavailable && { opacity: 0.5 }, pressed && { opacity: 0.8 }]}><Icon name="cart-outline" size={24} color={colors.onOrange} /><Text numberOfLines={1} style={styles.addText}>{unavailable ? 'Out of stock' : 'Add to cart'}</Text></Pressable>
       </View>
       <View style={styles.purchase}>
         <View style={styles.quantityRow}>
@@ -69,18 +69,18 @@ export function ProductDetails({ product, variants, wished, quantityControl, sug
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 8 },
+  page: { gap: spacing.section },
   intro: { gap: 3, paddingHorizontal: 2 },
   brand: { color: colors.purple, fontSize: 13, fontWeight: '700' },
   title: { color: colors.ink, fontSize: 14, lineHeight: 19, fontWeight: '700' },
   subtitle: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   rating: { color: '#A65B1F', fontSize: 13, fontWeight: '600' },
-  section: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1, borderRadius: 14, padding: 16, gap: 8 },
-  pricing: { gap: 8, padding: 12, borderRadius: 18 },
-  pricingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  priceInfo: { flex: 1, gap: 5 },
-  cartButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' },
-  cartExpanded: { width: undefined, paddingHorizontal: 14, flexDirection: 'row', gap: 6 },
+  section: { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1, borderRadius: radius.card, padding: spacing.card, gap: spacing.item },
+  pricing: { gap: spacing.item },
+  pricingHeader: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.item },
+  priceInfo: { flex: 1, minWidth: 135, gap: 5 },
+  cartButton: { minHeight: 48, borderRadius: radius.control, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' },
+  cartExpanded: { paddingHorizontal: 14, flexDirection: 'row', gap: 6 },
   priceLabel: { color: colors.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6, rowGap: 2 },
   mrpColumn: { alignItems: 'flex-start', gap: 3, flexShrink: 1 },
@@ -100,11 +100,11 @@ const styles = StyleSheet.create({
   quantityLabel: { ...s.text, fontWeight: '600' },
   action: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center', alignItems: 'center', borderRadius: 24 },
   add: { backgroundColor: colors.orange },
-  addText: { color: colors.onOrange, fontSize: 15, fontWeight: '700' },
+  addText: { color: colors.onOrange, fontSize: 14, fontWeight: '700' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   linkText: { flex: 1, gap: 2 },
   linkTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
   divider: { height: 1, backgroundColor: colors.line },
-  sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: '700' },
-  description: { color: colors.ink, fontSize: 14, lineHeight: 23 },
+  sectionTitle: { ...s.heading },
+  description: { ...s.text },
 });

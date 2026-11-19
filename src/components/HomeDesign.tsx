@@ -1,13 +1,12 @@
 import { ResponsiveText as Text } from './ResponsiveText';
-import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { Category } from '../data/types';
 import { Icon, type IconName } from './ui';
 import { openSupportContact, SUPPORT_PHONE_LABEL } from '../services/support-contact';
 
 const ink = '#260B50';
 const purple = '#8522AC';
-const AnimatedCategoryText = Animated.createAnimatedComponent(Text);
 const defaultCategoryImage = require('../../assets/images/optimized/medicine.png');
 function CategoryImage({ category, home }: { category: Category; home: boolean }) {
   const uri = category.image?.trim();
@@ -18,41 +17,6 @@ function CategoryImage({ category, home }: { category: Category; home: boolean }
     style={[styles.categoryPhoto, home && styles.homeCategoryPhoto]} />;
 }
 
-function AutoScrollCategoryName({ name }: { name: string }) {
-  const offset = useRef(new Animated.Value(0)).current;
-  const [width, setWidth] = useState(0);
-  const [contentWidth, setContentWidth] = useState(0);
-  const [active, setActive] = useState(AppState.currentState === 'active');
-  const [reduceMotion, setReduceMotion] = useState(true);
-  useEffect(() => {
-    let mounted = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted) setReduceMotion(value); }).catch(() => {});
-    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    const app = AppState.addEventListener('change', state => setActive(state === 'active'));
-    return () => { mounted = false; motion.remove(); app.remove(); };
-  }, []);
-  useEffect(() => {
-    offset.setValue(0);
-    const distance = Math.max(0, contentWidth - width);
-    if (!active || reduceMotion || !width || distance < 2) return;
-    const duration = Math.max(1800, distance * 45);
-    const animation = Animated.loop(Animated.sequence([
-      Animated.delay(1400),
-      Animated.timing(offset, { toValue: -distance, duration, easing: Easing.linear, useNativeDriver: true, isInteraction: false }),
-      Animated.delay(1400),
-      Animated.timing(offset, { toValue: 0, duration, easing: Easing.linear, useNativeDriver: true, isInteraction: false }),
-    ]));
-    animation.start();
-    return () => animation.stop();
-  }, [name, width, contentWidth, active, reduceMotion, offset]);
-  return <ScrollView key={name} horizontal showsHorizontalScrollIndicator={false} bounces={false}
-    scrollEnabled={reduceMotion} nestedScrollEnabled style={{ flex: 1 }}
-    onLayout={event => setWidth(event.nativeEvent.layout.width)}
-    onContentSizeChange={value => setContentWidth(value)} contentContainerStyle={styles.homeNameContent}>
-    <AnimatedCategoryText style={[styles.homeCategoryText, { transform: [{ translateX: offset }] }]}>{name}</AnimatedCategoryText>
-  </ScrollView>;
-}
-
 export function ProductCategoryTiles({ categories, onSelect, home = false, imageHeight, columns = 3, onViewAll }: { categories: Category[]; onSelect: (category: Category) => void; home?: boolean; imageHeight?: number; columns?: 3 | 4; onViewAll?: () => void }) {
   return <View style={styles.grid}>{categories.map((category, index) => {
     return <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name}
@@ -61,7 +25,7 @@ export function ProductCategoryTiles({ categories, onSelect, home = false, image
         <CategoryImage category={category} home={home} />
       </View>
       <View style={[styles.categoryLabel, home && styles.homeCategoryLabel]}>
-        {home ? <AutoScrollCategoryName name={category.name.trim()} /> : <Text style={styles.categoryText}>{category.name.trim()}</Text>}
+        {home ? <Text numberOfLines={2} style={styles.homeCategoryText}>{category.name.trim()}</Text> : <Text style={styles.categoryText}>{category.name.trim()}</Text>}
         {!home && <Icon name="chevron-forward" size={16} color="#D47A32" />}
       </View>
     </Pressable>;
@@ -136,7 +100,7 @@ export function HomeHelp({ onError, onDelivery, onReturns, onPrivacy }: HelpProp
   </View>;
 }
 
-export const homeHeading = { fontSize: 24, lineHeight: 29, fontWeight: '800' as const, color: ink };
+export const homeHeading = { fontSize: 18, lineHeight: 24, fontWeight: '800' as const, color: ink };
 const styles = StyleSheet.create({
   pressed: { opacity: 0.7 }, heading: homeHeading,
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', columnGap: '2%', rowGap: 10 },
@@ -148,9 +112,9 @@ const styles = StyleSheet.create({
   homeCategory: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#ECE4F1', padding: 6, shadowColor: '#392147', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 5, elevation: 1 },
   homeCategoryArt: { aspectRatio: 1, borderRadius: 11, backgroundColor: '#F7F3FA' },
   homeCategoryPhoto: { width: '100%', height: '100%', borderRadius: 11 },
-  homeCategoryLabel: { paddingHorizontal: 0, paddingTop: 5, paddingBottom: 2, minHeight: 28, justifyContent: 'center' },
+  homeCategoryLabel: { paddingHorizontal: 2, paddingTop: 5, paddingBottom: 2, minHeight: 38, justifyContent: 'center', alignItems: 'center' },
   homeNameContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  homeCategoryText: { fontSize: 11, lineHeight: 16, fontWeight: '600', color: '#38244A', flexShrink: 0 },
+  homeCategoryText: { fontSize: 11, lineHeight: 14, fontWeight: '600', color: '#38244A', textAlign: 'center', flexShrink: 1 },
   viewAllArt: { backgroundColor: '#F3ECFB', alignItems: 'center', justifyContent: 'center' },
   viewAllIconCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#E8DCF5', alignItems: 'center', justifyContent: 'center' },
   delivery: { flexDirection: 'row', alignItems: 'center', padding: 10, gap: 7, backgroundColor: '#F5EFFB', borderRadius: 12 },

@@ -1,3 +1,4 @@
+import { PaymentResult } from './src/components/PaymentResult';
 import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './src/components/ResponsiveText';
 import { HomeAddressPicker } from './src/components/HomeAddressPicker';
 import { PaymentScreen } from './src/components/PaymentScreen';
@@ -471,10 +472,12 @@ function Main() {
       };
       if(order.paymentMethod === 'cod' || order.paymentStatus === 'Paid') { finish(order); return; }
       switchTab("Home");
-      if(!order.paymentUrl) { notify("Payment could not start. Your products are still in the cart."); return; }
+      if(!order.paymentUrl) { setStack([{page:"Order Confirmed",id:order.id}]); return; }
       setVerifyingPayment(true);
       try {
         await openPayment(order.paymentUrl, order.paymentReturnUrl, order.id);
+        const awaiting: Order = { ...order, paymentStatus: 'Awaiting confirmation', status: 'Awaiting confirmation' };
+        update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:p.orders.map(existing=>existing.id===order.id?awaiting:existing)}));
         let refreshed: Order | undefined;
         for (let attempt = 0; attempt < 4; attempt++) {
           if (attempt) await new Promise(resolve => setTimeout(resolve, 3000));
@@ -482,16 +485,19 @@ function Main() {
           catch { continue; }
           if (refreshed.paymentStatus === 'Paid' || refreshed.paymentStatus === 'Failed') break;
         }
-        if (!refreshed) throw new Error('Payment confirmation is pending.');
+        if (!refreshed) {
+          setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]);
+          return;
+        }
         if(refreshed.paymentStatus === 'Paid') { finish(refreshed); return; }
         update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:p.orders.map(existing=>existing.id===refreshed.id?refreshed:existing)}));
         if(refreshed.paymentStatus === 'Failed') {
           bookingFingerprint.current=''; bookingKey.current='';
           notify("Payment failed. Your products are still in the cart.");
         } else notify("Payment confirmation is pending. Your order will update automatically.");
-        setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"My Orders"}]);
+        setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]);
         return;
-      } catch { notify("Payment confirmation is pending. Your order will update automatically."); setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"My Orders"}]); return; }
+      } catch { setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]); return; }
       switchTab("Home");
     } catch(e){setError(e instanceof Error?e.message:"Could not start payment. Your cart is unchanged.");setPaymentOpen(false);}
     finally{placingRef.current=false;setPlacing(false);setVerifyingPayment(false);}
@@ -1092,7 +1098,7 @@ function Main() {
           />
         </>
       );
-    if (page === "Order Confirmed" && /pending/i.test(state.orders.find(o => o.id === route?.id)?.status || ""))
+    if (page === "Order Confirmed" && state.orders.find(o => o.id === route?.id)?.kind === "labs" && /pending/i.test(state.orders.find(o => o.id === route?.id)?.status || ""))
       return <View style={{ gap: 20, paddingVertical: 28, alignItems: "center" }}>
         <Icon name="time-outline" color={colors.purple} size={64} />
         <Text style={s.title}>Booking confirmation pending</Text>
@@ -1103,6 +1109,13 @@ function Main() {
           <Button secondary label="Contact support" onPress={() => setStack([{ page: "Customer Support" }])} />
         </View>
       </View>;
+    if (page === "Order Confirmed" && state.orders.find(o => o.id === route?.id)?.kind === 'products') {
+      const result = state.orders.find(o => o.id === route?.id)!;
+      return <PaymentResult order={result} onOrders={() => { setOrderSection('Products'); setOrderFilter('All Orders'); setStack([{page:'My Orders'}]); }} onChanged={order => update(p => ({...p,
+        cart: order.paymentStatus === 'Paid' && p.orders.find(o => o.id === order.id)?.paymentStatus !== 'Paid' ? removePurchased(p.cart, order.items) : p.cart,
+        orders: p.orders.map(o => o.id === order.id ? order : o),
+      }))} />;
+    }
     if (page === "Order Confirmed")
       return (
         <View style={s.empty}>
@@ -1259,80 +1272,227 @@ function Main() {
     const policy =
       page === "Privacy Policy"
         ? `
-1. INTRODUCTION
+This Privacy Policy governs the manner in which merabetta.com ("we", "us", "our", or "the Platform") collects, uses, maintains, and discloses information from users ("User", "you", or "your") of the website located at https://www.merabetta.com and its associated mobile applications (collectively referred to as the "Site" or "Platform"). merabetta.com is dedicated to providing compassionate elderly care services, and we treat the privacy of our users, caregivers, and their families with the utmost respect and diligence.
 
-Mera Betta, operated by Vision55 Megacare Private Limited, respects your privacy. This Privacy Policy explains how we collect, use, store and protect your personal information when you use our website or mobile application.
+ 
 
-2. INFORMATION WE COLLECT
+BY ACCESSING OR USING OUR WEBSITE, MOBILE APPLICATION, OR BY PROVIDING YOUR INFORMATION, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREED TO BE BOUND BY ALL TERMS OF THIS PRIVACY POLICY AND OUR TERMS OF USE. IF YOU DO NOT AGREE, PLEASE EXIT THIS PAGE AND DO NOT USE OUR PLATFORM.
 
-Depending on the services used, we may collect:
-• Name, mobile number and email address.
-• Delivery and billing address.
-• Account profile information.
-• Cart, wishlist and order history.
-• Payment transaction references and status.
-• Prescription and health-related information, where applicable.
-• Device information, IP address and app usage data.
-• Location information, where permission is granted.
+ 
 
-3. HOW WE USE YOUR INFORMATION
+Changes to This Privacy Policy
 
-We may use your information to:
-• Create and manage your account.
-• Process and deliver orders.
-• Provide order updates and customer support.
-• Process payments, cancellations and refunds.
-• Improve our website and application.
-• Prevent fraud and unauthorized activities.
-• Comply with applicable laws.
-• Send promotional communications where permitted.
+We periodically review and update our Privacy Policy to reflect changes in our services, legal obligations, or industry standards. The revised policy will take effect immediately upon posting on the Platform. We encourage you to review this page periodically to stay informed. Your continued use of the Platform after any revision constitutes your acceptance of the updated policy.
 
-4. DATA SHARING
+ 
 
-We do not sell your personal information.
+Types of Information we collect
 
-Where necessary, information may be shared with payment gateways, delivery partners, technology providers and authorized service providers to provide our services. Information may also be disclosed when required by law.
+ 
 
-5. PAYMENT INFORMATION
+We collect two broad categories of information: Personally Identifiable Information (PII) and Non-Personally Identifiable Information.
 
-Payments, when enabled, may be processed through third-party payment gateways. We do not intend to store complete card numbers, CVV numbers or banking passwords.
+ 
 
-6. DATA SECURITY
+a) Personal Identifiable Information 
+When you register an account, book a care service, contact our support team, or otherwise interact with the Platform, we may collect:
 
-We use reasonable technical and organizational measures to protect personal information against unauthorized access, loss, misuse or disclosure. However, no electronic storage or transmission method can be guaranteed to be completely secure.
+• Full name of the user, caregiver, or elderly beneficiary
+• Date of birth, age, and gender
+• Contact details: email address, phone number, and residential address (including PIN code)
+• Medical history, health conditions, special care requirements, and emergency contact information
+• Photographs or identity documents (for caregiver verification)
+• Payment information including credit/debit card numbers, UPI IDs, or net banking credentials (processed via secured payment gateways)
+• Feedback, reviews, survey responses, and support correspondence
+ 
 
-7. DATA RETENTION
+b) Non-personal Identifiable Information 
+We may also collect information that does not directly identify you, including:
 
-We retain personal information only as long as necessary for service delivery, legal compliance, dispute resolution and other legitimate purposes.
+• Browser type, operating system, device identifiers
+• IP address, geographic location data (at city/region level)
+• Pages visited, time spent, click patterns, and referral URLs
+• Cookies and similar tracking technologies (see Section 9)
+ 
 
-8. COOKIES AND TRACKING
+How do we use your information?
 
-Our website may use cookies and similar technologies to improve functionality, understand usage and enhance the user experience. You can manage cookies through your browser settings.
+ 
 
-9. YOUR PRIVACY RIGHTS
+The information we collect is used to deliver, improve, and personalize our services. Specifically, we may use your information to:
 
-Subject to applicable laws, you may request access to, correction of or deletion of your personal information. You may also withdraw consent where applicable.
+• Process service bookings, care requests, and payments
+• Match suitable caregivers to elderly users based on care needs and preferences
+• Communicate service updates, care schedules, reminders, and emergency alerts
+• Send promotional offers, newsletters, and health-related information (with your consent)
+• Improve the quality of care, conduct research, and analyze usage trends
+• Comply with applicable laws, regulations, and legal processes
+• Detect, investigate, and prevent fraudulent transactions or misuse of the Platform
+• Respond to customer queries and provide after-sales support
+ 
 
-10. CHILDREN'S PRIVACY
+Sharing and Disclosure of Information
 
-Our services are intended primarily for adults and caregivers. We do not knowingly collect children's personal information without appropriate authorization where required by law.
+ 
 
-11. THIRD-PARTY SERVICES
+We do not sell, trade, or rent your PII to third parties. However, we may share your information in the following circumstances:
 
-Our services may use third-party payment, delivery and technology providers. Their own privacy policies may apply to information they process.
+a) With Service Providers and Caregivers
+To fulfil care bookings and service requests, relevant user information (such as name, address, health conditions, and care preferences) will be shared with verified caregivers, nurses, or partner care facilities. All caregivers on our platform are bound by confidentiality agreements.
 
-12. CHANGES TO THIS POLICY
+b) With trusted third party partners
+We may share non-identifiable, aggregated information with analytics providers, marketing partners, and technology vendors who assist us in operating the Platform. These parties are contractually obligated to maintain the confidentiality of your data.
 
-We may update this Privacy Policy from time to time. The updated version will be published on our website or application.
+c) Legal and Compliance
+We may disclose your information when required by law, court order, or governmental authority, or when we believe disclosure is necessary to protect the safety of any person, prevent fraud, or protect our legal rights.
 
-13. CONTACT AND GRIEVANCES
+d) Business Transfers
+In the event of a merger, acquisition, or sale of assets, your information may be transferred to the acquiring entity. We will notify you via email or prominent notice on the Platform before your data is transferred and subject to a different privacy policy.
 
-For privacy-related questions or complaints, please contact:
+ 
 
-Company: Vision55 Megacare Private Limited
-Brand: Mera Betta
-Website: https://merabetta.com/
-Phone: +91 89991 88267`
+Sensitive Health Information
+
+ 
+
+Given the nature of elderly care services, we collect and process sensitive health and medical information. We treat all such data with heightened security measures and strict access controls. Health information is used exclusively for the purpose of delivering appropriate care services and is never shared without explicit consent except where required by law or in life-threatening emergencies.
+
+ 
+
+Data Retention
+
+ 
+
+We retain your personal information for as long as your account is active, as long as needed to provide services, or as required by applicable law. If you wish to delete your account or request removal of your data, we will honour such requests to the extent permitted by legal obligations (e.g., payment records, tax documentation). Certain anonymized, aggregated data may be retained for analytical purposes.
+
+ 
+
+Security of your Information
+
+ 
+
+We implement a combination of administrative, technical, and physical safeguards to protect your information from unauthorized access, misuse, disclosure, alteration, or destruction. These measures include:
+
+• SSL/TLS encryption for all data transmissions
+• Secured and access-controlled servers
+• Regular vulnerability assessments and penetration testing
+• Role-based access control for internal staff
+However, no method of transmission over the Internet or electronic storage is 100% secure. While we strive to use commercially acceptable means to protect your data, we cannot guarantee absolute security.
+
+ 
+
+ 
+
+Your Rights and Choices
+
+ 
+
+You have the following rights with respect to your personal information:
+
+• Access: Request a copy of the personal data we hold about you
+• Correction: Request corrections to any inaccurate or incomplete information
+• Deletion: Request the deletion of your personal data (subject to legal obligations)
+• Portability: Request that your data be transferred to another service provider
+• Opt-Out: Unsubscribe from promotional communications at any time
+• Consent Withdrawal: Withdraw consent for processing where consent is the legal basis
+To exercise any of these rights, please contact us at privacy@merabetta.com. We will respond to verified requests within 30 days.
+
+ 
+
+Cookies and Tracking Technology
+
+ 
+
+We use cookies, web beacons, and similar tracking technologies to enhance your browsing experience, analysePlatform performance, and personalize content. Types of cookies we use:
+
+• Essential Cookies: Required for the Platform to function correctly
+• Analytics Cookies: Help us understand how users interact with the Platform
+• Preference Cookies: Remember your settings and preferences
+• Marketing Cookies: Used to deliver relevant advertisements (with your consent)
+You can control cookie preferences through your browser settings. Disabling cookies may affect certain functionalities of the Platform.
+
+ 
+
+Third Party Links and Services 
+
+ 
+
+Merabetta.com Platform (aggregated product and Services provider) may contain links to third-party websites, applications, or services, including but not limited to payment gateways, logistics partners, and healthcare or service portals (“Third-Party Services”). These Third-Party Services are operated independently and are not controlled by us.
+
+ 
+
+We do not assume any responsibility or liability for the privacy practices, policies, or content of such Third-Party Services. Any personal data you provide to these Third-Party Services shall be governed by their respective privacy policies and terms of use.
+
+ 
+
+We recommend that you carefully review the privacy policies of any Third-Party Services before sharing your personal information or engaging in any transactions through such platforms.
+
+ 
+
+By accessing or using such Third-Party Services through our Platform, you acknowledge that we shall not be held responsible for any loss, misuse of data, or damages arising from your interaction with such Third-Party Services.
+
+ 
+
+Children’s Policy
+
+ 
+
+Our services are intended for adult users (family members) seeking care for elderly individuals. We do not knowingly collect personal information from persons under the age of 18. If you believe a minor has submitted personal information to us, please contact us immediately at privacy@merabetta.com and we will promptly delete such information.
+
+ 
+
+Grievance Officer
+
+ 
+
+In accordance with the Information Technology Act, 2000, and the rules made thereunder, we have appointed a Grievance Officer. If you have any concerns about this Privacy Policy or the handling of your data, please contact:
+
+ 
+
+ 
+
+ 
+
+ 
+
+Grievance Officer
+
+Privacy & Compliance Team, MeraBetta.com
+
+Email
+
+privacy@merabetta.com
+
+Website
+
+https://www.merabetta.com
+
+Response Time
+
+Within 30 days of receiving your query
+
+ 
+
+ 
+
+ 
+
+ 
+
+Applicable Laws and Jurisdiction
+
+ 
+
+This Privacy Policy shall be governed by and construed in accordance with the laws of India, including the Information Technology Act, 2000, the IT (Amendment) Act, 2008, and applicable rules and regulations. Any disputes arising in relation to this Privacy Policy shall be subject to the exclusive jurisdiction of the courts in Pune (Maharashtra )
+
+ 
+
+Updates to Policy
+
+ 
+
+We reserve the right to update this Privacy Policy at any time. Users will be notified of significant changes via email or a prominent notice on the Platform. The date of the most recent revision will always be displayed at the top of this page.
+`
         : page === "Return & Refund Policy"
           ? `
 1. INTRODUCTION
@@ -1394,116 +1554,118 @@ Website: https://merabetta.com/
 Phone: +91 89991 88267
 .`
           : `
-1. INTRODUCTION
+1. TERMS OF USE
 
-Welcome to Mera Betta. These Terms & Conditions govern your use of our website, mobile application and services operated by Vision55 Megacare Private Limited.
+Welcome to Merabetta.com ("Merabetta", "we", "our", "us"). By accessing, browsing or using this platform, you agree to these Terms of Use ("Terms"). If you do not agree, please do not use the platform.
 
-By accessing or using our services, you agree to these Terms & Conditions.
+2. ABOUT MERABETTA
 
-2. ABOUT MERA BETTA
+Merabetta is an integrated elderly care platform offering:
+- Healthcare products.
+- Expert guidance and consultations.
+- Community engagement and support.
+- Wellness programmes and educational content.
+- Travel-related services and information, where available.
 
-Mera Betta is a healthcare and wellness platform designed to provide access to healthcare essentials, wellness products, family care and related services.
+Our mission is to create a trusted ecosystem for ageing with dignity, independence and care.
 
-3. ELIGIBILITY AND ACCOUNT
+3. ELIGIBILITY
 
-Users must provide accurate information when creating an account or placing an order.
+You must be at least 18 years old and capable of forming a legally binding contract to use this platform. A caregiver may use the platform on behalf of an elderly individual and is responsible for having the authority and consent needed to do so.
 
-Users are responsible for maintaining the confidentiality of their account credentials and for activities performed through their accounts.
+4. USER ACCOUNT AND REGISTRATION
 
-4. PRODUCTS AND INFORMATION
+Some features require registration. You agree to provide accurate and complete information, protect the confidentiality of your account credentials and accept responsibility for activity under your account. We may suspend or terminate access for misuse, fraud, security concerns or other lawful reasons.
 
-We make reasonable efforts to display accurate product descriptions, images, prices and availability.
+5. SERVICES AND PLATFORM NATURE
 
-Product images are illustrative and may differ from actual products. Product availability, packaging and specifications may change.
+Merabetta may provide informational content, including videos, articles, expert sessions and educational material; access to healthcare services and providers; community interaction and support spaces; travel-related offerings; and healthcare products. Information on the platform is general in nature and is not a substitute for advice, diagnosis or treatment from a qualified healthcare professional. Consult a qualified professional about your health needs.
 
-5. ORDERS AND ACCEPTANCE
+6. PRODUCTS, ORDERS AND AVAILABILITY
 
-Placing an order constitutes an offer to purchase the selected products.
+Product listings are invitations to make an offer to purchase and do not by themselves create a binding sale contract. An order is subject to our acceptance and product availability; confirmation is communicated through the platform. We make reasonable efforts to display accurate descriptions, prices and availability, but errors may occur. We may correct pricing or listing errors and cancel or reject an order where permitted by law, including for pricing errors, unavailability, suspected fraud or payment issues. Product availability is not guaranteed until the order is accepted.
 
-Orders are subject to acceptance and availability. We reserve the right to cancel or reject orders due to stock issues, pricing errors, payment failures, suspected fraud or regulatory requirements.
+Some products or services may be fulfilled or provided by third-party vendors or service providers. Their terms may also apply. We will address issues in accordance with applicable law and our published policies; nothing in these Terms excludes obligations that cannot legally be excluded.
 
-6. PRICING AND PAYMENT
+7. NON-RETURNABLE AND NON-REFUNDABLE PRODUCTS
 
-All prices are displayed in Indian Rupees (INR), unless stated otherwise.
+For hygiene, safety and regulatory reasons, certain product categories may not be eligible for return or refund, including:
+- Incontinence and personal hygiene products once opened or used.
+- Adult diapers once delivered, subject to remedies required by applicable law.
+- Medical consumables and single-use items.
+- Nutritional supplements and ingestible products.
+- Medical devices that have been opened, installed or used.
+- Customized or made-to-order products.
 
-Applicable taxes and delivery charges will be shown during checkout, where applicable.
+For other products in these categories, a return may be considered only if the product is unused, unopened and in its original sealed packaging, subject to verification. These restrictions do not limit any remedy required by applicable law, including for a damaged, defective, incorrect or materially misdescribed product. Please also refer to our Return and Refund Policy.
 
-When live payments are enabled, payments may be processed through authorized third-party payment gateways.
+8. PAYMENTS AND TRANSACTIONS
 
-7. SHIPPING AND DELIVERY
+Payments are processed through secure third-party payment gateways. You must use valid payment details and be authorized to use the chosen payment method. Order or payment confirmation is based on the payment status verified and recorded by our systems. Suspected fraudulent transactions may be declined or investigated and may result in appropriate action in accordance with applicable law.
 
-Delivery timelines are estimates and may vary due to logistics issues, weather, public holidays or other circumstances beyond our reasonable control.
+9. USER CONDUCT
 
-Customers must provide accurate delivery addresses and contact information.
+You agree not to post false, harmful, abusive or misleading content; publicly share another person's sensitive personal or medical information; use the platform for fraudulent or illegal activities; or interfere with platform security or operations. Violations may result in content removal, account restriction or other action permitted by law.
 
-8. RETURN, REFUND AND CANCELLATION
+10. COMMUNITY AND USER-GENERATED CONTENT
 
-Returns, refunds and cancellations are governed by our Return & Refund Policy.
+The platform may include discussion forums, support groups and story-sharing spaces. You retain ownership of content you post. By posting content, you grant Merabetta a non-exclusive, royalty-free licence to host, use, reproduce and display that content as needed to operate and present the platform. You are responsible for the content you share and must have the rights and permissions required to share it. User-generated content is not verified or endorsed by Merabetta, and we do not guarantee its accuracy.
 
-Certain products, including medicines and healthcare consumables, may have restrictions on returns, subject to applicable laws.
+11. THIRD-PARTY SERVICES
 
-9. HEALTHCARE DISCLAIMER
+The platform may link to or rely on third-party payment gateways, healthcare providers, delivery partners, travel providers and technology services. These services may be governed by their own terms and privacy policies. We do not control third-party systems and cannot guarantee their uninterrupted availability or performance. This does not limit any responsibility that applicable law places on Merabetta.
 
-Information provided through Mera Betta is for general informational purposes only.
+12. SERVICE AVAILABILITY AND LIABILITY
 
-Our products and content are not a substitute for professional medical advice, diagnosis or treatment.
+We do not warrant that the platform will always be uninterrupted, timely, secure or error-free. To the extent permitted by applicable law, Merabetta is not liable for indirect or consequential loss arising from use of the platform. Nothing in these Terms excludes or limits liability, consumer rights or remedies that cannot legally be excluded or limited.
 
-Customers should consult a qualified healthcare professional before starting or changing any medication or treatment.
+13. CHANGES TO THESE TERMS
 
-10. MEDICINES AND REGULATED PRODUCTS
+We may update these Terms from time to time. The updated version will be published on the platform with a revised effective date. Continued use after the update takes effect means you accept the updated Terms, to the extent permitted by law.
 
-The sale and supply of medicines and regulated healthcare products are subject to applicable Indian laws.
+14. GOVERNING LAW AND CONTACT
 
-Where required, a valid prescription or other relevant documentation may be necessary before an order can be processed.
-
-11. USER RESPONSIBILITIES
-
-Users agree:
-• To provide accurate and complete information.
-• Not to use the platform for unlawful or fraudulent purposes.
-• Not to interfere with the security or operation of the application.
-• Not to attempt unauthorized access to our systems.
-• To follow applicable product instructions and professional advice.
-
-12. INTELLECTUAL PROPERTY
-
-All website and application content, including logos, text, graphics, images and designs, is owned by or licensed to Vision55 Megacare Private Limited, unless otherwise stated.
-
-Unauthorized copying, reproduction or commercial use is prohibited.
-
-13. THIRD-PARTY SERVICES
-
-Our services may rely on third-party payment gateways, delivery partners and technology providers. Their own terms and policies may also apply.
-
-14. LIMITATION OF LIABILITY
-
-To the extent permitted by applicable law, Mera Betta shall not be liable for indirect or consequential losses arising from the use of our services.
-
-Nothing in these Terms excludes any consumer rights or liability that cannot legally be excluded under applicable law.
-
-15. CHANGES TO TERMS
-
-We may update these Terms & Conditions when necessary. Updated terms will be published on our website or application with a revised effective date.
-
-16. GOVERNING LAW
-
-These Terms & Conditions are governed by the laws of India, subject to applicable consumer protection laws and the jurisdiction of competent courts.
-
-17. CONTACT INFORMATION
+These Terms are governed by the laws of India, subject to applicable consumer protection laws and the jurisdiction of competent courts.
 
 Company: Vision55 Megacare Private Limited
-Brand: Mera Betta
+Brand: Merabetta
 Website: https://merabetta.com/
 Phone: +91 89991 88267
-.`;
+`;
+    const policyBlocks = policy
+      .split(/\r?\n\s*\r?\n+/)
+      .map((block) => block.trim())
+      .filter(Boolean);
     return (
       <Card>
         <Icon name="document-text-outline" color={colors.purple} size={34} />
         <Text style={s.heading}>{page}</Text>
-        <Text style={s.muted}>{policy}</Text>
-        <Text style={s.tiny}>
-          Sample policy content · Replace before production launch.
-        </Text>
+        <View style={{ gap: 14, alignSelf: "stretch" }}>
+          {policyBlocks.map((block, index) => {
+            const lines = block.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+            const isList = lines.every((line) => /^(?:[•â€¢*-]|\d+[.)])\s*/.test(line));
+            const isHeading = !isList && block.length < 100 &&
+              (/^\d+\.\s+[A-Z]/.test(block) ||
+                /^[A-Z][A-Z0-9 &'’()/-]{2,}$/.test(block) ||
+                /^[A-Z][^.!?\n]{1,75}$/.test(block));
+
+            if (isHeading) {
+              return <Text key={index} style={[s.heading, { fontSize: 16, marginTop: 4 }]}>{block}</Text>;
+            }
+            if (isList) {
+              return (
+                <View key={index} style={{ gap: 8, paddingLeft: 8 }}>
+                  {lines.map((line, lineIndex) => (
+                    <Text key={lineIndex} style={s.muted}>
+                      •  {line.replace(/^(?:[•â€¢*-]|\d+[.)])\s*/, "")}
+                    </Text>
+                  ))}
+                </View>
+              );
+            }
+            return <Text key={index} style={s.muted}>{block}</Text>;
+          })}
+        </View>
       </Card>
     );
   }
