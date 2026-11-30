@@ -6,6 +6,7 @@ import { ReportDownloads } from "./ReportDownloads";
 import { ProductPayment } from "./ProductPayment";
 import { PaymentReceipt } from './PaymentReceipt';
 import { BookingManage } from "./BookingManage";
+import { ShipmentTracking } from './ShipmentTracking';
 import { request } from "../services/customer-api";
 import React, { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from 'react-native';
@@ -75,6 +76,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     {order.totalEstimated && <Text style={styles.muted}>Estimated total. Final charges confirmed by Redcliffe.</Text>}
     {!hasTests && <ProductPayment order={order} onChanged={onBookingChanged} />}
     {!hasTests && <PaymentReceipt order={order} />}
+    {!hasTests && <ShipmentTracking order={order} />}
     {hasTests && <BookingManage order={order} onChanged={onBookingChanged} />}
 
     {!!order.paymentStatus && order.paymentStatus.trim().toLowerCase() !== 'payment to redcliffe' && <Text style={[styles.muted, {paddingHorizontal:16,paddingBottom:12}]}>{order.paymentStatus}</Text>}
