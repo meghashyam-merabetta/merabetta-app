@@ -3,7 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors } from '../theme';
+import { labVisual } from '../services/lab-visuals';
 
 type Glyph = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 // A medical symbol plus a category-specific badge distinguishes related categories
@@ -42,12 +42,13 @@ const badges: Record<string, string> = {
   'Infection or Fever': 'INF-F', 'infection': 'INF', 'Diabetes': 'GLU', 'Diabetes Screening': 'SCREEN',
   'Special Occasion/offers': 'EVENT', 'Special Offers': 'OFFER', 'Special Package': 'SPECIAL',
 };
-export function CategoryIcon({ name, kind }: { name: string; kind: 'test' | 'package' }) {
-  const icon = symbols.find(([pattern]) => pattern.test(name))?.[1] || 'test-tube';
+export function CategoryIcon({ name, kind, compact = false }: { name: string; kind: 'test' | 'package'; compact?: boolean }) {
+  const visual = labVisual(name);
+  const icon = (visual.icon !== 'test-tube' ? visual.icon : symbols.find(([pattern]) => pattern.test(name))?.[1] || visual.icon) as Glyph;
   const badge = badges[name] || name.split(/[\s/-]+/).map(word => word[0]).join('').toUpperCase();
-  const palette = { ink: colors.purple, edge: colors.line };
+  if (compact) return <View accessible={false} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: visual.background }}><MaterialCommunityIcons name={icon} size={27} color={visual.foreground} /></View>;
   return <View accessible={false} style={{ alignItems: 'center' }}>
-    <LinearGradient colors={['#5A2C78', '#9B5BB1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+    <LinearGradient colors={[visual.foreground, visual.highlight]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
       style={{ width: 84, minHeight: 88, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 27, shadowColor: '#4E276B', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 }}>
       <View style={{ width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF24' }}>
         <MaterialCommunityIcons name={icon} size={42} color="#FFFFFF" />

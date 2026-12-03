@@ -1,6 +1,7 @@
 import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, AppState, Linking, Platform, View } from 'react-native';
+import { AppState, Linking, Platform, View } from 'react-native';
+import { StartupSplash } from "./StartupSplash";
 import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { request } from "../services/customer-api";
@@ -41,7 +42,7 @@ export function UpdateGate({ children }: { children: React.ReactNode }) {
     return () => { active = false; listener.remove(); };
   }, [check]);
   if (!enabled) return <>{children}</>;
-  if (!ready) return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff", gap: 20 }}><BrandLogo /><ActivityIndicator color={colors.purple} /></View>;
+  if (!ready) return <StartupSplash />;
   if (!policy || nativeBuild >= policy.minimumBuild) return <>{children}</>;
   return <View style={{ flex: 1, justifyContent: "center", padding: 28, backgroundColor: "#fff", gap: 20 }}>
     <View style={{ alignItems: "center" }}><BrandLogo width={160} /></View>

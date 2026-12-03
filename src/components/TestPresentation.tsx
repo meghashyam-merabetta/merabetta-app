@@ -1,18 +1,25 @@
 import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Product } from '../data/types';
 import { Button, Card, Icon, Row, type IconName } from './ui';
 import { RedcliffeParameters } from './RedcliffeParameters';
 import { loadLabParameters, labParameterCount } from '../services/lab-parameters';
 import { brandGradient, colors, s } from '../theme';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { labVisual } from '../services/lab-visuals';
 
 function TestRail({ test }: { test: Product }) {
   const kind = test.catalogType === 'package' ? 'PACKAGE' : 'TEST';
-  return <LinearGradient colors={brandGradient} style={styles.rail}>
-    <Text accessibilityLabel={kind} style={styles.railText}>{kind.split('').join('\n')}</Text>
-  </LinearGradient>;
+  const visual = labVisual(test.name, test.category);
+  return <View style={styles.railStack}>
+  <Image source={require('../../assets/images/optimized/merabetta-logo.png')} resizeMode="contain" accessibilityLabel="Merabetta" style={styles.miniBrand} />
+  <LinearGradient accessible accessibilityLabel={kind} colors={[visual.background, '#FFFFFF']} style={styles.rail}>
+    <View style={[styles.testIconHighlight, { backgroundColor: visual.highlight }]} />
+    <MaterialCommunityIcons name={visual.icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']} size={30} color={visual.foreground} />
+  </LinearGradient>
+  </View>;
 }
 
 function Price({ test }: { test: Product }) {
@@ -22,7 +29,7 @@ function Price({ test }: { test: Product }) {
       {'\u20B9'}{test.price.toLocaleString('en-IN')}
       {saving > 0 && <Text style={styles.mrp}>{'  \u20B9'}{test.mrp.toLocaleString('en-IN')}</Text>}
     </Text>
-    {saving > 0 && <Text style={styles.saving}>Save ₹{saving.toLocaleString('en-IN')} ({Math.round(saving / test.mrp * 100)}%)</Text>}
+    {saving > 0 && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.saving}>Save ₹{saving.toLocaleString('en-IN')} ({Math.round(saving / test.mrp * 100)}%)</Text>}
   </View>;
 }
 
@@ -42,14 +49,11 @@ export function TestCard({ product: test, onOpen, onAdd, inCart, onCart }: Props
   const count = test.packageCode ? parameterCount : test.parameters;
   return <View style={[styles.cardShell, inCart && styles.selectedCard]}>
     <View style={styles.testCard}>
-    <View style={styles.ticketTop}>
+    <View style={styles.listRow}>
       <TestRail test={test} />
-      <View style={styles.ticketBody}>
-        <View style={s.between}>
-          <Text style={styles.label}>MERABETTA</Text>
-        </View>
+      <View style={styles.listCopy}>
         <Pressable accessibilityRole="button" accessibilityLabel={`View details for ${test.name}`} onPress={onOpen} style={({ pressed }) => [styles.titlePress, pressed && styles.pressed]}>
-          <Text numberOfLines={2} style={styles.name}>{test.name}</Text>
+          <Text numberOfLines={3} style={styles.name}>{test.name}</Text>
           <View style={styles.facts}>
             <View style={styles.fact}><Icon name="list-outline" size={14} color={colors.purple} /><Text style={styles.factText}>{count == null ? 'View parameters' : `${count} ${count === 1 ? 'parameter' : 'parameters'}`}</Text></View>
             {!!test.reportTime && <View style={styles.fact}><Icon name="time-outline" size={14} color={colors.purple} /><Text style={styles.factText}>{test.reportTime}</Text></View>}
@@ -61,17 +65,17 @@ export function TestCard({ product: test, onOpen, onAdd, inCart, onCart }: Props
           <Icon name={quickInfo ? 'chevron-up' : 'chevron-forward'} color={colors.purple} size={17} />
         </Pressable>
       </View>
+      <View style={styles.listPrice}>
+        <Price test={test} />
+        <Pressable accessibilityRole="button" accessibilityLabel={inCart ? 'View labs cart' : `Add ${test.name} to cart`} onPress={inCart ? onCart : onAdd} style={({ pressed }) => [styles.addButton, styles.listAddButton, pressed && styles.pressed]}>
+          <Icon name="cart-outline" size={15} color={colors.onOrange} /><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.addText}>{inCart ? 'View cart' : 'Add to cart'}</Text>
+        </Pressable>
+      </View>
     </View>
     {quickInfo && <View style={styles.quickPanel}>
       <View style={styles.quickLine}><Icon name="time-outline" size={19} color={colors.purple} /><View style={{ flex: 1, gap: 3 }}><Text style={styles.infoLabel}>Preparation</Text><Text style={styles.body}>{test.fasting || 'Confirm preparation with the lab'}</Text></View></View>
       <View style={styles.quickLine}><Icon name="document-text-outline" size={19} color={colors.purple} /><View style={{ flex: 1, gap: 3 }}><Text style={styles.infoLabel}>Report time</Text><Text style={styles.body}>{test.reportTime || 'Confirm with the lab'}</Text></View></View>
     </View>}
-    <View style={styles.ticketFooter}>
-      <Price test={test} />
-      <Pressable accessibilityRole="button" accessibilityLabel={inCart ? 'View labs cart' : `Add ${test.name} to cart`} onPress={inCart ? onCart : onAdd} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
-        <Text style={styles.addText}>{inCart ? 'View cart' : 'Add to cart'}</Text><Icon name="arrow-forward" size={17} color="#382314" />
-      </Pressable>
-    </View>
     {inCart && <View accessibilityLiveRegion="polite" style={styles.added}><Icon name="checkmark-circle" color={colors.purple} size={17} /><Text style={styles.link}>Added to your cart · Ready to book</Text></View>}
     </View>
   </View>;
@@ -81,21 +85,22 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
   const [included, setIncluded] = useState(true);
   const [showParameters, setShowParameters] = useState(false);
   const [parameterCount, setParameterCount] = useState<number | null>(null);
+  const visual = labVisual(test.name, test.category);
+  const bloodIllustration = /blood|hemoglobin|haemoglobin/i.test(test.name);
   return <View style={{ gap: 12 }}>
     <View style={[styles.cardShell, inCart && styles.selectedCard]}>
       <View style={styles.testCard}>
-        <View style={styles.ticketTop}>
-          <TestRail test={test} />
-          <View style={[styles.ticketBody, styles.detailBody]}>
-            <View style={s.between}><Text style={[styles.label, { flex: 1 }]}>Merabetta</Text></View>
-            <Text accessibilityRole="header" style={[styles.name, styles.detailName]}>{test.name}</Text>
-            {!!test.subtitle && test.subtitle !== test.name && <Text style={styles.body}>{test.subtitle}</Text>}
-          </View>
-        </View>
+        <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.detailHero}>
+          {bloodIllustration ? <Image source={require('../../assets/images/lab-blood-tube.png')} resizeMode="contain" style={styles.detailHeroImage} /> : <View pointerEvents="none" style={[styles.detailHeroSymbol, { backgroundColor: visual.background }]}><MaterialCommunityIcons name={visual.icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']} size={55} color={visual.foreground} /></View>}
+          <View style={styles.detailHeroIcon}><Icon name="flask-outline" size={24} color={colors.purple} /><View><Text style={styles.heroLabel}>MERABETTA</Text><Text style={styles.heroPowered}>powered by redcliffe</Text></View></View>
+          <Text accessibilityRole="header" style={[styles.name, styles.detailName, { color: '#FFFFFF', maxWidth: '68%' }]}>{test.name}</Text>
+          {!!test.subtitle && test.subtitle !== test.name && <Text style={[styles.body, { color: '#F4E8F9', maxWidth: '68%' }]}>{test.subtitle}</Text>}
+          <View style={styles.heroFacts}><Icon name="home-outline" size={18} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>{homeCollection ? 'Home sample collection' : 'Lab collection'}</Text></View>
+        </LinearGradient>
         <View style={styles.ticketFooter}>
           <View style={{ gap: 5 }}><Price test={test} /><Text style={styles.infoLabel}>Inclusive of all taxes</Text></View>
           <Pressable accessibilityRole="button" accessibilityLabel={inCart ? 'View labs cart' : `Add ${test.name} to cart`} onPress={inCart ? onCart : onAdd} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
-            <Text style={styles.addText}>{inCart ? 'View cart' : 'Add to cart'}</Text><Icon name="arrow-forward" size={17} color="#382314" />
+            <Text style={styles.addText}>{inCart ? 'View cart' : 'Add to cart'}</Text><Icon name="arrow-forward" size={17} color={colors.onOrange} />
           </Pressable>
         </View>
         {inCart && <View accessibilityLiveRegion="polite" style={styles.added}><Icon name="checkmark-circle" color={colors.purple} size={17} /><Text style={styles.link}>Added to your cart · Ready to book</Text></View>}
@@ -104,7 +109,7 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
     <View style={styles.overview}>
       <View style={styles.overviewHeading}>
         <View style={styles.overviewMark}><Icon name="medical-outline" size={20} color={colors.purple} /></View>
-        <View style={{ flex: 1, gap: 3 }}><Text accessibilityRole="header" style={s.heading}>Test overview</Text><Text style={styles.infoLabel}>Everything to know before you book</Text></View>
+        <View style={{ flex: 1, gap: 3 }}><Text accessibilityRole="header" style={s.heading}>Test at a glance</Text><Text style={styles.infoLabel}>Key details to help you book with confidence</Text></View>
       </View>
       <View style={styles.infoGrid}>
         {([
@@ -168,26 +173,40 @@ const styles = StyleSheet.create({
   overview: { gap: 14, paddingVertical: 6 },
   overviewHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   overviewMark: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.lavenderLight, alignItems: 'center', justifyContent: 'center' },
-  infoBox: { flexBasis: '46%', flexGrow: 1, minWidth: 135, borderRadius: 18, backgroundColor: '#FFFFFF', shadowColor: colors.purpleDeep, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  infoBoxInner: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 15, gap: 7, borderRadius: 18, borderWidth: 1, borderColor: '#EEE5F3' },
+  infoBox: { flexBasis: '30%', flexGrow: 1, minWidth: 0, borderRadius: 18, backgroundColor: '#FFFFFF', shadowColor: colors.purpleDeep, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  infoBoxInner: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 8, gap: 6, borderRadius: 18, borderWidth: 1, borderColor: '#EEE5F3' },
   infoIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#EEE3F7', alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
   infoIconWarm: { backgroundColor: '#FBEBD6' },
   boxLabel: { textAlign: 'center', fontSize: 11, lineHeight: 16, fontWeight: '600', color: colors.muted },
   infoValue: { textAlign: 'center', fontSize: 14, lineHeight: 21, fontWeight: '700', color: colors.purpleDeep },
   detailBody: { gap: 12, padding: 16 },
+  detailHero: { padding: 20, gap: 12, minHeight: 160, justifyContent: 'center' },
+  detailHeroImage: { position: 'absolute', right: 8, bottom: 4, width: '35%', height: '85%' },
+  detailHeroSymbol: { position: 'absolute', right: 18, bottom: 20, width: 94, height: 94, borderRadius: 32, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] },
+  detailHeroIcon: { alignSelf: 'flex-start', flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#FFFFFF', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 20 },
+  heroLabel: { color: colors.purple, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  heroPowered: { color: colors.muted, fontSize: 8, lineHeight: 11, fontWeight: '600' },
+  heroFacts: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingTop: 4 },
   detailName: { fontSize: 22, lineHeight: 30 },
   detailSection: { borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: '#FFFFFF' },
   selectedCard: { borderColor: colors.purple, shadowColor: colors.purple, shadowOpacity: 0.18 },
   pressed: { opacity: 0.67 },
   cardShell: { width: '100%', borderRadius: 20, backgroundColor: '#FFFFFF', shadowColor: '#382343', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 5 },
   testCard: { overflow: 'hidden', borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line },
-  ticketTop: { flexDirection: 'row', minHeight: 120 },
-  rail: { width: 42, flexShrink: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 14 },
+  listRow: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 9, minHeight: 132 },
+  railStack: { width: 56, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 4, flexShrink: 0 },
+  miniBrand: { width: 34, height: 22 },
+  listCopy: { flex: 1, minWidth: 0, minHeight: 108, justifyContent: 'center', gap: 4 },
+  listPrice: { width: 108, minWidth: 0, alignSelf: 'stretch', borderLeftWidth: 1, borderLeftColor: colors.line, paddingLeft: 9, justifyContent: 'center', gap: 7 },
+  listAddButton: { paddingHorizontal: 4, gap: 3 },
+  ticketTop: { flexDirection: 'row', minHeight: 112, paddingLeft: 12, paddingTop: 12 },
+  rail: { width: 56, height: 64, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: colors.lavenderLight },
+  testIconHighlight: { position: 'absolute', width: 31, height: 31, borderRadius: 16, top: 6, right: 5, opacity: 0.65 },
   railText: { color: '#FFFFFF', fontSize: 11, lineHeight: 17, textAlign: 'center', fontWeight: '800' },
   ticketBody: { flex: 1, padding: 12, gap: 9 },
   titlePress: { gap: 8 },
   label: { fontSize: 10, lineHeight: 15, letterSpacing: 0.7, fontWeight: '800', color: colors.purple },
-  name: { fontSize: 17, lineHeight: 23, fontWeight: '800', color: colors.ink },
+  name: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.ink },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9, backgroundColor: colors.lavenderLight },
   factText: { fontSize: 11, color: colors.muted, fontWeight: '600', flexShrink: 1 },
@@ -199,7 +218,7 @@ const styles = StyleSheet.create({
   mrp: { color: colors.muted, textDecorationLine: 'line-through', fontSize: 12 },
   saving: { fontSize: 11, color: colors.accent, fontWeight: '700' },
   addButton: { minHeight: 44, borderRadius: 13, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: colors.orange },
-  addText: { color: '#382314', fontSize: 13, fontWeight: '800' },
+  addText: { color: colors.onOrange, fontSize: 12, fontWeight: '700', flexShrink: 1 },
   added: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, paddingBottom: 12 },
   link: { fontSize: 12, lineHeight: 18, fontWeight: '700', color: colors.purple },
   body: { fontSize: 14, lineHeight: 22, color: colors.ink, flexShrink: 1 },

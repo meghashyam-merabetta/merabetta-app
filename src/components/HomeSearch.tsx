@@ -16,7 +16,8 @@ export function findMatches(items: Product[], query: string, limit: number) {
   return matches;
 }
 
-export function HomeSearch({ products, tests, loadingTests, onSelect, allowMore = false }: {
+export function HomeSearch({ products, tests, loadingTests, onSelect, allowMore = false, compact = false }: {
+  compact?: boolean;
   products: Product[];
   tests: Product[];
   loadingTests: boolean;
@@ -39,7 +40,7 @@ export function HomeSearch({ products, tests, loadingTests, onSelect, allowMore 
   const matches = [...results.products.slice(0, limit), ...results.tests.slice(0, limit), ...results.packages.slice(0, limit)];
   const searching = !!query.trim() && settled !== query.trim().toLowerCase();
   return <View style={{ gap: 4 }}>
-    <Search value={query} onChange={setQuery} placeholder="Search products and lab tests..." />
+    <Search compact={compact} value={query} onChange={setQuery} placeholder="Search products, tests, services, packages..." />
     {!!query.trim() && !searching && <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, overflow: 'hidden' }}>
       {matches.map((item, index) => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`View ${item.name}`} onPress={() => { setQuery(''); onSelect(item); }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, gap: 10, borderTopWidth: index ? 1 : 0, borderTopColor: colors.line }}>
         <Icon name={item.lab ? 'flask-outline' : 'cube-outline'} size={18} color={colors.purple} />

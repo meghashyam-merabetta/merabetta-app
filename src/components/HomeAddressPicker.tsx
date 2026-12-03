@@ -8,12 +8,12 @@ import { useStore } from '../services/store';
 import { formatAddress } from '../services/recipients';
 import { colors, s } from '../theme';
 
-export function HomeAddressPicker({ onManage }: { onManage: () => void }) {
+export function HomeAddressPicker({ onManage, compact = false }: { onManage: () => void; compact?: boolean }) {
   const { state, update } = useStore();
   const [open, setOpen] = useState(false);
   const selected = state.addresses.find(a => a.id === state.defaultAddressId) || state.addresses[0];
   return <>
-    <HomeDelivery city={selected?.city} postalCode={selected?.postalCode}
+    <HomeDelivery city={selected?.city} postalCode={selected?.postalCode} addressLabel={selected ? formatAddress(selected) : undefined} compact={compact}
       onPress={() => setOpen(true)} />
     <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
       <SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>

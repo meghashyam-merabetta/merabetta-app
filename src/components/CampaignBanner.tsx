@@ -22,6 +22,6 @@ export function CampaignBanner({ variant = 'family', onPress, action, bannerKey 
   </View>;
 }
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#FFFFFF', borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: '#F3E4FA', borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#FFFFFF', shadowColor: colors.purpleDeep, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 10, elevation: 3 },
   imageFrame: { width: '100%', aspectRatio: 2, overflow: 'hidden' },
 });

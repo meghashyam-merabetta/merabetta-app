@@ -11,8 +11,8 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
   const filtered = [...labs].sort((a, b) => Number(b.active) - Number(a.active));
   return (
     <>
-      <CampaignBanner variant="labs" bannerKey="labs-list" />
       <Section title="Choose your lab" action={`${filtered.length} labs`} />
+      <CampaignBanner variant="labs" bannerKey="lab-list" action="Explore available tests" />
       {labLoading && <Loader label="Loading lab tests..." />}
       {!!labError && <Card><Text accessibilityRole="alert" style={s.error}>{labError}</Text><Button secondary label="Retry lab tests" onPress={reloadLabs} /></Card>}
       {filtered.map((l) => {
@@ -28,22 +28,21 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
             style={({ pressed }) => ({ opacity: l.active && l.id === "redcliffe" ? pressed ? 0.75 : 1 : 0.5 })}
             onPress={() => { if (l.active && l.id === "redcliffe") onSelect(l.id); }}
           >
-            <Card>
+            <Card style={{ padding: 16, gap: 14 }}>
               <View style={s.row}>
                 <View
                   style={{
-                    backgroundColor: l.id === "redcliffe" ? "#FFFFFF" : l.bg,
+                    backgroundColor: l.id === "redcliffe" ? "#F8F1FC" : l.bg,
                     borderRadius: 16,
-                    padding: l.id === "redcliffe" ? 6 : 10,
+                    padding: 8,
                     flexShrink: 0,
-                    ...(l.id === "redcliffe" ? { borderWidth: 1, borderColor: colors.line } : {}),
                   }}
                 >
                   <Image
                     source={l.id === "redcliffe" ? require("../../assets/images/merabetta-logo.png") : asset(l.image)}
                     resizeMode="contain"
                     accessibilityLabel={`${l.name} logo`}
-                    style={l.id === "redcliffe" ? { width: 108, height: 78 } : { width: 52, height: 52, borderRadius: 10 }}
+                    style={l.id === "redcliffe" ? { width: 56, height: 56 } : { width: 52, height: 52, borderRadius: 10 }}
                   />
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
@@ -51,20 +50,20 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
                   {l.id === "redcliffe" && <Text style={{ fontSize: 9, color: colors.muted }}>powered by redcliffe</Text>}
                   <Text style={s.tiny}>{l.description}</Text>
                 </View>
-                <Icon name="chevron-forward" color={l.color} />
+                <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#F6EDF9', alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-forward" size={18} color={colors.purple} /></View>
               </View>
-              <View style={[s.between, { flexWrap: "wrap" }]}>
+              <View style={[s.between, { flexWrap: "wrap", borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 }]}>
                 <View style={s.badge}>
                   <Text style={s.badgeText}>
                     {available.length} tests & packages
                   </Text>
                 </View>
-              </View>
               <Text style={s.tiny}>
                 {!l.active || l.id !== "redcliffe" ? "Currently unavailable" : l.homeCollection
                   ? "Home collection available"
                   : "Visit the lab for sample collection"}
               </Text>
+              </View>
             </Card>
           </Pressable>
         );

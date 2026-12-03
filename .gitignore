@@ -1,4 +1,5 @@
 node_modules/
+android/
 .expo/
 dist/
 dist-checkout/
@@ -18,3 +19,6 @@ android/app/debug.keystore
 
 dist-ui-review/
 dist-hdfc-sdk/
+dist-run-check/
+dist-ios-local/
+

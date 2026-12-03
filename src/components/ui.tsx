@@ -4,7 +4,7 @@ import { CampaignBanner } from "./CampaignBanner";
 import { ActivityIndicator, Image, Pressable, View, ViewStyle, useWindowDimensions } from 'react-native';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { colors, s } from "../theme";
+import { colors, s, typography } from "../theme";
 import { asset } from "../services/assets";
 import { Product } from "../data/catalog";
 import { responsiveScale } from '../services/responsive-metrics';
@@ -22,23 +22,26 @@ export function Icon({
   color?: string;
 }) {
   const { width } = useWindowDimensions();
-  return <Ionicons name={name} size={size * responsiveScale(width)} color={color} />;
+  return <Ionicons name={name} size={size * Math.min(1, responsiveScale(width))} color={color} />;
 }
 export function IconButton({
   name,
   onPress,
   label,
+  compact = false,
 }: {
   name: IconName;
   onPress: () => void;
   label: string;
+  compact?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={s.iconButton}
+      hitSlop={compact ? 6 : undefined}
+      style={[s.iconButton, compact && { width: 32, height: 32, borderRadius: 11 }]}
     >
       <Icon name={name} color={colors.purple} />
     </Pressable>
@@ -67,16 +70,17 @@ export function Button({
       style={({ pressed }) => ({ opacity: disabled && !loading ? 0.45 : pressed ? 0.8 : 1 })}
     >
       <LinearGradient
-        colors={secondary ? [colors.lavenderLight, colors.lavenderLight] : [colors.orange, colors.orange]}
-        style={[s.button, secondary && s.secondaryButton]}
+        colors={secondary ? [colors.lavenderLight, colors.lavenderLight] : ['#FF9B12', '#FF6500']}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={[s.button, secondary && s.secondaryButton, !secondary && { shadowColor: '#E96900', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 3 }]}
       >
         <Text style={[s.buttonText, secondary && { color: colors.purple }]}>
           {label}
         </Text>
-        {loading ? <ActivityIndicator color={secondary ? colors.purple : "#382314"} /> : <Icon
+        {loading ? <ActivityIndicator color={secondary ? colors.purple : colors.onOrange} /> : <Icon
           name="arrow-forward"
           size={15}
-          color={secondary ? colors.purple : "#382314"}
+          color={secondary ? colors.purple : colors.onOrange}
         />}
       </LinearGradient>
     </Pressable>
@@ -101,8 +105,8 @@ export function Section({
     <View style={[s.section, { flexWrap: "wrap", gap: 8 }]}>
       <Text accessibilityRole="header" style={s.heading}>{title}</Text>
       {action && onPress ? (
-        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={12}>
-          <Text style={s.link}>{action} →</Text>
+        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={12} style={{ minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Text style={[s.link, { color: colors.accent }]}>{action}</Text><Icon name="arrow-forward" size={15} color={colors.accent} />
         </Pressable>
       ) : action ? (
         <Text style={s.muted}>{action}</Text>
@@ -120,16 +124,18 @@ export function Card({
   return <View style={[s.card, style]}>{children}</View>;
 }
 export function Search({
+  compact = false,
   value,
   onChange,
   placeholder = "Search products, brands, health solutions...",
 }: {
+  compact?: boolean;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
 }) {
   return (
-    <View style={s.search}>
+    <View style={[s.search, compact && { minHeight: 32, borderRadius: 22 }]}>
       <Icon name="search-outline" size={18} color={colors.muted} />
       <TextInput
         accessibilityLabel={placeholder}
@@ -137,7 +143,7 @@ export function Search({
         placeholderTextColor={colors.muted}
         value={value}
         onChangeText={onChange}
-        style={s.input}
+        style={[s.input, compact && { minHeight: 32, fontSize: 13 }]}
       />
       {value.length > 0 && (
         <Pressable
@@ -172,19 +178,20 @@ export function ProductCard({
 }) {
   const [failedImage, setFailedImage] = useState('');
   return (
-    <View style={[s.product, { gap: 5 }, style]}>
+    <View style={[s.product, { gap: 8 }, style]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`View ${product.name}`}
         onPress={onOpen}
       >
-        {failedImage === product.image ? <View style={[s.productImage, { alignItems: 'center', justifyContent: 'center', gap: 8 }]}><Icon name="image-outline" size={32} color={colors.muted} /><Text style={s.tiny}>Image unavailable</Text></View> : <Image
+        {failedImage === product.image ? <View style={[s.productImage, { alignItems: 'center', justifyContent: 'center', gap: 8 }]}><Icon name="image-outline" size={32} color={colors.muted} /><Text style={s.tiny}>Image unavailable</Text></View> : <View style={[s.productImage, { overflow: 'hidden' }]}><Image
           source={asset(product.image)}
           onError={() => setFailedImage(product.image)}
-          style={s.productImage}
+          style={{ width: '100%', height: '100%' }}
           resizeMode="contain"
-        />}
+        /></View>}
       </Pressable>
+      {product.mrp > product.price && <View pointerEvents="none" style={{ position: 'absolute', top: 12, left: 12, backgroundColor: '#6F168D', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 4 }}><Text style={{ color: '#FFFFFF', fontSize: 10, lineHeight: 13, fontWeight: '700' }}>{Math.round((1 - product.price / product.mrp) * 100)}% OFF</Text></View>}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -193,12 +200,12 @@ export function ProductCard({
         onPress={onWish}
         style={{
           position: "absolute",
-          right: 15,
-          top: 15,
+          right: 10,
+          top: 10,
           padding: 7,
           minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center",
-          backgroundColor: "#ffffffdd",
-          borderRadius: 20,
+          backgroundColor: "#FFFFFF",
+          borderRadius: 22,
         }}
       >
         <Icon
@@ -207,13 +214,13 @@ export function ProductCard({
           color={wished ? colors.purple : colors.muted}
         />
       </Pressable>
-      <Pressable onPress={onOpen}>
-        <Text numberOfLines={1} style={{ color: colors.purple, fontSize: 11, lineHeight: 15, fontWeight: '700' }}>{product.brandName || ''}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`View details for ${product.name}`} onPress={onOpen} style={{ minHeight: 62 }}>
+        {!!product.brandName && <Text numberOfLines={1} style={{ color: colors.purple, fontSize: 11, lineHeight: 15, fontWeight: '600' }}>{product.brandName}</Text>}
         <Text
           numberOfLines={2}
           style={{
-            fontSize: 13,
-            lineHeight: 18,
+            fontSize: 14,
+            lineHeight: 20,
             fontWeight: "700",
             color: colors.ink,
           }}
@@ -225,17 +232,12 @@ export function ProductCard({
       {!product.lab && product.rating !== 'Not rated' && !!product.rating && <Text style={s.tiny}>
         <Text style={{ color: "#eeb05c" }}>★</Text> {product.rating}
       </Text>}
-      <View style={[s.between, { flexWrap: "nowrap", alignItems: "center", gap: 4 }]}>
-        <View style={{ gap: 3, flexGrow: 1, flexShrink: 1, minWidth: 0, height: 48, justifyContent: "flex-start" }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.heading}>
+      <View style={[s.between, { flexWrap: "nowrap", alignItems: "flex-end", gap: 4, marginTop: 'auto' }]}>
+        <View style={{ gap: 2, flexGrow: 1, flexShrink: 1, minWidth: 0, justifyContent: "center" }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.heading, typography.price]}>
             {'\u20B9'}{product.price}
-            <Text style={[s.tiny, { textDecorationLine: 'line-through' }]}>{'  \u20B9'}{product.mrp}</Text>
           </Text>
-          {product.mrp > product.price && <View style={[s.badge, { alignSelf: "flex-start" }]}>
-            <Text style={s.badgeText}>
-              {Math.round((1 - product.price / product.mrp) * 100)}% OFF
-            </Text>
-          </View>}
+          {product.mrp > product.price && <Text style={[s.tiny, { textDecorationLine: 'line-through' }]}>{'\u20B9'}{product.mrp}</Text>}
         </View>
         <Pressable
           accessibilityRole="button"
@@ -244,15 +246,17 @@ export function ProductCard({
           disabled={product.available === false}
           onPress={onAdd}
           style={{
-            width: 44,
+            minWidth: 55,
             height: 44,
-            borderRadius: 14,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: product.available === false ? colors.line : colors.purple,
             backgroundColor: product.available === false ? colors.line : colors.orange,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <Icon name="cart-outline" size={18} color={colors.onOrange} />
+          <Icon name="cart-outline" color="#FFFFFF" size={22} />
         </Pressable>
       </View>
       {product.available === false && <Text style={s.tiny}>Out of stock</Text>}

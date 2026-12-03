@@ -155,7 +155,7 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
       <Card><View style={s.between}><Text style={s.heading}>Collection visit</Text><Button secondary label="Change visit" disabled={busy} onPress={() => changeStep(2)} /></View><Text style={s.text}>{formatAddress(recipient.address)}</Text><View style={styles.visit}><Icon name="calendar-outline" color={colors.purple} /><View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{date ? collectionDateLabel(date) : "Choose a date"}</Text><Text style={s.text}>{slot?.label || "Select a new time slot"}</Text></View></View>{!!recipient.notes && <Text style={s.muted}>{recipient.notes}</Text>}</Card>
       {couponPicker}
       <PriceSummary bill={bill} coupon={coupon} labs />
-      <Text style={s.muted}>Payment will be collected by Redcliffe.</Text>
+      <Text style={s.muted}>Payment will be collected by Redcliffe. You will receive a payment link shortly.</Text>
       {!slot && <Text style={s.error}>The selected time is no longer available. Change your collection visit.</Text>}
     </>}
     {!!(validation || error) && <Text accessibilityRole="alert" style={s.error}>{validation || error}</Text>}

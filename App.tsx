@@ -1,3 +1,5 @@
+import { HomeHeader, PageHeader } from './src/components/AppHeader';
+import { StartupSplash } from './src/components/StartupSplash';
 import { PaymentResult } from './src/components/PaymentResult';
 import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './src/components/ResponsiveText';
 import { HomeAddressPicker } from './src/components/HomeAddressPicker';
@@ -18,6 +20,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { LinearGradient } from 'expo-linear-gradient';
 import { ProductDetails } from "./src/components/ProductDetails";
 import { openPayment } from './src/services/payment-browser';
 import { PriceSummary } from "./src/components/PriceSummary";
@@ -32,9 +35,11 @@ import { OrderCard } from "./src/components/OrderCard";
 import { OrderFilters } from "./src/components/OrderFilters";
 import { ProductLabTabs } from "./src/components/ProductLabTabs";
 import { Auth } from "./src/components/Auth";
-import { HomeBrand, HomeExplore, HomeHelp, ProductCategoryTiles } from "./src/components/HomeDesign";
+import { ShopCategoryGrid, HomeBrand, HomeExplore, HomeHelp, ProductCategoryTiles } from "./src/components/HomeDesign";
 import { CampaignBanner } from './src/components/CampaignBanner';
 import { HomeBannerSlider } from './src/components/HomeBanners';
+import { ThemeHero } from './src/components/ThemeHero';
+import { AppBackdrop, HomeHeaderArtwork } from './src/components/AppBackdrop';
 import {
   Banner,
   BrandLogo,
@@ -57,7 +62,7 @@ import { LabCategories } from "./src/components/LabCategories";
 import { asset } from "./src/services/assets";
 import { totals } from "./src/services/commerce";
 import { StoreProvider, useStore } from "./src/services/store";
-import { colors, s } from "./src/theme";
+import { colors, s, typography } from "./src/theme";
 import { RecipientForm } from "./src/components/RecipientForm";
 import {
   accountId,
@@ -146,7 +151,7 @@ function Main() {
   const [orderSection, setOrderSection] = useState("Products");
   const [labStep, setLabStep] = useState(0);
   const [homeViewport, setHomeViewport] = useState(0);
-  const homeCategoryHeight = Math.max(42, Math.min(72, (homeViewport || 600) * 0.1));
+  const homeCategoryHeight = 52;
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"online" | "cod">("online");
   const [accountBusy, setAccountBusy] = useState(false);
@@ -154,6 +159,8 @@ function Main() {
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const placingRef = useRef(false);
   const checkoutScroll = useRef<ScrollView>(null);
+  const scrollOffset = useRef(0);
+  (checkoutScroll as any).currentOffset = () => scrollOffset.current;
   useEffect(() => { checkoutScroll.current?.scrollTo({ y: 0, animated: false }); }, [labStep]);
   const bookingKey = useRef("");
   const bookingFingerprint = useRef("");
@@ -368,7 +375,7 @@ function Main() {
       )}
     />
   );
-  const rootCategories = categories.filter(category => category.parentId === null);
+  const rootCategories = categories.filter(category => category.parentId == null);
   const categoryGrid = (full = false) => <ProductCategoryTiles
     home
     columns={full ? 3 : 4}
@@ -377,7 +384,7 @@ function Main() {
     onSelect={category => go("Products", { category: category.allProducts ? undefined : category.id })}
     onViewAll={full ? undefined : () => switchTab("Categories")}
   />;
-  const supportFooter = () => <HomeHelp onError={notify}
+  const supportFooter = () => <HomeHelp onError={notify} showPolicies={page !== 'Home'}
     onDelivery={() => go("Delivery Information")} onReturns={() => go("Return & Refund Policy")}
     onPrivacy={() => go("Privacy Policy")} />;
   const quantityControl = (value: number, onChange: (n: number) => void) => (
@@ -552,23 +559,32 @@ function Main() {
     if (page === "Home") {
       return <>
         <View style={{ gap: 8 }}>
-        <HomeAddressPicker onManage={() => go("Family & Addresses")} />
-        <HomeSearch products={products} tests={tests} loadingTests={labLoading} onSelect={item => go("Product Details", { id: item.id })} />
+          <LinearGradient colors={['#6C2089', '#63157D', '#8F32A1', '#F6E9FB']} locations={[0, 0.65, 0.87, 1]} style={{ marginHorizontal: -12, marginTop: -12, paddingBottom: 8, gap: 8 }}>
+            <HomeHeaderArtwork />
+            <HomeHeader onNotifications={() => go('Notifications')} onWishlist={() => go('Wishlist')} />
+            <View style={{ paddingHorizontal: 12 }}>
+              <HomeAddressPicker onManage={() => go("Family & Addresses")} />
+            </View>
+            <View style={{ paddingHorizontal: 12 }}><HomeSearch compact products={products} tests={tests} loadingTests={labLoading} onSelect={item => go("Product Details", { id: item.id })} /></View>
+          </LinearGradient>
           <HomeBannerSlider group="home-essentials" variant="essentials" action="Shop everyday essentials" onPress={() => go("Products")} />
+          <Section title="Shop by category" action="View all" onPress={() => switchTab("Categories")} />
           {categoryGrid()}
-          <HomeBannerSlider group="home-labs" variant="labs" action="Explore tests and packages" onPress={() => switchTab("Labs")} />
         </View>
-        <HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />{supportFooter()}
+        <HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />
+        <HomeBannerSlider group="home-labs" variant="labs" action="Explore home lab testing" onPress={() => switchTab("Labs")} />
+        {supportFooter()}
       </>;
     }
     if (page === "Categories")
       return (
         <>
           <HomeSearch products={products} tests={tests} loadingTests={labLoading} allowMore onSelect={item => go("Product Details", { id: item.id })} />
-          <Section title="Shop by category" action={`${rootCategories.length} categories`} />
-          <Button secondary label="Explore all products" onPress={() => {setSearch('');setFilter('All');setBrandFilter('All brands');go('Products');}} />
-          {categoryGrid(true)}
-          <Banner bannerKey="categories" onPress={() => go("Products")} small />
+
+          <HomeBannerSlider group="home-essentials" variant="essentials" action="Shop everyday essentials" onPress={() => go("Products")} />
+          <View style={{ gap: 5 }}><Section title="Shop by Category" action="Shop all" onPress={() => { setSearch(''); setFilter('All'); setBrandFilter('All brands'); go('Products'); }} /><Text style={s.muted}>Everyday essentials for comfort and care.</Text></View>
+          <ShopCategoryGrid categories={rootCategories} products={products} onSelect={category => go('Products', { category: category.id })} />
+
         </>
       );
     if (page === "Lab Categories") {
@@ -615,13 +631,13 @@ function Main() {
               lab ? "Search tests and health packages..." : "Search products..."
             }
           />
-          {lab && selectedLab && <LabProviderBanner lab={selectedLab} />}
           {!lab && <ProductFilters
             categories={Array.from(new Set(source.flatMap(p => p.categories?.length ? p.categories : [p.category])))}
             brands={Array.from(new Set(source.map(p => p.brandName).filter((name): name is string => !!name)))}
             category={filter} brand={brandFilter} sort={productSort}
             onApply={(category, brand) => {setFilter(category);setBrandFilter(brand);}} onSort={setProductSort}
           />}
+          {lab && <Banner bannerKey="lab-tests-list" variant="labs" action="Explore lab tests" onPress={() => go('Lab Categories', { labId: selectedLab?.id })} />}
           {!lab && <Banner bannerKey="products-list" small action="View offers and coupons" onPress={() => go("Offers & Coupons")} />}
           <Section
             title={lab ? (route?.catalogType === 'package' ? "Health packages" : "Tests") : "Our products"}
@@ -665,7 +681,7 @@ function Main() {
       const related = candidates.filter(p => [p.categoryId, ...(p.categoryIds || [])].some(id => id && categoryIds.has(id)));
       const relatedIds = new Set(related.map(p => p.id));
       const suggestions = [...related, ...candidates.filter(p => !relatedIds.has(p.id))].slice(0, 7);
-      return <ProductDetails product={selected}
+      return <ProductDetails scrollRef={checkoutScroll} product={selected}
         variants={selected.productId ? products.filter(p => p.productId === selected.productId) : [selected]}
         wished={state.wishlist.includes(selected.id)} onWish={() => wish(selected.id)}
         suggestions={suggestions.length ? <View style={{ gap: 12 }}><Section title="You may also like" /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
@@ -716,10 +732,10 @@ function Main() {
                   />
                 </Pressable>
                 <View style={{ flex: 1, gap: 5 }}>
-                  <Text style={[s.text, { fontWeight: "700" }]}>{p.name}</Text>
-                  <Text style={s.tiny}>{p.lab ? p.labName : p.subtitle}</Text>
+                  <Text numberOfLines={2} style={[s.text, { fontWeight: "700" }]}>{p.name}</Text>
+                  <Text numberOfLines={1} style={s.tiny}>{p.lab ? p.labName : p.subtitle}</Text>
                   <View style={s.between}>
-                    <Text style={s.heading}>₹{p.price * p.quantity}</Text>
+                    <Text style={[s.heading, typography.price]}>₹{p.price * p.quantity}</Text>
                     {p.lab ? <Text style={s.tiny}>1 test per member</Text> : quantityControl(p.quantity, (n) => add(p.id, n))}
                   </View>
                 </View>
@@ -1029,17 +1045,14 @@ function Main() {
       );
     if (page === "FAQs")
       return <FaqList />;
-    if (page === "My Orders")
+    if (page === "My Orders") {
+      const matchingOrders = sectionOrders.filter(order => orderFilter === 'All Orders' || order.status === orderFilter);
       return (
         <>
           <OrderFilters section={orderSection} onSectionChange={value => {setOrderSection(value);setOrderFilter("All Orders");}} filter={orderFilter} onFilterChange={setOrderFilter} statuses={Array.from(new Set(["All Orders", ...(orderSection === "Labs" ? ["Booking created"] : ["Payment pending", "Confirmed", "Processing", "Delivered", "Cancelled"]), ...sectionOrders.map(order => order.status)]))} />
-          {sectionOrders.filter(
-            (o) => orderFilter === "All Orders" || o.status === orderFilter,
-          ).length ? (
-            sectionOrders
-              .filter(
-                (o) => orderFilter === "All Orders" || o.status === orderFilter,
-              )
+          <Section title={orderSection === 'Labs' ? 'Your bookings' : 'Your orders'} action={`${matchingOrders.length} ${orderSection === 'Labs' ? 'booking' : 'order'}${matchingOrders.length === 1 ? '' : 's'}`} />
+          {matchingOrders.length ? (
+            matchingOrders
               .map((o) => (
                 <OrderCard key={o.id} order={o} catalog={catalog} onBookingChanged={order => update(p => ({...p, cart: order.kind === "products" && order.paymentStatus === "Paid" && p.orders.find(x=>x.id===order.id)?.paymentStatus !== "Paid" ? removePurchased(p.cart, order.items) : p.cart, orders:p.orders.map(x => x.id === order.id ? order : x)}))} onCancel={() => {
                   update(p => ({ ...p, orders: p.orders.map(x => x.id === o.id ? { ...x, status: "Cancelled" } : x) }));
@@ -1056,6 +1069,7 @@ function Main() {
           )}
         </>
       );
+    }
     if (page === "Checkout" && cartSection === "Labs")
       return <LabCheckout coupon={labCoupon} couponPicker={couponPicker(true)} step={labStep} onStepChange={step => { setLabStep(step); setError(""); }} items={cartItems} recipient={recipientDraft} onRecipientChange={changeRecipient} saved={state.recipients} accountName={state.user?.name || ""} selection={collection} onSelectionChange={value => { setCollection(value); setError(""); }} busy={placing} error={error} onBook={placeOrder} onCart={() => switchTab("Cart")} />;
     if (page === "Checkout")
@@ -1669,63 +1683,21 @@ Phone: +91 89991 88267
       </Card>
     );
   }
-  if (!ready)
-    return (
-      <View style={[s.root, { justifyContent: "center" }]}>
-        <ActivityIndicator color={colors.orange} size="large" />
-      </View>
-    );
+  if (!ready) return <StartupSplash />;
   return (
     <View style={s.root}>
       <StatusBar style="dark" />
       <SafeAreaView edges={["top", "left", "right"]} style={s.shell}>
+        <AppBackdrop home={page === 'Home'} />
         {!state.user ? (
           <Auth />
         ) : (
           <>
-            <View
-              style={[
-                s.between,
-                s.header,
-                page === "Home" && { paddingVertical: 4, paddingHorizontal: 12 },
-              ]}
-            >
-              {page === "Home" ? (
-                <HomeBrand compact />
-              ) : (
-                <View style={[s.row, { flex: 1 }]}>
-                  {route && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Go back"
-                      onPress={back}
-                      style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
-                    >
-                      <Icon name="arrow-back" size={21} />
-                    </Pressable>
-                  )}
-                  <Text style={[s.heading, { flex: 1 }]}>
-                    {page === "Products"
-                      ? categories.find((c) => c.id === route?.category)
-                          ?.name || "All Products"
-                      : page === "Lab Tests"
-                        ? (filter === "All" ? (route?.catalogType === 'package' ? "All packages" : "All tests") : filter)
-                        : page === "Cart"
-                          ? "My Cart"
-                          : page}
-                  </Text>
-                </View>
-              )}
-              {page !== "Lab Categories" && page !== "Lab Tests" && !(page === "Product Details" && selected?.lab) && <IconButton
-                name={
-                  page === "Home" ? "notifications-outline" : "heart-outline"
-                }
-                label={page === "Home" ? "Notifications" : "Wishlist"}
-                onPress={() =>
-                  go(page === "Home" ? "Notifications" : "Wishlist")
-                }
-              />}
-            </View>
+            {page !== 'Home' && <PageHeader
+              title={page === 'Products' ? categories.find(c => c.id === route?.category)?.name || 'All Products' : page === 'Lab Tests' ? (filter === 'All' ? (route?.catalogType === 'package' ? 'All packages' : 'All tests') : filter) : page === 'Cart' ? 'My Cart' : page}
+              onBack={() => route ? back() : switchTab('Home')}
+              onNotifications={() => go('Notifications')} onWishlist={() => go('Wishlist')}
+            />}
             {storageError.length > 0 && (
               <View style={{ paddingHorizontal: 20, gap: 8 }}>
                 <Text style={s.error}>{storageError}</Text>
@@ -1736,19 +1708,22 @@ Phone: +91 89991 88267
               style={{ flex: 1 }}
               behavior={Platform.OS === "ios" ? "padding" : undefined}
             >
-              {page === "Lab Categories" && selectedLab ? render() : <ScrollView
+              {page === "Lab Categories" && selectedLab ? render() : <>
+              <ScrollView
                 ref={checkoutScroll}
                 key={`${page}-${route?.id || ""}-${route?.category || ""}-${route?.labId || ""}`}
+                onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; }}
+                scrollEventThrottle={16}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 onLayout={event => { if (page === "Home") setHomeViewport(event.nativeEvent.layout.height); }}
-                contentContainerStyle={[s.content, page === "Home" && { padding: 12, gap: 12 }]}
+                contentContainerStyle={[s.content, page === "Home" && { padding: 12, gap: 8 }, page === "Product Details" && !selected?.lab && { paddingTop: 6 }]}
               >
                 {render()}
-              </ScrollView>}
+              </ScrollView></>}
             </KeyboardAvoidingView>
             <View
-              style={[s.nav, { paddingBottom: Math.max(insets.bottom, 10) }]}
+              style={[s.nav, { paddingBottom: Math.max(insets.bottom, page === 'Home' ? 5 : 10) }, page === 'Home' && { paddingTop: 4 }]}
             >
               {(Object.keys(tabIcons) as Tab[]).map((t) => (
                 <Pressable
@@ -1757,11 +1732,11 @@ Phone: +91 89991 88267
                   accessibilityLabel={t === "Cart" ? `Cart, ${count} items` : t}
                   key={t}
                   onPress={() => switchTab(t)}
-                  style={[s.navItem, tab === t && s.activeNav]}
+                  style={[s.navItem, page === 'Home' && { minHeight: 42 }, tab === t && t !== 'Cart' && s.activeNav, tab === t && (t === 'Home' || t === 'Categories') && { backgroundColor: colors.purple }]}
                 >
                   {t === "Cart" ? (
                     <View style={s.cartNav}>
-                      <Icon name="cart-outline" color="#fff" size={24} />
+                      <Icon name="cart-outline" color="#FFFFFF" size={23} />
                       {count > 0 && (
                         <View
                           style={{
@@ -1785,13 +1760,13 @@ Phone: +91 89991 88267
                     <Icon
                       name={tabIcons[t]}
                       size={22}
-                      color={tab === t ? colors.purple : colors.muted}
+                      color={tab === t && (t === 'Home' || t === 'Categories') ? '#FFFFFF' : tab === t ? colors.purple : colors.muted}
                     />
                   )}
                   <Text
                     style={[
                       s.navText,
-                      tab === t && { color: colors.purple, fontWeight: "600" },
+                      tab === t && { color: t === 'Home' || t === 'Categories' ? '#FFFFFF' : colors.purple, fontWeight: "700" },
                     ]}
                   >
                     {t}

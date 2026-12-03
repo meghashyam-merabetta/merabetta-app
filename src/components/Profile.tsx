@@ -85,13 +85,13 @@ export function Profile({ name, phone, email, onNavigate, onDelete, onLogout, bu
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 22 },
-  hero: { borderRadius: 24, padding: 22, gap: 20, overflow: 'hidden' },
+  page: { gap: 18 },
+  hero: { borderRadius: 22, padding: 16, gap: 14, overflow: 'hidden' },
   eyebrow: { fontSize: 10, letterSpacing: 1.8, color: '#EADBF3', fontWeight: '800' },
-  avatar: { width: 62, height: 62, borderRadius: 21, backgroundColor: colors.peach, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 48, height: 48, borderRadius: 17, backgroundColor: colors.peach, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   initial: { color: colors.purple, fontSize: 28, fontWeight: '800' },
   identity: { flex: 1, gap: 5 },
-  name: { color: '#FFFFFF', fontSize: 23, lineHeight: 30, fontWeight: '800' },
+  name: { color: '#FFFFFF', fontSize: 20, lineHeight: 25, fontWeight: '700' },
   contact: { color: '#F1E5F7', fontSize: 13, lineHeight: 20 },
   emailRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   emailText: { flexShrink: 1 },
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   group: { gap: 10 },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.ink, marginLeft: 3 },
   card: { borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: '#FFFFFF', overflow: 'hidden' },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 15, minHeight: 78 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, minHeight: 68 },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   menuIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.lavenderLight, alignItems: 'center', justifyContent: 'center' },
   menuCopy: { flex: 1, gap: 4 },

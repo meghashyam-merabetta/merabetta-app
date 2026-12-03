@@ -6,6 +6,11 @@
     "orientation": "default",
     "userInterfaceStyle": "light",
     "scheme": "merabetta",
+    "splash": {
+      "image": "./assets/images/startup-splash.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#f6eafa"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.merabetta.app",

@@ -1,7 +1,9 @@
+import { ReferenceBanner } from './ReferenceBanner';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, ScrollView, View } from 'react-native';
 import { CampaignBanner } from './CampaignBanner';
 import { usePageBanners } from '../services/banners';
+import { ThemeHero } from './ThemeHero';
 
 type HomeBannerSliderProps = {
   group: 'home-essentials' | 'home-labs';
@@ -54,7 +56,7 @@ export function HomeBannerSlider({ group, variant, action, onPress }: HomeBanner
   }, [width]);
 
   if (!slides.length) return null;
-  return <View onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+  return <View style={{ gap: 6 }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
     <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
       onScrollBeginDrag={() => setDragging(true)} onScrollEndDrag={() => setDragging(false)}
       onMomentumScrollEnd={event => {
@@ -62,8 +64,9 @@ export function HomeBannerSlider({ group, variant, action, onPress }: HomeBanner
         setDragging(false);
       }}>
       {width > 0 && slides.map((item, index) => <View key={item.key} style={{ width }} accessibilityElementsHidden={active !== index} importantForAccessibility={active === index ? 'auto' : 'no-hide-descendants'}>
-        <CampaignBanner variant={item.variant} bannerKey={item.bannerKey} action={action} onPress={onPress} />
+        {!configured && group === 'home-essentials' ? <ReferenceBanner variant="home" onPress={onPress} /> : <CampaignBanner variant={item.variant} bannerKey={item.bannerKey} action={action} onPress={onPress} />}
       </View>)}
     </ScrollView>
+    <View accessibilityLabel={`${active + 1} of ${slides.length} banners`} style={{ flexDirection: 'row', justifyContent: 'center', gap: 5 }}>{slides.map((slide, index) => <View key={slide.key} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: active === index ? '#FF8500' : '#D8B3E7' }} />)}</View>
   </View>;
 }

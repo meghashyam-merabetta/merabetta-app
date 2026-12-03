@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   focusedField: { borderColor: colors.purple, backgroundColor: "#fff" },
   codeField: { letterSpacing: 4, textAlign: "center" },
   primaryButton: { minHeight: 52, paddingHorizontal: 22, paddingVertical: 14, borderRadius: 16, backgroundColor: colors.orange, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 6 },
-  primaryText: { fontSize: 16, fontWeight: "700", color: "#382314" },
+  primaryText: { fontSize: 16, fontWeight: "700", color: colors.onOrange },
   textButton: { minHeight: 44, alignItems: "center", justifyContent: "center", padding: 8 },
   linkText: { fontSize: 13, fontWeight: "600", color: colors.purple, textAlign: "center" },
   error: { backgroundColor: "#fff2f3", padding: 12, borderRadius: 12 },

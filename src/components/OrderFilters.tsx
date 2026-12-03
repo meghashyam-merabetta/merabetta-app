@@ -23,15 +23,14 @@ export function OrderFilters({ section, onSectionChange, filter, onFilterChange,
 }) {
   return <View style={styles.container}>
     <ProductLabTabs value={section} onChange={onSectionChange} />
-    <Text style={styles.label}>Filter by status</Text>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+    <ScrollView horizontal accessibilityLabel="Filter orders by status" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
       {statuses.map(value => {
         const selected = filter === value;
         const status = orderStatusStyle(value);
-        return <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onFilterChange(value)} style={[styles.filter, { borderColor: selected ? status.color : colors.line, backgroundColor: selected ? status.background : "#fff" }]}>
-          <Icon name={status.icon} size={16} color={status.color} />
-          <Text style={[styles.filterText, { color: selected ? status.color : colors.muted }]}>{value}</Text>
-          {selected && <Icon name="checkmark" size={14} color={status.color} />}
+        return <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onFilterChange(value)} style={[styles.filter, { borderColor: selected ? colors.purple : colors.line, backgroundColor: selected ? colors.purple : colors.surface }]}>
+          <Icon name={status.icon} size={16} color={selected ? '#FFFFFF' : status.color} />
+          <Text style={[styles.filterText, { color: selected ? '#FFFFFF' : colors.muted }]}>{value}</Text>
+          {selected && <Icon name="checkmark" size={14} color="#FFFFFF" />}
         </Pressable>;
       })}
     </ScrollView>
