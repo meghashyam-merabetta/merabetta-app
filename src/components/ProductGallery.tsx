@@ -7,7 +7,7 @@ import { Icon, IconButton } from './ui';
 
 function Photo({ source, label }: { source: string; label: string }) {
   const [failed, setFailed] = useState(false);
-  return failed ? <View style={styles.unavailable}><Icon name="image-outline" color={colors.muted} size={36} /><Text style={styles.hint}>Image unavailable</Text></View>
+  return failed ? <View style={styles.unavailable}><Icon name="image-outline" color={colors.muted} size={36} /><Text allowFontScaling={false} style={styles.hint}>Image unavailable</Text></View>
     : <Image source={asset(source)} accessibilityLabel={label} resizeMode="contain" style={styles.photo} onError={() => setFailed(true)} />;
 }
 
@@ -34,7 +34,7 @@ export function ProductGallery({ product, wished, onWish, compact = false }: { p
       {images.length > 0 && <>
         {compact && images.length > 1 && <View style={[styles.previous, styles.compactArrow]}><IconButton compact name="chevron-back" label="Previous product image" onPress={() => select((index - 1 + images.length) % images.length)} /></View>}
         {compact && images.length > 1 && <View style={[styles.next, styles.compactArrow]}><IconButton compact name="chevron-forward" label="Next product image" onPress={() => select((index + 1) % images.length)} /></View>}
-        <View style={styles.counter}><Text accessibilityLiveRegion="polite" style={styles.counterText}>{index + 1} / {images.length}</Text></View>
+        <View style={styles.counter}><Text allowFontScaling={false} accessibilityLiveRegion="polite" style={styles.counterText}>{index + 1} / {images.length}</Text></View>
       </>}
     </View>
     <Modal visible={zoomOpen} animationType="fade" onRequestClose={() => setZoomOpen(false)}>
@@ -43,7 +43,7 @@ export function ProductGallery({ product, wished, onWish, compact = false }: { p
         <ScrollView key={`zoom-${index}`} horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: index * Math.max(screenWidth, 1), y: 0 }} onMomentumScrollEnd={event => setIndex(Math.max(0, Math.min(images.length - 1, Math.round(event.nativeEvent.contentOffset.x / Math.max(screenWidth, 1)))))}>
           {images.map((source, i) => <Pressable accessibilityRole="button" accessibilityLabel={`Close full screen image ${i + 1}`} onPress={() => setZoomOpen(false)} key={source} style={{ width: Math.max(screenWidth, 1), height: screenHeight, alignItems: 'center', justifyContent: 'center' }}><Image source={asset(source)} accessibilityLabel={`${product.name}, full-screen image ${i + 1}`} resizeMode="contain" style={{ width: '100%', height: '82%' }} /></Pressable>)}
         </ScrollView>
-        {images.length > 1 && <Text style={styles.zoomCounter}>{index + 1} / {images.length}</Text>}
+        {images.length > 1 && <Text allowFontScaling={false} style={styles.zoomCounter}>{index + 1} / {images.length}</Text>}
       </View>
     </Modal>
   </View>;

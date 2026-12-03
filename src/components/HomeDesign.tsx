@@ -60,14 +60,14 @@ export function ProductCategoryTiles({ categories, onSelect, home = false, image
 export function HomeBrand({ compact = false }: { compact?: boolean }) {
   if (compact) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 1 }}>
     <View style={{ width: 30, height: 32, overflow: 'hidden' }}><Image source={require('../../assets/images/optimized/merabetta-logo.png')} resizeMode="contain" style={{ width: 64, height: 47, position: 'absolute', left: -17, top: 0 }} /></View>
-    <View><Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 24, fontWeight: '800', color: '#67128C' }}>mera<Text style={{ color: '#F67A08' }}>betta</Text><Text style={{ fontSize: 13 }}>.com</Text></Text><Text style={{ fontSize: 7, lineHeight: 9, color: ink, fontWeight: '600' }}>Products, health & services for life after 55</Text></View>
+    <View><Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 24, fontWeight: '800', color: '#67128C' }}>mera<Text style={{ color: '#F67A08' }}>betta</Text><Text style={{ fontSize: 13 }}>.com</Text></Text><Text style={{ fontSize: 7, lineHeight: 9, color: ink, fontWeight: '600' }}>Care Beyond Age, Support Beyond Limit</Text></View>
   </View>;
   return <View style={{ gap: 2, flexShrink: 1, minWidth: 0 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <View style={{ width: compact ? 35 : 44, height: compact ? 32 : 40, overflow: 'hidden' }}><Image source={require('../../assets/images/optimized/merabetta-logo.png')} resizeMode="contain" style={{ width: compact ? 70 : 88, height: compact ? 51 : 64, position: 'absolute', left: compact ? -17.5 : -22, top: 0 }} /></View>
       <Text accessibilityRole="header" style={{ fontSize: compact ? 22 : 26, fontWeight: '800', color: purple }}>mera<Text style={{ color: '#ED7E28' }}>betta</Text><Text style={{ fontSize: compact ? 14 : 17 }}>.com</Text></Text>
     </View>
-    <Text style={{ fontSize: compact ? 9 : 10, color: '#655974' }}>Products, health & services for life after 55</Text>
+    <Text style={{ fontSize: compact ? 9 : 10, color: '#655974' }}>Care Beyond Age, Support Beyond Limit</Text>
   </View>;
 }
 
