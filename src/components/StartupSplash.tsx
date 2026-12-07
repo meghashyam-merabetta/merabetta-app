@@ -11,7 +11,7 @@ export function StartupSplash() {
       accessible
       accessibilityLabel="Merabetta is loading"
     >
-      <StatusBar style="dark" translucent backgroundColor="transparent" />
+      <StatusBar style="dark" />
     </ImageBackground>
   );
 }

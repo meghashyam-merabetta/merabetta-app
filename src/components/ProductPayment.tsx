@@ -22,6 +22,7 @@ export function ProductPayment({ order, onChanged }: { order: Order; onChanged: 
     const listener = AppState.addEventListener('change', state => { if (state === 'active') void refresh(); });
     return () => { active = false; clearInterval(timer); listener.remove(); };
   }, [order.id, pending]);
+  if (order.paymentStatus === 'Paid' && order.fulfillmentBlocked) return <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}><Text style={s.muted}>Payment was received and needs review. Please contact support with this order number.</Text></View>;
   if (order.paymentMethod === 'cod' || order.paymentStatus === 'Paid' || order.kind !== 'products') return null;
-  return <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}><Text style={s.muted}>{order.paymentStatus === 'Failed' ? 'Payment was unsuccessful. Your items remain in the cart. If money was debited, contact support before paying again.' : 'Payment confirmation is in progress. Your order updates automatically. If money was debited, please do not pay again.'}</Text></View>;
+  return <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}><Text style={s.muted}>{order.paymentStatus === 'Failed' ? 'Payment was unsuccessful and the order was cancelled. If money was debited, contact support before paying again.' : order.status === 'Cancelled' ? 'This order was cancelled after 48 hours. Payment verification continues. If money was debited, contact support before paying again.' : 'Payment confirmation is in progress. Pending orders are cancelled after 48 hours. If money was debited, please do not pay again.'}</Text></View>;
 }

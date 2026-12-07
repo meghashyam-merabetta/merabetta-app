@@ -29,6 +29,13 @@
         "buildType": "apk"
       }
     },
+    "android-preview": {
+      "extends": "preview",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_CUSTOMER_API_URL": "https://api.merabetta.com"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "env": {

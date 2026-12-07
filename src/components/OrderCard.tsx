@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { formatAddress } from "../services/recipients";
 import { ReportDownloads } from "./ReportDownloads";
 import { ProductPayment } from "./ProductPayment";
-import { PaymentReceipt } from './PaymentReceipt';
+import { OrderDocument } from './OrderDocument';
 import { BookingManage } from "./BookingManage";
 import { ShipmentTracking } from './ShipmentTracking';
 import { request } from "../services/customer-api";
@@ -24,6 +24,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
   const [reason, setReason] = useState("");
   const [cancelError, setCancelError] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const [documentRevision, setDocumentRevision] = useState(0);
   const [showAllItems, setShowAllItems] = useState(false);
   const status = orderStatusStyle(order.status);
   const statusColor = status.color;
@@ -78,8 +79,8 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
       </Pressable>
     </View>
     {expanded && <>
-      {!hasTests && <PaymentReceipt order={order} />}
-      {!hasTests && <ShipmentTracking order={order} />}
+      {!hasTests && <OrderDocument order={order} revision={documentRevision} />}
+      {!hasTests && <ShipmentTracking order={order} onDocumentChanged={() => setDocumentRevision(value => value + 1)} />}
       {hasTests && <BookingManage order={order} onChanged={onBookingChanged} />}
       {!!order.paymentStatus && order.paymentStatus.trim().toLowerCase() !== 'payment to redcliffe' && <Text style={[styles.muted, {paddingHorizontal:14,paddingBottom:12}]}>{order.paymentStatus}</Text>}
       <View style={styles.billing}><PriceSummary key={order.id} bill={savedBill} coupon={savedCoupon} labs={hasTests} collapsible /></View>

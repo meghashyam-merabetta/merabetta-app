@@ -20,7 +20,9 @@ export function onSessionExpired(listener: () => void) {
   expiredListeners.add(listener);
   return () => { expiredListeners.delete(listener); };
 }
-export class ApiError extends Error { constructor(message: string, public status: number) { super(message); } }
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public code?: string, public checkoutId?: string) { super(message); }
+}
 export async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   if (!base) throw new Error("Set EXPO_PUBLIC_CUSTOMER_API_URL for this app build.");
   if (Platform.OS !== "web" && !token) token = await SecureStore.getItemAsync(key);
@@ -40,7 +42,9 @@ export async function request<T>(path: string, method = "GET", body?: unknown): 
       await clearing;
     }
     const data = response.status === 204 ? undefined : await response.json();
-    if (!response.ok) throw new ApiError(data?.details?.[0]?.message || data?.error || "Request failed", response.status);
+    if (!response.ok) throw new ApiError(data?.details?.[0]?.message || data?.error || "Request failed", response.status,
+      typeof data?.code === 'string' ? data.code : undefined,
+      typeof data?.checkoutId === 'string' && /^MB(?:[0-9]{11}|[a-f0-9]{18})$/.test(data.checkoutId) ? data.checkoutId : undefined);
     return data as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;

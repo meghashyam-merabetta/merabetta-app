@@ -25,7 +25,7 @@ const labels: Record<string, string> = {
   unknown: 'Waiting for a tracking update',
 };
 
-export function ShipmentTracking({ order }: { order: Order }) {
+export function ShipmentTracking({ order, onDocumentChanged }: { order: Order; onDocumentChanged?: () => void }) {
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -38,6 +38,8 @@ export function ShipmentTracking({ order }: { order: Order }) {
   const [returnBusy, setReturnBusy] = useState(false);
   const [returnError, setReturnError] = useState('');
   const alive = useRef(true);
+  const documentChanged = useRef(onDocumentChanged); documentChanged.current = onDocumentChanged;
+  const lastTrackingStatus = useRef<string | null | undefined>(undefined);
   const eligible = !order.isTestOrder && !order.fulfillmentBlocked &&
     (order.paymentMethod === 'cod' || order.paymentStatus?.toLowerCase() === 'paid') &&
     /^MB(?:[0-9]{11}|[a-f0-9]{18})$/.test(order.id);
@@ -47,7 +49,13 @@ export function ShipmentTracking({ order }: { order: Order }) {
     setError('');
     try {
       const result = await request<Shipment>(`/orders/${encodeURIComponent(order.id)}/shipment`);
-      if (alive.current) setShipment(result);
+      if (alive.current) {
+        setShipment(result);
+        if (lastTrackingStatus.current !== result.tracking?.status) {
+          lastTrackingStatus.current = result.tracking?.status;
+          documentChanged.current?.();
+        }
+      }
     } catch {
       if (alive.current) setError('Tracking is temporarily unavailable. Please try again.');
     } finally {
@@ -125,7 +133,7 @@ export function ShipmentTracking({ order }: { order: Order }) {
         <TextInput accessibilityLabel="Reason for return" placeholder="Reason for return" value={reason} onChangeText={setReason} maxLength={500} style={styles.input} />
         <Pressable accessibilityRole="button" disabled={returnBusy || reason.trim().length < 3 || !Object.values(quantities).some(value => value > 0)} onPress={async () => {
           setReturnBusy(true); setReturnError('');
-          try { const result = await request<{ data: NonNullable<typeof returnData> }>(`/orders/${encodeURIComponent(order.id)}/return`, 'POST', { reason: reason.trim(), items: Object.entries(quantities).filter(([, quantity]) => quantity > 0).map(([id, quantity]) => ({ id, quantity })) }); if (alive.current) { setReturnData(result.data); setReturnOpen(false); } }
+          try { const result = await request<{ data: NonNullable<typeof returnData> }>(`/orders/${encodeURIComponent(order.id)}/return`, 'POST', { reason: reason.trim(), items: Object.entries(quantities).filter(([, quantity]) => quantity > 0).map(([id, quantity]) => ({ id, quantity })) }); if (alive.current) { setReturnData(result.data); setReturnOpen(false); documentChanged.current?.(); } }
           catch (e) { if (alive.current) setReturnError(e instanceof Error ? e.message : 'Could not request return.'); }
           finally { if (alive.current) setReturnBusy(false); }
         }} style={styles.action}><Text style={styles.link}>{returnBusy ? 'Submitting...' : 'Submit return request'}</Text></Pressable>

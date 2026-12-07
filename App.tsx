@@ -5,7 +5,7 @@ import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './src/
 import { HomeAddressPicker } from './src/components/HomeAddressPicker';
 import { PaymentScreen } from './src/components/PaymentScreen';
 import { newestOrdersFirst } from './src/services/order-presentation';
-import { PaymentReceipt } from './src/components/PaymentReceipt';
+import { OrderDocument } from './src/components/OrderDocument';
 import { ProductFilters, type ProductSort } from './src/components/ProductFilters';
 import { HomeSearch } from './src/components/HomeSearch';
 import { ActiveCoupons } from './src/components/ActiveCoupons';
@@ -23,13 +23,14 @@ import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from 'expo-linear-gradient';
 import { ProductDetails } from "./src/components/ProductDetails";
 import { openPayment } from './src/services/payment-browser';
+import { openRazorpayPayment, requireRazorpayNativeModule, type RazorpayLaunch } from './src/services/razorpay-payment';
 import { PriceSummary } from "./src/components/PriceSummary";
 import { CouponPicker } from "./src/components/CouponPicker";
 import type { Coupon } from "./src/services/commerce";
 import { LabCheckout, CollectionSelection } from "./src/components/LabCheckout";
 import { RedcliffeParameters } from "./src/components/RedcliffeParameters";
 import { TestCard, TestDetails } from "./src/components/TestPresentation";
-import { request } from "./src/services/customer-api";
+import { ApiError, request } from "./src/services/customer-api";
 import type { Order } from "./src/services/store";
 import { OrderCard } from "./src/components/OrderCard";
 import { OrderFilters } from "./src/components/OrderFilters";
@@ -154,6 +155,7 @@ function Main() {
   const homeCategoryHeight = 52;
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"online" | "cod">("online");
+  const paymentProvider = 'razorpay' as const;
   const [accountBusy, setAccountBusy] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
@@ -164,6 +166,7 @@ function Main() {
   useEffect(() => { checkoutScroll.current?.scrollTo({ y: 0, animated: false }); }, [labStep]);
   const bookingKey = useRef("");
   const bookingFingerprint = useRef("");
+  const cartAppliedOrders = useRef(new Set<string>());
   const [productCoupon, setProductCoupon] = useState<Coupon | null>(null);
   const [labCoupon, setLabCoupon] = useState<Coupon | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -248,9 +251,7 @@ function Main() {
         const {data}=await request<{data:Order[]}>("/orders");
         if(active)update(p=>{
           if(p.user?.id!==state.user?.id)return p;
-          let cart=p.cart;
-          for(const order of data)if(order.paymentStatus==="Paid" && p.orders.some(old=>old.id===order.id && old.paymentStatus!=="Paid"))cart=removePurchased(cart,order.items);
-          return {...p,cart,orders:[...data,...p.orders.filter(o=>!data.some(d=>d.id===o.id))]};
+          return {...p,orders:[...data,...p.orders.filter(o=>!data.some(d=>d.id===o.id))]};
         });
       }catch(e){if(active && page==="My Orders")setToast(e instanceof Error?e.message:"Could not refresh orders.");}
       finally{refreshing=false;}
@@ -464,27 +465,46 @@ function Main() {
   const startProductPayment = async () => {
     if (placingRef.current) return;
     const problem=checkoutProblem(); if(problem){setError(problem);return;}
+    if (paymentMethod === 'online' && paymentProvider === 'razorpay' && Platform.OS !== 'web') {
+      try { requireRazorpayNativeModule(); }
+      catch (e) { setPaymentOpen(false); setError(e instanceof Error ? e.message : 'Razorpay is unavailable in this app build.'); return; }
+    }
     placingRef.current=true;setPlacing(true);setError("");setPaymentOpen(false);
     try {
-      const body={paymentMethod,items:cartItems.map(p=>({id:p.id,quantity:p.quantity})),address:recipientSnapshot(recipientDraft).address,notes:recipientDraft.notes,couponCode:productCoupon?.code};
+      const body={paymentMethod,...(paymentMethod === 'online' && Platform.OS !== 'web' ? { paymentProvider } : {}),items:cartItems.map(p=>({id:p.id,quantity:p.quantity})),address:recipientSnapshot(recipientDraft).address,notes:recipientDraft.notes,couponCode:productCoupon?.code};
       const fingerprint=JSON.stringify(body);
       if(bookingFingerprint.current!==fingerprint){bookingFingerprint.current=fingerprint;bookingKey.current="product-"+Date.now()+"-"+Math.random().toString(36).slice(2);}
-      const order=await request<Order>("/orders","POST",{...body,requestKey:bookingKey.current});
-      // Keep the attempt visible while the server reconciles its payment.
-      update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:order.paymentMethod === "cod" || order.paymentStatus === "Paid" ? p.orders : [order,...p.orders.filter(o=>o.id!==order.id)]}));
+      const order=await request<Order & { paymentProvider?: 'hdfc' | 'razorpay'; razorpay?: RazorpayLaunch }>("/orders","POST",{...body,requestKey:bookingKey.current});
+      if (order.status === 'Cancelled') {
+        bookingFingerprint.current=''; bookingKey.current='';
+        setError('This checkout was cancelled. Please start a new payment. If money was debited, contact support before paying again.');
+        return;
+      }
+      // Do not empty the cart merely because the gateway session was created.
+      const markPending = (pending: Order) => {
+        const clearCart = !cartAppliedOrders.current.has(pending.id);
+        cartAppliedOrders.current.add(pending.id);
+        update(p=>p.user?.id !== state.user?.id ? p : ({...p,
+          cart: clearCart ? removePurchased(p.cart, pending.items) : p.cart,
+          orders:[pending,...p.orders.filter(o=>o.id!==pending.id)]}));
+      };
       const finish = (confirmed: Order) => {
-        update(p=>p.user?.id !== state.user?.id ? p : ({...p,cart:p.orders.some(o=>o.id===confirmed.id && (o.paymentStatus==="Paid" || o.paymentMethod==="cod")) ? p.cart : removePurchased(p.cart,confirmed.items),orders:[confirmed,...p.orders.filter(o=>o.id!==confirmed.id)]}));
+        const clearCart = !confirmed.fulfillmentBlocked && !cartAppliedOrders.current.has(confirmed.id);
+        if (clearCart) cartAppliedOrders.current.add(confirmed.id);
+        update(p=>p.user?.id !== state.user?.id ? p : ({...p,cart:clearCart ? removePurchased(p.cart,confirmed.items) : p.cart,orders:[confirmed,...p.orders.filter(o=>o.id!==confirmed.id)]}));
         setProductCoupon(null); bookingFingerprint.current=''; bookingKey.current='';
         setOrderSection("Products");setOrderFilter("All Orders");setStack([{page:"Order Confirmed",id:confirmed.id}]);
       };
       if(order.paymentMethod === 'cod' || order.paymentStatus === 'Paid') { finish(order); return; }
       switchTab("Home");
-      if(!order.paymentUrl) { setStack([{page:"Order Confirmed",id:order.id}]); return; }
+      if(order.paymentProvider === 'razorpay' && !order.razorpay) { markPending(order); setStack([{page:"Order Confirmed",id:order.id}]); return; }
+      if(order.paymentProvider !== 'razorpay' && !order.paymentUrl) { markPending(order); setStack([{page:"Order Confirmed",id:order.id}]); return; }
       setVerifyingPayment(true);
       try {
-        await openPayment(order.paymentUrl, order.paymentReturnUrl, order.id);
-        const awaiting: Order = { ...order, paymentStatus: 'Awaiting confirmation', status: 'Awaiting confirmation' };
-        update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:p.orders.map(existing=>existing.id===order.id?awaiting:existing)}));
+        if (order.paymentProvider === 'razorpay' && order.razorpay) {
+          const confirmed = await openRazorpayPayment(order.id, order.razorpay);
+          if (confirmed.paymentStatus === 'Paid') { finish(confirmed); return; }
+        } else if (order.paymentUrl) await openPayment(order.paymentUrl, order.paymentReturnUrl, order.id);
         let refreshed: Order | undefined;
         for (let attempt = 0; attempt < 4; attempt++) {
           if (attempt) await new Promise(resolve => setTimeout(resolve, 3000));
@@ -493,20 +513,32 @@ function Main() {
           if (refreshed.paymentStatus === 'Paid' || refreshed.paymentStatus === 'Failed') break;
         }
         if (!refreshed) {
+          markPending({ ...order, paymentStatus: 'Awaiting confirmation', status: 'Payment pending' });
           setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]);
           return;
         }
         if(refreshed.paymentStatus === 'Paid') { finish(refreshed); return; }
-        update(p=>p.user?.id !== state.user?.id ? p : ({...p,orders:p.orders.map(existing=>existing.id===refreshed.id?refreshed:existing)}));
+        markPending(refreshed);
         if(refreshed.paymentStatus === 'Failed') {
           bookingFingerprint.current=''; bookingKey.current='';
-          notify("Payment failed. Your products are still in the cart.");
+          notify("Payment failed and the order was cancelled.");
         } else notify("Payment confirmation is pending. Your order will update automatically.");
         setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]);
         return;
-      } catch { setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]); return; }
+      } catch { markPending({ ...order, paymentStatus: 'Awaiting confirmation', status: 'Payment pending' }); notify("Payment was not completed or could not be confirmed. Check this order before retrying."); setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]); return; }
       switchTab("Home");
-    } catch(e){setError(e instanceof Error?e.message:"Could not start payment. Your cart is unchanged.");setPaymentOpen(false);}
+    } catch(e){
+      if (e instanceof ApiError && e.code === 'checkout_provider_conflict' && e.checkoutId) {
+        try {
+          const existing = await request<Order>('/orders/' + e.checkoutId);
+          update(p => p.user?.id !== state.user?.id ? p : ({ ...p, orders: [existing, ...p.orders.filter(o => o.id !== existing.id)] }));
+          setOrderSection('Products'); setOrderFilter('All Orders'); setStack([{ page: 'Order Confirmed', id: existing.id }]);
+          notify('A previous payment is being checked. Please check its status before paying again.');
+          return;
+        } catch { /* Leave the API error visible if the earlier checkout cannot be loaded. */ }
+      }
+      setError(e instanceof Error?e.message:"Could not start payment. Your cart is unchanged.");setPaymentOpen(false);
+    }
     finally{placingRef.current=false;setPlacing(false);setVerifyingPayment(false);}
   };
 
@@ -1054,7 +1086,7 @@ function Main() {
           {matchingOrders.length ? (
             matchingOrders
               .map((o) => (
-                <OrderCard key={o.id} order={o} catalog={catalog} onBookingChanged={order => update(p => ({...p, cart: order.kind === "products" && order.paymentStatus === "Paid" && p.orders.find(x=>x.id===order.id)?.paymentStatus !== "Paid" ? removePurchased(p.cart, order.items) : p.cart, orders:p.orders.map(x => x.id === order.id ? order : x)}))} onCancel={() => {
+                <OrderCard key={o.id} order={o} catalog={catalog} onBookingChanged={order => update(p => ({...p, orders:p.orders.map(x => x.id === order.id ? order : x)}))} onCancel={() => {
                   update(p => ({ ...p, orders: p.orders.map(x => x.id === o.id ? { ...x, status: "Cancelled" } : x) }));
                   notify("Demo order cancelled");
                 }} />
@@ -1100,7 +1132,7 @@ function Main() {
             onSaveForLater={setSaveForLater}
           />
 
-          <Card><Text style={s.heading}>{cartSection === "Labs" ? "Payment after booking" : "HDFC secure payment"}</Text><Text style={s.muted}>{cartSection === "Labs" ? "You will receive payment information shortly after your booking is created." : "Choose online payment or Cash on Delivery. Online orders are confirmed only after successful payment."}</Text></Card>
+          <Card><Text style={s.heading}>{cartSection === "Labs" ? "Payment after booking" : "Secure payment"}</Text><Text style={s.muted}>{cartSection === "Labs" ? "You will receive payment information shortly after your booking is created." : "Choose online payment or Cash on Delivery. Online orders are confirmed only after successful payment."}</Text></Card>
           {couponPicker()}
           {summary()}
           {error.length > 0 && <Text style={s.error}>{error}</Text>}
@@ -1126,7 +1158,6 @@ function Main() {
     if (page === "Order Confirmed" && state.orders.find(o => o.id === route?.id)?.kind === 'products') {
       const result = state.orders.find(o => o.id === route?.id)!;
       return <PaymentResult order={result} onOrders={() => { setOrderSection('Products'); setOrderFilter('All Orders'); setStack([{page:'My Orders'}]); }} onChanged={order => update(p => ({...p,
-        cart: order.paymentStatus === 'Paid' && p.orders.find(o => o.id === order.id)?.paymentStatus !== 'Paid' ? removePurchased(p.cart, order.items) : p.cart,
         orders: p.orders.map(o => o.id === order.id ? order : o),
       }))} />;
     }
@@ -1146,7 +1177,7 @@ function Main() {
           </Text>
           {state.orders.find(o => o.id === route?.id)?.kind === 'products' && <>
             <Text style={s.heading}>Amount: INR {(state.orders.find(o => o.id === route?.id)?.total || 0).toFixed(2)}</Text>
-            <PaymentReceipt order={state.orders.find(o => o.id === route?.id)!} />
+            <OrderDocument order={state.orders.find(o => o.id === route?.id)!} />
           </>}
           {state.orders.find((o) => o.id === route?.id)?.recipient && (
             <Card style={{ alignSelf: "stretch" }}>
