@@ -159,6 +159,7 @@ function Main() {
   const [accountBusy, setAccountBusy] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
+  const paymentDismissResolver = useRef<(() => void) | null>(null);
   const placingRef = useRef(false);
   const checkoutScroll = useRef<ScrollView>(null);
   const scrollOffset = useRef(0);
@@ -302,7 +303,7 @@ function Main() {
         return true;
       }
       if (tab !== "Home") {
-        switchTab("Home");
+  
         return true;
       }
       return false;
@@ -469,12 +470,28 @@ function Main() {
       try { requireRazorpayNativeModule(); }
       catch (e) { setPaymentOpen(false); setError(e instanceof Error ? e.message : 'Razorpay is unavailable in this app build.'); return; }
     }
-    placingRef.current=true;setPlacing(true);setError("");setPaymentOpen(false);
+    placingRef.current=true;setPlacing(true);setError("");
+    const modalDismissed = Platform.OS === "ios" && paymentOpen ? new Promise<void>(resolve => { paymentDismissResolver.current = resolve; }) : Promise.resolve();
+    setPaymentOpen(false);
     try {
+      await modalDismissed;
       const body={paymentMethod,...(paymentMethod === 'online' && Platform.OS !== 'web' ? { paymentProvider } : {}),items:cartItems.map(p=>({id:p.id,quantity:p.quantity})),address:recipientSnapshot(recipientDraft).address,notes:recipientDraft.notes,couponCode:productCoupon?.code};
       const fingerprint=JSON.stringify(body);
       if(bookingFingerprint.current!==fingerprint){bookingFingerprint.current=fingerprint;bookingKey.current="product-"+Date.now()+"-"+Math.random().toString(36).slice(2);}
-      const order=await request<Order & { paymentProvider?: 'hdfc' | 'razorpay'; razorpay?: RazorpayLaunch }>("/orders","POST",{...body,requestKey:bookingKey.current});
+      const orderRequest={...body,requestKey:bookingKey.current};
+      let order=await request<Order & { paymentProvider?: 'hdfc' | 'razorpay'; razorpay?: RazorpayLaunch }>("/orders","POST",orderRequest);
+      // The API can return 202 while another idempotent request is still creating the gateway session.
+      // Retry that same order request briefly before treating a missing launch payload as pending.
+      if(paymentMethod==='online' && order.status!=='Cancelled' && order.paymentStatus!=='Paid' && !order.razorpay && !order.paymentUrl) {
+        for(let attempt=0;attempt<8 && !order.razorpay && !order.paymentUrl;attempt++) {
+          await new Promise(resolve=>setTimeout(resolve,1000));
+          order=await request<Order & { paymentProvider?: 'hdfc' | 'razorpay'; razorpay?: RazorpayLaunch }>("/orders","POST",orderRequest);
+          if(order.status==='Cancelled' || order.paymentStatus==='Failed' || order.paymentStatus==='Paid') break;
+        }
+        if(order.status!=='Cancelled' && order.paymentStatus!=='Failed' && order.paymentStatus!=='Paid' && !order.razorpay && !order.paymentUrl) {
+          throw new Error('Payment gateway did not return a checkout. Check this order before retrying.');
+        }
+      }
       if (order.status === 'Cancelled') {
         bookingFingerprint.current=''; bookingKey.current='';
         setError('This checkout was cancelled. Please start a new payment. If money was debited, contact support before paying again.');
@@ -482,8 +499,8 @@ function Main() {
       }
       // Do not empty the cart merely because the gateway session was created.
       const markPending = (pending: Order) => {
-        const clearCart = !cartAppliedOrders.current.has(pending.id);
-        cartAppliedOrders.current.add(pending.id);
+        const clearCart = false;
+        // Preserve cart until payment is confirmed.
         update(p=>p.user?.id !== state.user?.id ? p : ({...p,
           cart: clearCart ? removePurchased(p.cart, pending.items) : p.cart,
           orders:[pending,...p.orders.filter(o=>o.id!==pending.id)]}));
@@ -496,15 +513,16 @@ function Main() {
         setOrderSection("Products");setOrderFilter("All Orders");setStack([{page:"Order Confirmed",id:confirmed.id}]);
       };
       if(order.paymentMethod === 'cod' || order.paymentStatus === 'Paid') { finish(order); return; }
-      switchTab("Home");
-      if(order.paymentProvider === 'razorpay' && !order.razorpay) { markPending(order); setStack([{page:"Order Confirmed",id:order.id}]); return; }
-      if(order.paymentProvider !== 'razorpay' && !order.paymentUrl) { markPending(order); setStack([{page:"Order Confirmed",id:order.id}]); return; }
-      setVerifyingPayment(true);
+
+      if(order.paymentProvider === 'razorpay' && !order.razorpay) { throw new Error("Payment checkout is not ready. Please try again."); }
+      if(order.paymentProvider !== 'razorpay' && !order.paymentUrl) { throw new Error("Payment checkout is not ready. Please try again."); }
+
       try {
         if (order.paymentProvider === 'razorpay' && order.razorpay) {
-          const confirmed = await openRazorpayPayment(order.id, order.razorpay);
+          const confirmed = await openRazorpayPayment(order.id, order.razorpay, () => setVerifyingPayment(true));
           if (confirmed.paymentStatus === 'Paid') { finish(confirmed); return; }
         } else if (order.paymentUrl) await openPayment(order.paymentUrl, order.paymentReturnUrl, order.id);
+        setVerifyingPayment(true);
         let refreshed: Order | undefined;
         for (let attempt = 0; attempt < 4; attempt++) {
           if (attempt) await new Promise(resolve => setTimeout(resolve, 3000));
@@ -526,7 +544,7 @@ function Main() {
         setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]);
         return;
       } catch { markPending({ ...order, paymentStatus: 'Awaiting confirmation', status: 'Payment pending' }); notify("Payment was not completed or could not be confirmed. Check this order before retrying."); setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]); return; }
-      switchTab("Home");
+
     } catch(e){
       if (e instanceof ApiError && e.code === 'checkout_provider_conflict' && e.checkoutId) {
         try {
@@ -1814,7 +1832,7 @@ Phone: +91 89991 88267
                 </Text>
               </View>
             )}
-            <Modal visible={paymentOpen} transparent animationType="fade" onRequestClose={()=>{if(!placing)setPaymentOpen(false);}}><View style={s.modal}><Card>
+            <Modal visible={paymentOpen} onDismiss={() => { paymentDismissResolver.current?.(); paymentDismissResolver.current = null; }} transparent animationType="fade" onRequestClose={()=>{if(!placing)setPaymentOpen(false);}}><View style={s.modal}><Card>
               <Text style={s.title}>Choose payment method</Text><Text style={s.heading}>Amount: Rs. {bill.total}</Text>
               {([{value:'cod',title:'Cash on Delivery',description:'Pay when your order is delivered.'},{value:'online',title:'Pay Online',description:'Pay securely with UPI, card or net banking.'}] as const).map(method=><Pressable key={method.value} accessibilityRole="radio" accessibilityState={{checked:paymentMethod===method.value,disabled:placing}} disabled={placing} onPress={()=>setPaymentMethod(method.value)} style={[s.row,{padding:16,borderRadius:14,borderWidth:1,borderColor:paymentMethod===method.value?colors.purple:colors.line,backgroundColor:paymentMethod===method.value?colors.lavenderLight:colors.surface}]}><Icon name={paymentMethod===method.value?'radio-button-on':'radio-button-off'} color={colors.purple}/><View style={{flex:1,gap:4}}><Text style={s.heading}>{method.title}</Text><Text style={s.tiny}>{method.description}</Text></View></Pressable>)}
               <Button loading={placing} label={paymentMethod==='cod'?'Place COD order':'Continue to payment'} onPress={startProductPayment}/><Button secondary disabled={placing} label="Back" onPress={()=>setPaymentOpen(false)}/>

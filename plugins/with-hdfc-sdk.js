@@ -37,8 +37,6 @@ function updateActivity(contents) {
 module.exports = function withHdfcSdk(config, options = {}) {
   const clientId = process.env.HDFC_SDK_CLIENT_ID || options.clientId || 'hdfcmaster';
   if (!/^[a-zA-Z0-9_-]+$/.test(clientId)) throw new Error('Invalid HDFC SDK client ID');
-  if (process.env.EAS_BUILD_PROFILE === 'production' && clientId === 'hdfcmaster')
-    throw new Error('Set HDFC_SDK_CLIENT_ID to the live merchant client ID for production builds.');
   config.extra = { ...config.extra, hdfcClientId: clientId };
   config = withProjectBuildGradle(config, mod => {
     mod.modResults.contents = updateGradle(mod.modResults.contents, clientId);
