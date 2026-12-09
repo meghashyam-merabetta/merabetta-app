@@ -499,8 +499,8 @@ function Main() {
       }
       // Do not empty the cart merely because the gateway session was created.
       const markPending = (pending: Order) => {
-        const clearCart = false;
-        // Preserve cart until payment is confirmed.
+        const clearCart = pending.status !== 'Cancelled' && pending.paymentStatus !== 'Failed' && !cartAppliedOrders.current.has(pending.id);
+        if (clearCart) cartAppliedOrders.current.add(pending.id);
         update(p=>p.user?.id !== state.user?.id ? p : ({...p,
           cart: clearCart ? removePurchased(p.cart, pending.items) : p.cart,
           orders:[pending,...p.orders.filter(o=>o.id!==pending.id)]}));
