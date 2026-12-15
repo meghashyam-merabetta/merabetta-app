@@ -10,6 +10,24 @@ import { brandGradient, colors, s } from '../theme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { labVisual } from '../services/lab-visuals';
 
+function useHealthiansDetails(product: Product, enabled = true) {
+  const [loaded, setLoaded] = useState<{ key: string; details: Partial<Product> } | null>(null);
+  const key = `${product.labId}:${product.packageCode}`;
+  useEffect(() => {
+    let active = true;
+    if (enabled && product.labId === 'healthians' && product.packageCode) {
+      loadLabParameters(product.packageCode, product.labId).then(response => {
+        if (!active || !response.details) return;
+        const { description, fasting, reportTime, recommendedAge, recommendedGender, sampleType } = response.details;
+        const details = Object.fromEntries(Object.entries({ description, fasting, reportTime, recommendedAge, recommendedGender, sampleType }).filter(([, value]) => !!value));
+        setLoaded({ key, details });
+      }).catch(() => { /* Retain master data when detail lookup fails. */ });
+    }
+    return () => { active = false; };
+  }, [key, product.packageCode, product.labId, enabled]);
+  return loaded?.key === key ? { ...product, ...loaded.details } : product;
+}
+
 function TestRail({ test }: { test: Product }) {
   const kind = test.catalogType === 'package' ? 'PACKAGE' : 'TEST';
   const visual = labVisual(test.name, test.category);
@@ -23,6 +41,7 @@ function TestRail({ test }: { test: Product }) {
 }
 
 function Price({ test }: { test: Product }) {
+  if (test.priceAvailable === false) return <Text style={styles.infoLabel}>Price unavailable</Text>;
   const saving = Math.max(0, test.mrp - test.price);
   return <View style={{ gap: 3, flexShrink: 1, minWidth: 0 }}>
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.price}>
@@ -35,18 +54,19 @@ function Price({ test }: { test: Product }) {
 
 type Props = { product: Product; onAdd: () => void; inCart: boolean; onCart: () => void };
 
-export function TestCard({ product: test, onOpen, onAdd, inCart, onCart }: Props & { onOpen: () => void }) {
+export function TestCard({ product, onOpen, onAdd, inCart, onCart }: Props & { onOpen: () => void }) {
   const [quickInfo, setQuickInfo] = useState(false);
+  const test = useHealthiansDetails(product, quickInfo);
   const [parameterCount, setParameterCount] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
     setParameterCount(null);
-    if (test.packageCode) loadLabParameters(test.packageCode)
+    if (test.packageCode && !(test.labId === 'healthians' && test.parameters)) loadLabParameters(test.packageCode, test.labId)
       .then(response => { if (active) setParameterCount(labParameterCount(response)); })
       .catch(() => { /* Keep the count unknown instead of displaying stale catalogue data. */ });
     return () => { active = false; };
-  }, [test.packageCode]);
-  const count = test.packageCode ? parameterCount : test.parameters;
+  }, [test.packageCode, test.labId]);
+  const count = test.packageCode ? parameterCount ?? (test.parameters || null) : test.parameters;
   return <View style={[styles.cardShell, inCart && styles.selectedCard]}>
     <View style={styles.testCard}>
     <View style={styles.listRow}>
@@ -67,8 +87,8 @@ export function TestCard({ product: test, onOpen, onAdd, inCart, onCart }: Props
       </View>
       <View style={styles.listPrice}>
         <Price test={test} />
-        <Pressable accessibilityRole="button" accessibilityLabel={inCart ? 'View labs cart' : `Add ${test.name} to cart`} onPress={inCart ? onCart : onAdd} style={({ pressed }) => [styles.addButton, styles.listAddButton, pressed && styles.pressed]}>
-          <Icon name="cart-outline" size={15} color={colors.onOrange} /><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.addText}>{inCart ? 'View cart' : 'Add to cart'}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={inCart ? 'View labs cart' : `Add ${test.name} to cart`} disabled={!inCart && test.priceAvailable === false} accessibilityState={{ disabled: !inCart && test.priceAvailable === false }} onPress={inCart ? onCart : onAdd} style={({ pressed }) => [styles.addButton, styles.listAddButton, pressed && styles.pressed]}>
+          <Icon name="cart-outline" size={15} color={colors.onOrange} /><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.addText}>{inCart ? 'View cart' : test.priceAvailable === false ? 'Unavailable' : 'Add to cart'}</Text>
         </Pressable>
       </View>
     </View>
@@ -81,7 +101,8 @@ export function TestCard({ product: test, onOpen, onAdd, inCart, onCart }: Props
   </View>;
 }
 
-export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollection, onInfo }: Props & { homeCollection: boolean; onInfo: (page: string) => void }) {
+export function TestDetails({ product, onAdd, inCart, onCart, homeCollection, onInfo }: Props & { homeCollection: boolean; onInfo: (page: string) => void }) {
+  const test = useHealthiansDetails(product);
   const [included, setIncluded] = useState(true);
   const [showParameters, setShowParameters] = useState(false);
   const [parameterCount, setParameterCount] = useState<number | null>(null);
@@ -92,15 +113,15 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
       <View style={styles.testCard}>
         <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.detailHero}>
           {bloodIllustration ? <Image source={require('../../assets/images/lab-blood-tube.png')} resizeMode="contain" style={styles.detailHeroImage} /> : <View pointerEvents="none" style={[styles.detailHeroSymbol, { backgroundColor: visual.background }]}><MaterialCommunityIcons name={visual.icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']} size={55} color={visual.foreground} /></View>}
-          <View style={styles.detailHeroIcon}><Icon name="flask-outline" size={24} color={colors.purple} /><View><Text style={styles.heroLabel}>MERABETTA</Text><Text style={styles.heroPowered}>powered by redcliffe</Text></View></View>
+          <View style={styles.detailHeroIcon}><Icon name="flask-outline" size={24} color={colors.purple} /><View><Text style={styles.heroLabel}>{test.labId === 'healthians' ? 'HEALTHIANS' : 'MERABETTA'}</Text><Text style={styles.heroPowered}>{test.labId === 'healthians' ? 'home diagnostics' : 'powered by redcliffe'}</Text></View></View>
           <Text accessibilityRole="header" style={[styles.name, styles.detailName, { color: '#FFFFFF', maxWidth: '68%' }]}>{test.name}</Text>
           {!!test.subtitle && test.subtitle !== test.name && <Text style={[styles.body, { color: '#F4E8F9', maxWidth: '68%' }]}>{test.subtitle}</Text>}
           <View style={styles.heroFacts}><Icon name="home-outline" size={18} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>{homeCollection ? 'Home sample collection' : 'Lab collection'}</Text></View>
         </LinearGradient>
         <View style={styles.ticketFooter}>
           <View style={{ gap: 5 }}><Price test={test} /><Text style={styles.infoLabel}>Inclusive of all taxes</Text></View>
-          <Pressable accessibilityRole="button" accessibilityLabel={inCart ? 'View labs cart' : `Add ${test.name} to cart`} onPress={inCart ? onCart : onAdd} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
-            <Text style={styles.addText}>{inCart ? 'View cart' : 'Add to cart'}</Text><Icon name="arrow-forward" size={17} color={colors.onOrange} />
+          <Pressable accessibilityRole="button" accessibilityLabel={inCart ? 'View labs cart' : `Add ${test.name} to cart`} disabled={!inCart && test.priceAvailable === false} accessibilityState={{ disabled: !inCart && test.priceAvailable === false }} onPress={inCart ? onCart : onAdd} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
+            <Text style={styles.addText}>{inCart ? 'View cart' : test.priceAvailable === false ? 'Unavailable' : 'Add to cart'}</Text><Icon name="arrow-forward" size={17} color={colors.onOrange} />
           </Pressable>
         </View>
         {inCart && <View accessibilityLiveRegion="polite" style={styles.added}><Icon name="checkmark-circle" color={colors.purple} size={17} /><Text style={styles.link}>Added to your cart · Ready to book</Text></View>}
@@ -145,16 +166,17 @@ export function TestDetails({ product: test, onAdd, inCart, onCart, homeCollecti
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator>
-            {showParameters && (test.packageCode ? <RedcliffeParameters code={test.packageCode} name={test.name} onCount={setParameterCount} /> : <Text style={styles.body}>Confirm parameters with the lab.</Text>)}
+            {showParameters && (test.packageCode ? <RedcliffeParameters code={test.packageCode} name={test.name} labId={test.labId} onCount={setParameterCount} /> : <Text style={styles.body}>Confirm parameters with the lab.</Text>)}
           </ScrollView>
         </View>
       </View>
     </Modal>
+    {!!test.description && <Card style={styles.detailSection}><Text style={s.heading}>About this test</Text><Text style={styles.body}>{test.description}</Text></Card>}
     <Card style={styles.detailSection}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: included }} onPress={() => setIncluded(value => !value)} style={{ ...s.between, minHeight: 48 }}>
         <Text style={s.heading}>Included Tests</Text><Icon name={included ? 'chevron-up' : 'chevron-down'} color={colors.purple} />
       </Pressable>
-      {included && (test.packageCode ? <RedcliffeParameters code={test.packageCode} name={test.name} mode="tests" onCount={setParameterCount} /> : <Text style={styles.body}>Confirm included tests with the lab.</Text>)}
+      {included && (test.packageCode ? <RedcliffeParameters code={test.packageCode} name={test.name} labId={test.labId} mode="tests" onCount={setParameterCount} /> : <Text style={styles.body}>Confirm included tests with the lab.</Text>)}
     </Card>
     <Card style={styles.detailSection}>
       <Text accessibilityRole="header" style={s.heading}>Need more information?</Text>

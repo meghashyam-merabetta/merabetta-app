@@ -31,6 +31,7 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
   selection: CollectionSelection; onSelectionChange: (selection: CollectionSelection) => void;
   busy: boolean; error: string; onBook: () => void; onCart: () => void;
 }) {
+  const { pricingSettings } = useCatalog();
   const [datesLoading, setDatesLoading] = useState(true);
   const [dates, setDates] = useState<string[]>([]);
   const [slotResult, setSlotResult] = useState<{ key: string; slots: Day["slots"]; serviceable: boolean; message: string } | null>(null);
@@ -42,8 +43,12 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
   const notifiedLocation = useRef("");
   const date = selection.collectionDate || dates[0] || "";
   const location = recipient.address.location;
+  const provider = items[0]?.labId || 'redcliffe';
+  const healthiansDealIds = items.map(item => item.packageCode).filter((code): code is string => !!code);
+  const healthiansDealIdsKey = healthiansDealIds.join(',');
+  const slotAmount = totals(items, coupon, 'labs', pricingSettings).total;
   const locationKey = location ? location.latitude + ":" + location.longitude : "";
-  const requestKey = date + ":" + locationKey;
+  const requestKey = [date, locationKey, provider, healthiansDealIdsKey, slotAmount].join(":");
   const previousLocation = useRef(locationKey);
   useEffect(() => {
     if (previousLocation.current !== locationKey) {
@@ -55,19 +60,34 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
   useEffect(() => {
     let active = true;
     setDatesLoading(true);
-    request<{ dates: string[] }>("/redcliffe/dates").then(data => { if (active) setDates(data.dates); }).catch(e => { if (active) setSlotsError(e.message); }).finally(() => { if (active) setDatesLoading(false); });
+    const loadDates = provider === 'healthians'
+      ? Promise.resolve({ dates: Array.from({ length: 8 }, (_, index) => {
+          const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+          const value = new Date(`${today}T00:00:00Z`);
+          value.setUTCDate(value.getUTCDate() + index);
+          return value.toISOString().slice(0, 10);
+        }) })
+      : request<{ dates: string[] }>("/redcliffe/dates");
+    loadDates.then(data => { if (active) setDates(data.dates); }).catch(e => { if (active) setSlotsError(e.message); }).finally(() => { if (active) setDatesLoading(false); });
     return () => { active = false; };
-  }, [reload]);
+  }, [reload, provider]);
   useEffect(() => {
     let active = true;
     if (!date || !location || step < 2 || busy) return;
     const load = async () => {
       setSlotsLoading(true); setSlotsError("");
       try {
-        const data = await request<{ slots: Day["slots"]; serviceable: boolean; message: string }>(
-          "/redcliffe/slots?collectionDate=" + encodeURIComponent(date) + "&latitude=" + location.latitude + "&longitude=" + location.longitude);
+        const data = provider === 'healthians'
+          ? await request<{ slots: Day["slots"]; serviceable: boolean; message?: string }>("/healthians/slots", "POST", {
+              date, latitude: location.latitude, longitude: location.longitude,
+              postalCode: recipient.address.postalCode,
+              amount: slotAmount,
+              dealIds: healthiansDealIdsKey.split(',').filter(Boolean),
+            })
+          : await request<{ slots: Day["slots"]; serviceable: boolean; message: string }>(
+              "/redcliffe/slots?collectionDate=" + encodeURIComponent(date) + "&latitude=" + location.latitude + "&longitude=" + location.longitude);
         if (!active) return;
-        setSlotResult({ ...data, key: requestKey });
+        setSlotResult({ ...data, message: data.message || '', key: requestKey });
         if (!data.serviceable && notifiedLocation.current !== locationKey) { notifiedLocation.current = locationKey; setServiceModal(true); }
       } catch (e) { if (active) {
         const message = e instanceof Error ? e.message : "Could not check slots.";
@@ -81,18 +101,17 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
     };
     load(); const timer = setInterval(load, 60000);
     return () => { active = false; clearInterval(timer); };
-  }, [date, locationKey, reload, step >= 2, busy]);
+  }, [date, locationKey, reload, step >= 2, busy, provider, recipient.address.postalCode, healthiansDealIdsKey, slotAmount]);
   const days: Day[] = dates.map(value => ({ date: value, slots: slotResult?.key === requestKey && value === date ? slotResult.slots : [] }));
   const day = days.find(day => day.date === date);
   const slot = day?.slots.find(slot => slot.id === selection.slotId && slot.available);
-  const { pricingSettings } = useCatalog();
   const bill = totals(items, coupon, "labs", pricingSettings);
 
   const changeStep = (next: number) => { setValidation(""); onStepChange(next); };
   const next = () => {
     const problem = !items.length ? "Add at least one test to continue." : step === 1
       ? (!saved.some(member => member.id === recipient.id) ? "Select a saved family member." : personError(recipient))
-      : step === 2 ? addressError(recipient.address) || (!recipient.address.location ? "Select an area / locality for this address." : "") || (!recipient.address.landmark?.trim() ? "Add a nearby landmark to your collection address." : "") || (!slot ? "Choose an available collection date and time." : "") : "";
+      : step === 2 ? addressError(recipient.address) || (!recipient.address.location ? "Select an area / locality for this address." : "") || (provider === 'redcliffe' && !recipient.address.landmark?.trim() ? "Add a nearby landmark to your collection address." : "") || (!slot ? "Choose an available collection date and time." : "") : "";
     if (problem) { setValidation(problem); return; }
     changeStep(step + 1);
   };
@@ -112,7 +131,7 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
     {step === 2 && <Card>
       <Text style={s.heading}>Choose collection date</Text>
       {datesLoading && <Loader label="Loading collection dates..." />}
-      <Text style={s.muted}>Today and next 4 days · Indian Standard Time</Text>
+      <Text style={s.muted}>{provider === 'healthians' ? 'Today and next 7 days' : 'Today and next 4 days'} · Indian Standard Time</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9, paddingVertical: 4 }}>
         {days.map((day, index) => {
           const selected = day.date === date;
@@ -155,7 +174,7 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
       <Card><View style={s.between}><Text style={s.heading}>Collection visit</Text><Button secondary label="Change visit" disabled={busy} onPress={() => changeStep(2)} /></View><Text style={s.text}>{formatAddress(recipient.address)}</Text><View style={styles.visit}><Icon name="calendar-outline" color={colors.purple} /><View style={{ flex: 1, gap: 4 }}><Text style={s.heading}>{date ? collectionDateLabel(date) : "Choose a date"}</Text><Text style={s.text}>{slot?.label || "Select a new time slot"}</Text></View></View>{!!recipient.notes && <Text style={s.muted}>{recipient.notes}</Text>}</Card>
       {couponPicker}
       <PriceSummary bill={bill} coupon={coupon} labs />
-      <Text style={s.muted}>Payment will be collected by Redcliffe. You will receive a payment link shortly.</Text>
+      <Text style={s.muted}>{provider === 'healthians' ? 'Pay at sample collection.' : 'Payment will be collected by Redcliffe. You will receive a payment link shortly.'}</Text>
       {!slot && <Text style={s.error}>The selected time is no longer available. Change your collection visit.</Text>}
     </>}
     {!!(validation || error) && <Text accessibilityRole="alert" style={s.error}>{validation || error}</Text>}

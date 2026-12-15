@@ -17,7 +17,7 @@ export function BookingManage({ order, onChanged }: { order: Order; onChanged: (
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const requestKey = useRef("");
-  const eligible = order.canManageBooking === true && !!order.providerBookingId;
+  const eligible = order.canManageBooking === true && !!order.providerBookingId && order.labId !== 'healthians';
   if (!eligible) return null;
   const members = state.recipients.filter(m => m.id !== order.recipient?.id && !order.additionalMembers?.some(added => added.id === m.id));
   const choices = tests.filter(t => (mode === "member" || !order.items.some(i => i.id === t.id)) && t.name.toLowerCase().includes(search.toLowerCase()));

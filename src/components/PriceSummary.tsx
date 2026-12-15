@@ -37,6 +37,7 @@ export function PriceSummary({ bill, coupon, labs = false, collapsible = false }
       ? bill.delivery > 0 && row('Collection charges', money(bill.delivery))
       : row('Delivery charges', bill.delivery ? money(bill.delivery) : 'FREE')}
     {!!bill.handling && row('Handling charges', money(bill.handling))}
+    {!!bill.roundOff && row('Round off', money(bill.roundOff))}
     {!collapsible && <View style={styles.final}>
       <View style={styles.row}><Text style={styles.finalLabel}>Final amount</Text><Text style={styles.finalAmount}>{money(bill.total)}</Text></View>
     </View>}

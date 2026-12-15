@@ -49,16 +49,41 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         const labs = await request<{ data: Lab[] }>("/labs/lablisting?limit=100");
         if (current !== generation.current) return;
         setDirectory(labs.data.map(lab => lab.id === "redcliffe" ? { ...lab, name: "Merabetta", description: "Trusted tests and health packages" } : lab));
-        const tests = await request<{ data: Product[]; sync?: Value["labSync"] }>("/redcliffe/catalog");
-        if (current === generation.current) { setRemoteTests(tests.data.map(test => ({ ...test, labName: "Merabetta" }))); setLabSync(tests.sync || { status: "complete" }); }
+        const redcliffe = await request<{ data: Product[]; sync?: Value["labSync"] }>("/redcliffe/catalog").catch(e => {
+          if (current === generation.current) setLabError(e instanceof Error ? e.message : 'Merabetta tests could not be loaded.');
+          return { data: [] as Product[], sync: { status: 'error' } };
+        });
+        const remote: Product[] = redcliffe.data.map(test => ({ ...test, labName: "Merabetta" }));
+        if (current === generation.current) { setRemoteTests([...remote]); setLabSync(redcliffe.sync || { status: "complete" }); }
+        if (labs.data.some(lab => lab.id === 'healthians' && lab.active)) {
+          try {
+            const params = new URLSearchParams();
+            for (const type of ["package", "profile", "parameter"] as const) {
+              let start = 1;
+              for (let page = 0; page < 30; page++) {
+                const pageParams = new URLSearchParams(params);
+                pageParams.set("type", type); pageParams.set("start", String(start)); pageParams.set("limit", "100");
+                const pageData = await request<{ data: Product[]; nextStart: number | null }>(`/healthians/catalog?${pageParams}`);
+                if (current !== generation.current) return;
+                remote.push(...pageData.data);
+                setRemoteTests([...remote]);
+                if (!pageData.nextStart) break;
+                start = pageData.nextStart;
+              }
+            }
+          } catch (e) {
+            if (current === generation.current) setLabError(e instanceof Error ? e.message : "Healthians tests could not be loaded.");
+          }
+        }
+        if (current === generation.current) { setRemoteTests(remote); setLabSync(redcliffe.sync || { status: "complete" }); }
       } catch (e) { if (current === generation.current) { setLabError(e instanceof Error ? e.message : "Could not load lab tests."); } }
       finally { if (current === generation.current) setLabLoading(false); }
     })();
-  }, [state.user?.id]);
+  }, [state.user?.id, state.defaultAddressId, state.addresses]);
   useEffect(() => { reloadLabs(); return () => { generation.current++; }; }, [reloadLabs]);
   useEffect(() => {
     if (!state.user?.id || labLoading) return;
-    const timer = setTimeout(reloadLabs, labSync.status === "complete" && !labError ? 60000 : 5000);
+    const timer = setTimeout(reloadLabs, labSync.status === "complete" ? 300000 : 5000);
     return () => clearTimeout(timer);
   }, [state.user?.id, labLoading, labSync, labError, reloadLabs]);
   const [pricingSettings, setPricingSettings] = useState<PricingSettings>();
@@ -94,7 +119,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         pricingSettings,
         tests: remoteTests,
         catalog: [...catalog.products, ...remoteTests],
-        labs: directory.filter(lab => lab.active && lab.id === "redcliffe"),
+        labs: directory.filter(lab => lab.active),
         labDirectory: directory,
         labLoading, labError, labSync, reloadLabs,
         loading,

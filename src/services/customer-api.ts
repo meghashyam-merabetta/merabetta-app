@@ -28,7 +28,7 @@ export async function request<T>(path: string, method = "GET", body?: unknown): 
   if (Platform.OS !== "web" && !token) token = await SecureStore.getItemAsync(key);
   const requestVersion = sessionVersion;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), path === "/redcliffe/catalog" ? 120000 : path.includes("/reports/") ? 45000 : (path.startsWith("/lab-bookings") || path.startsWith("/orders")) && method === "POST" ? 45000 : 15000);
+  const timer = setTimeout(() => controller.abort(), path === "/redcliffe/catalog" || path.startsWith("/healthians/catalog") ? 120000 : path.includes("/report") ? 45000 : (path.startsWith("/lab-bookings") || path.startsWith("/orders")) && method === "POST" ? 45000 : 15000);
   try {
     const response = await fetch(base + "/api/app" + path, {
       method, signal: controller.signal, credentials: Platform.OS === "web" ? "include" : "omit",

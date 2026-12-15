@@ -173,7 +173,6 @@ function Main() {
   const [quantity, setQuantity] = useState(1);
   const [cartActionExpanded, setCartActionExpanded] = useState(false);
   const [expanded, setExpanded] = useState<number[]>([]);
-  const [orderFilter, setOrderFilter] = useState("All Orders");
   const [recipientDraft, setRecipientDraft] =
     useState<Recipient>(emptyRecipient());
   const [saveForLater, setSaveForLater] = useState(true);
@@ -206,7 +205,7 @@ function Main() {
   const unavailableIds = Object.keys(state.cart).filter(
     (id) => !catalog.some((p) => p.id === id),
   );
-  const labsPending = unavailableIds.some((id) => id.startsWith("redcliffe:")) && (labLoading || !!labError);
+  const labsPending = unavailableIds.some((id) => id.startsWith("redcliffe:") || id.startsWith("healthians:")) && (labLoading || !!labError);
   useEffect(() => {
     if (page === "Cart" && ready && !catalogLoading && !catalogError && !labsPending && unavailableIds.length) {
       setUnavailableModal(true);
@@ -311,9 +310,12 @@ function Main() {
     return () => listener.remove();
   }, [stack, tab, deleteModal, labStep, cartSection]);
   const addItem = (p: Product, n = 1) => {
+    if (p.lab && p.priceAvailable === false) { notify('Price is not available for this test yet.'); return; }
     if (!p.lab && (p.available === false || (p.stock !== undefined && (state.cart[p.id] || 0) + n > p.stock))) { notify('This quantity is not available in stock'); return; }
     if (p.lab) {
-      if (p.labId !== "redcliffe") return;
+      const providerPrefix = `${p.labId}:`;
+      const existingLabItems = Object.keys(state.cart).filter(id => id.startsWith('redcliffe:') || id.startsWith('healthians:'));
+      if (existingLabItems.some(id => !id.startsWith(providerPrefix))) { notify('Book Redcliffe and Healthians tests in separate checkouts. Clear the other lab tests from your cart first.'); return; }
       if (state.cart[p.id]) { notify("This test is already in your Labs cart"); return; }
       n = 1;
     }
@@ -442,6 +444,7 @@ function Main() {
     if (!cartItems.length) return "Your selected cart is empty.";
     if (unavailableIds.length) return "Remove unavailable items from your cart.";
     if (cartSection === "Labs") {
+      if (new Set(cartItems.map(item => item.labId || "redcliffe")).size > 1) return "Book Redcliffe and Healthians tests in separate checkouts. Remove tests from one lab before continuing.";
       if (!state.recipients.some(p => p.id === recipientDraft.id)) return "Select or add the person this booking is for.";
       const problem = personError(recipientDraft); if (problem) return problem;
       if (!collection.collectionDate || !collection.slotId) return "Select a collection date and time.";
@@ -454,12 +457,12 @@ function Main() {
     if (cartSection === "Products") {setPaymentMethod("online");setPaymentOpen(true);return;}
     placingRef.current=true;setPlacing(true);setError("");
     try {
-      const payload = {couponCode: labCoupon?.code, memberId:recipientDraft.id, address:recipientSnapshot(recipientDraft).address, notes:recipientDraft.notes, ...collection, items:cartItems.map(p=>({id:p.id,quantity:p.quantity}))};
+      const payload = {labId: cartItems[0]?.labId || "redcliffe", couponCode: labCoupon?.code, memberId:recipientDraft.id, address:recipientSnapshot(recipientDraft).address, notes:recipientDraft.notes, ...collection, items:cartItems.map(p=>({id:p.id,quantity:p.quantity}))};
       const fingerprint=JSON.stringify(payload);
       if(bookingFingerprint.current!==fingerprint){bookingKey.current="booking-"+Date.now()+"-"+Math.random().toString(36).slice(2);bookingFingerprint.current=fingerprint;}
       const order = await request<Order>("/lab-bookings", "POST", {...payload,requestKey:bookingKey.current});
       update(p=>p.user?.id !== state.user?.id ? p : ({...p,defaultRecipientId:recipientDraft.id,cart:removePurchased(p.cart,cartItems),orders:[order,...p.orders.filter(o=>o.id!==order.id)]}));
-      setOrderFilter("All Orders");setOrderSection("Labs");setStack([{page:"Order Confirmed",id:order.id}]);
+      setOrderSection("Labs");setStack([{page:"Order Confirmed",id:order.id}]);
     } catch(e) {setError(e instanceof Error?e.message:"Could not create booking. Please try again.");}
     finally {placingRef.current=false;setPlacing(false);}
   };
@@ -510,7 +513,7 @@ function Main() {
         if (clearCart) cartAppliedOrders.current.add(confirmed.id);
         update(p=>p.user?.id !== state.user?.id ? p : ({...p,cart:clearCart ? removePurchased(p.cart,confirmed.items) : p.cart,orders:[confirmed,...p.orders.filter(o=>o.id!==confirmed.id)]}));
         setProductCoupon(null); bookingFingerprint.current=''; bookingKey.current='';
-        setOrderSection("Products");setOrderFilter("All Orders");setStack([{page:"Order Confirmed",id:confirmed.id}]);
+        setOrderSection("Products");setStack([{page:"Order Confirmed",id:confirmed.id}]);
       };
       if(order.paymentMethod === 'cod' || order.paymentStatus === 'Paid') { finish(order); return; }
 
@@ -532,7 +535,7 @@ function Main() {
         }
         if (!refreshed) {
           markPending({ ...order, paymentStatus: 'Awaiting confirmation', status: 'Payment pending' });
-          setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]);
+          setOrderSection("Products");  setStack([{page:"Order Confirmed",id:order.id}]);
           return;
         }
         if(refreshed.paymentStatus === 'Paid') { finish(refreshed); return; }
@@ -541,16 +544,16 @@ function Main() {
           bookingFingerprint.current=''; bookingKey.current='';
           notify("Payment failed and the order was cancelled.");
         } else notify("Payment confirmation is pending. Your order will update automatically.");
-        setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]);
+        setOrderSection("Products");  setStack([{page:"Order Confirmed",id:order.id}]);
         return;
-      } catch { markPending({ ...order, paymentStatus: 'Awaiting confirmation', status: 'Payment pending' }); notify("Payment was not completed or could not be confirmed. Check this order before retrying."); setOrderSection("Products"); setOrderFilter("All Orders"); setStack([{page:"Order Confirmed",id:order.id}]); return; }
+      } catch { markPending({ ...order, paymentStatus: 'Awaiting confirmation', status: 'Payment pending' }); notify("Payment was not completed or could not be confirmed. Check this order before retrying."); setOrderSection("Products");  setStack([{page:"Order Confirmed",id:order.id}]); return; }
 
     } catch(e){
       if (e instanceof ApiError && e.code === 'checkout_provider_conflict' && e.checkoutId) {
         try {
           const existing = await request<Order>('/orders/' + e.checkoutId);
           update(p => p.user?.id !== state.user?.id ? p : ({ ...p, orders: [existing, ...p.orders.filter(o => o.id !== existing.id)] }));
-          setOrderSection('Products'); setOrderFilter('All Orders'); setStack([{ page: 'Order Confirmed', id: existing.id }]);
+          setOrderSection('Products');  setStack([{ page: 'Order Confirmed', id: existing.id }]);
           notify('A previous payment is being checked. Please check its status before paying again.');
           return;
         } catch { /* Leave the API error visible if the earlier checkout cannot be loaded. */ }
@@ -639,6 +642,11 @@ function Main() {
       );
     if (page === "Lab Categories") {
       if (!selectedLab) return <Empty title="Lab unavailable" description="Please choose another lab." action="Choose a lab" onPress={() => switchTab("Labs")} />;
+      if (selectedLab.id === "healthians" && !selectedLabTests.length) {
+        if (labLoading) return <View style={s.empty}><ActivityIndicator color={colors.purple} /><Text style={s.muted}>Loading Healthians tests...</Text></View>;
+        if (labError) return <Empty title="Healthians tests could not load" description={labError} action="Retry" onPress={reloadLabs} />;
+        return <Empty title="Healthians catalogue is being updated" description="Please refresh the test list shortly." action="Refresh tests" onPress={reloadLabs} />;
+      }
       return <LabCategories name={selectedLab.name} tests={selectedLabTests} onSelect={(category, catalogType) => go("Lab Tests", {labId:selectedLab.id,category,catalogType})} onSelectTest={test => go("Product Details", { id: test.id })} />;
     }
     if (page === "Products" || page === "Lab Tests") {
@@ -939,7 +947,7 @@ function Main() {
       </>;
     }
     if (page === "Parameters") {
-      if (selected?.packageCode) return <RedcliffeParameters code={selected.packageCode} name={selected.name} />;
+      if (selected?.packageCode) return <RedcliffeParameters code={selected.packageCode} name={selected.name} labId={selected.labId} />;
       const groups = selected.groups || [];
       return (
         <>
@@ -1096,10 +1104,10 @@ function Main() {
     if (page === "FAQs")
       return <FaqList />;
     if (page === "My Orders") {
-      const matchingOrders = sectionOrders.filter(order => orderFilter === 'All Orders' || order.status === orderFilter);
+      const matchingOrders = sectionOrders;
       return (
         <>
-          <OrderFilters section={orderSection} onSectionChange={value => {setOrderSection(value);setOrderFilter("All Orders");}} filter={orderFilter} onFilterChange={setOrderFilter} statuses={Array.from(new Set(["All Orders", ...(orderSection === "Labs" ? ["Booking created"] : ["Payment pending", "Confirmed", "Processing", "Delivered", "Cancelled"]), ...sectionOrders.map(order => order.status)]))} />
+          <OrderFilters section={orderSection} onSectionChange={setOrderSection} />
           <Section title={orderSection === 'Labs' ? 'Your bookings' : 'Your orders'} action={`${matchingOrders.length} ${orderSection === 'Labs' ? 'booking' : 'order'}${matchingOrders.length === 1 ? '' : 's'}`} />
           {matchingOrders.length ? (
             matchingOrders
@@ -1169,13 +1177,13 @@ function Main() {
         <Text style={[s.muted, { textAlign: "center" }]}>Your request has been saved, but the lab has not confirmed your booking yet. You do not need to submit it again.</Text>
         <Card style={{ alignSelf: "stretch" }}><Text style={s.heading}>Booking ID: {state.orders.find(o => o.id === route?.id)?.providerBookingId || "Awaiting confirmation"}</Text><Text style={s.muted}>You can check the status in My Orders. If it remains pending, contact support with this reference.</Text></Card>
         <View style={{ alignSelf: "stretch", gap: 12 }}>
-          <Button label="View booking status" onPress={() => { setOrderSection("Labs"); setOrderFilter("All Orders"); setStack([{ page: "My Orders" }]); }} />
+          <Button label="View booking status" onPress={() => { setOrderSection("Labs");  setStack([{ page: "My Orders" }]); }} />
           <Button secondary label="Contact support" onPress={() => setStack([{ page: "Customer Support" }])} />
         </View>
       </View>;
     if (page === "Order Confirmed" && state.orders.find(o => o.id === route?.id)?.kind === 'products') {
       const result = state.orders.find(o => o.id === route?.id)!;
-      return <PaymentResult order={result} onOrders={() => { setOrderSection('Products'); setOrderFilter('All Orders'); setStack([{page:'My Orders'}]); }} onChanged={order => update(p => ({...p,
+      return <PaymentResult order={result} onOrders={() => { setOrderSection('Products');  setStack([{page:'My Orders'}]); }} onChanged={order => update(p => ({...p,
         orders: p.orders.map(o => o.id === order.id ? order : o),
       }))} />;
     }
@@ -1215,7 +1223,7 @@ function Main() {
               label="View my orders"
               onPress={() => {
                 setStack([{ page: "My Orders" }]);
-                setOrderFilter("All Orders");
+                
               }}
             />
             <Button

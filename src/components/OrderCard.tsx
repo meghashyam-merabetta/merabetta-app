@@ -72,6 +72,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     {hasTests && !!order.reports?.length && <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}><ReportDownloads order={order} /></View>}
     {order.totalEstimated && <Text style={[styles.muted, { paddingHorizontal: 14, paddingBottom: 8 }]}>Estimated total. Final charges confirmed by Redcliffe.</Text>}
     {!hasTests && <ProductPayment order={order} onChanged={onBookingChanged} />}
+    {!hasTests && <ShipmentTracking order={order} onDocumentChanged={() => setDocumentRevision(value => value + 1)} onOrderStatusChanged={status => onBookingChanged({ ...order, status })} />}
     <View style={styles.totalRow}>
       <View style={{ gap: 3 }}><Text style={styles.label}>{order.paymentMethod === 'cod' ? 'Pay on delivery' : order.totalEstimated ? 'Estimated total' : 'Order total'}</Text><Text style={styles.total}>{'\u20B9'}{order.total.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</Text></View>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${expanded ? "Hide" : "View"} details for ${displayId}`} onPress={() => setExpanded(!expanded)} style={styles.detailsButton}>
@@ -80,7 +81,6 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     </View>
     {expanded && <>
       {!hasTests && <OrderDocument order={order} revision={documentRevision} />}
-      {!hasTests && <ShipmentTracking order={order} onDocumentChanged={() => setDocumentRevision(value => value + 1)} />}
       {hasTests && <BookingManage order={order} onChanged={onBookingChanged} />}
       {!!order.paymentStatus && order.paymentStatus.trim().toLowerCase() !== 'payment to redcliffe' && <Text style={[styles.muted, {paddingHorizontal:14,paddingBottom:12}]}>{order.paymentStatus}</Text>}
       <View style={styles.billing}><PriceSummary key={order.id} bill={savedBill} coupon={savedCoupon} labs={hasTests} collapsible /></View>

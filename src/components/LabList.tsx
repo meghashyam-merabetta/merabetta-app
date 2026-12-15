@@ -17,16 +17,17 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
       {!!labError && <Card><Text accessibilityRole="alert" style={s.error}>{labError}</Text><Button secondary label="Retry lab tests" onPress={reloadLabs} /></Card>}
       {filtered.map((l) => {
         const available = tests.filter((t) => t.labId === l.id);
+        const enabled = l.active && ["redcliffe", "healthians"].includes(l.id) && (l.id === "healthians" || available.length > 0);
         return (
           <Pressable
             key={l.id}
             accessibilityRole="button"
             accessibilityLabel={`Select ${l.name}`}
-            disabled={!l.active || l.id !== "redcliffe"}
-            accessibilityState={{ disabled: !l.active || l.id !== "redcliffe" }}
-            aria-disabled={!l.active || l.id !== "redcliffe"}
-            style={({ pressed }) => ({ opacity: l.active && l.id === "redcliffe" ? pressed ? 0.75 : 1 : 0.5 })}
-            onPress={() => { if (l.active && l.id === "redcliffe") onSelect(l.id); }}
+            disabled={!enabled}
+            accessibilityState={{ disabled: !enabled }}
+            aria-disabled={!enabled}
+            style={({ pressed }) => ({ opacity: enabled ? pressed ? 0.75 : 1 : 0.5 })}
+            onPress={() => { if (enabled) onSelect(l.id); }}
           >
             <Card style={{ padding: 16, gap: 14 }}>
               <View style={s.row}>
@@ -55,11 +56,11 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
               <View style={[s.between, { flexWrap: "wrap", borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 }]}>
                 <View style={s.badge}>
                   <Text style={s.badgeText}>
-                    {available.length} tests & packages
+{available.length ? `${available.length} tests & packages` : l.id === "healthians" ? "Browse by collection area" : "No tests available"}
                   </Text>
                 </View>
               <Text style={s.tiny}>
-                {!l.active || l.id !== "redcliffe" ? "Currently unavailable" : l.homeCollection
+                {!l.active ? "Currently unavailable" : !available.length ? (l.id === "healthians" ? "Select Healthians to browse tests for your collection area" : "Add a collection address to browse tests") : l.homeCollection
                   ? "Home collection available"
                   : "Visit the lab for sample collection"}
               </Text>
