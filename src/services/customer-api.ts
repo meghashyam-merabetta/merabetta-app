@@ -1,4 +1,4 @@
-﻿import { Platform } from "react-native";
+import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
 import type { Gender, SavedAddress } from "./recipients";
@@ -11,7 +11,8 @@ const developmentBase = Platform.OS === "web" ? "http://localhost:3000" : `http:
 const localWeb = Platform.OS === "web" && __DEV__ &&
   typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 const localWebBase = localWeb ? `${window.location.protocol}//${window.location.hostname}:3000` : '';
-const base = (localWeb ? localWebBase : process.env.EXPO_PUBLIC_CUSTOMER_API_URL || (__DEV__ ? developmentBase : "")).replace(/\/$/, "");
+// TEMPORARY local override: prioritize EXPO_PUBLIC_CUSTOMER_API_URL over localWebBase (revert before pushing).
+const base = (process.env.EXPO_PUBLIC_CUSTOMER_API_URL || (localWeb ? localWebBase : (__DEV__ ? developmentBase : ""))).replace(/\/$/, "");
 const key = "merabetta-customer-token";
 let token: string | null = null;
 let sessionVersion = 0;
