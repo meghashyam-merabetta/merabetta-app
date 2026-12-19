@@ -33,22 +33,23 @@ export function LabList({ onSelect }: { onSelect: (id: string) => void }) {
               <View style={s.row}>
                 <View
                   style={{
-                    backgroundColor: l.id === "redcliffe" ? "#F8F1FC" : l.bg,
+                    backgroundColor: ["redcliffe", "healthians"].includes(l.id) ? "#F8F1FC" : l.bg,
                     borderRadius: 16,
                     padding: 8,
                     flexShrink: 0,
                   }}
                 >
                   <Image
-                    source={l.id === "redcliffe" ? require("../../assets/images/merabetta-logo.png") : asset(l.image)}
+                    source={['redcliffe', 'healthians'].includes(l.id) ? require("../../assets/images/merabetta-logo.png") : asset(l.image)}
                     resizeMode="contain"
                     accessibilityLabel={`${l.name} logo`}
-                    style={l.id === "redcliffe" ? { width: 56, height: 56 } : { width: 52, height: 52, borderRadius: 10 }}
+                    style={['redcliffe', 'healthians'].includes(l.id) ? { width: 56, height: 56 } : { width: 52, height: 52, borderRadius: 10 }}
                   />
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={s.heading}>{l.name}</Text>
+                  <Text style={s.heading}>{["redcliffe", "healthians"].includes(l.id) ? "Merabetta" : l.name}</Text>
                   {l.id === "redcliffe" && <Text style={{ fontSize: 9, color: colors.muted }}>powered by redcliffe</Text>}
+                  {l.id === "healthians" && <Text style={{ fontSize: 9, color: colors.muted }}>powered by Healthians</Text>}
                   <Text style={s.tiny}>{l.description}</Text>
                 </View>
                 <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#F6EDF9', alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-forward" size={18} color={colors.purple} /></View>

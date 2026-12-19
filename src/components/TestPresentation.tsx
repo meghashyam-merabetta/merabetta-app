@@ -45,7 +45,7 @@ function Price({ test }: { test: Product }) {
   const saving = Math.max(0, test.mrp - test.price);
   return <View style={{ gap: 3, flexShrink: 1, minWidth: 0 }}>
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.price}>
-      {'\u20B9'}{test.price.toLocaleString('en-IN')}
+        {'\u20B9'}{test.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
       {saving > 0 && <Text style={styles.mrp}>{'  \u20B9'}{test.mrp.toLocaleString('en-IN')}</Text>}
     </Text>
     {saving > 0 && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.saving}>Save ₹{saving.toLocaleString('en-IN')} ({Math.round(saving / test.mrp * 100)}%)</Text>}

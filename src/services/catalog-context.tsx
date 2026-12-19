@@ -46,7 +46,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     setLabLoading(true); setLabError("");
     (async () => {
       try {
-        const labs = await request<{ data: Lab[] }>("/labs/lablisting?limit=100");
+        const labs = await request<{ data: Lab[] }>("/labs/lablisting?page=1&limit=100");
         if (current !== generation.current) return;
         setDirectory(labs.data.map(lab => lab.id === "redcliffe" ? { ...lab, name: "Merabetta", description: "Trusted tests and health packages" } : lab));
         const redcliffe = await request<{ data: Product[]; sync?: Value["labSync"] }>("/redcliffe/catalog").catch(e => {
@@ -58,18 +58,27 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         if (labs.data.some(lab => lab.id === 'healthians' && lab.active)) {
           try {
             const params = new URLSearchParams();
-            for (const type of ["package", "profile", "parameter"] as const) {
-              let start = 1;
-              for (let page = 0; page < 30; page++) {
-                const pageParams = new URLSearchParams(params);
-                pageParams.set("type", type); pageParams.set("start", String(start)); pageParams.set("limit", "100");
-                const pageData = await request<{ data: Product[]; nextStart: number | null }>(`/healthians/catalog?${pageParams}`);
-                if (current !== generation.current) return;
-                remote.push(...pageData.data);
-                setRemoteTests([...remote]);
-                if (!pageData.nextStart) break;
-                start = pageData.nextStart;
+            let start = 1;
+            for (let page = 0; page < 100; page++) {
+              const pageParams = new URLSearchParams(params);
+              pageParams.set("start", String(start)); pageParams.set("limit", "1000");
+              let pageData: { data: Product[]; nextStart: number | null };
+              try {
+                pageData = await request<{ data: Product[]; nextStart: number | null }>(`/healthians/catalog?${pageParams}`);
+              } catch (error) {
+                // Older production API versions capped a page at 100. Keep the
+                // app usable while that instance is being restarted, then
+                // continue paging until the complete catalogue is loaded.
+                if (pageParams.get("limit") !== "1000") throw error;
+                pageParams.set("limit", "100");
+                pageData = await request<{ data: Product[]; nextStart: number | null }>(`/healthians/catalog?${pageParams}`);
               }
+              if (current !== generation.current) return;
+              remote.push(...pageData.data);
+              setRemoteTests([...remote]);
+              const nextStart = pageData.nextStart == null ? null : Number(pageData.nextStart);
+              if (nextStart == null || !Number.isSafeInteger(nextStart) || nextStart < 1) break;
+              start = nextStart;
             }
           } catch (e) {
             if (current === generation.current) setLabError(e instanceof Error ? e.message : "Healthians tests could not be loaded.");

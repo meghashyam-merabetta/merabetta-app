@@ -124,6 +124,7 @@ export default function App() {
   );
 }
 function Main() {
+  const [remotePolicy, setRemotePolicy] = useState<{ title: string; content: string } | null>(null);
   const {
     catalog,
     categories,
@@ -148,6 +149,7 @@ function Main() {
   const [productLimit, setProductLimit] = useState(30);
   const [toast, setToast] = useState("");
   const [cartSection, setCartSection] = useState("Products");
+  const [labCart, setLabCart] = useState<"healthians" | "redcliffe">("healthians");
   const [unavailableModal, setUnavailableModal] = useState(false);
   const [orderSection, setOrderSection] = useState("Products");
   const [labStep, setLabStep] = useState(0);
@@ -187,6 +189,15 @@ function Main() {
   const page = route?.page || tab;
   useEffect(() => { setBrandFilter('All brands'); }, [page, route?.category]);
   useEffect(() => {
+    const slug = page === 'Privacy Policy' ? 'privacy-policy' : page === 'Return & Refund Policy' ? 'refund-policy' : page === 'Terms & Conditions' ? 'terms-of-use' : null;
+    if (!slug) { setRemotePolicy(null); return; }
+    let active = true;
+    request<{ data: { title: string; content: string } }>(`/legal-documents/${slug}`)
+      .then(result => { if (active) setRemotePolicy(result.data); })
+      .catch(() => { if (active) setRemotePolicy(null); });
+    return () => { active = false; };
+  }, [page]);
+  useEffect(() => {
     setLabCoupon(null);
     setProductCoupon(null);
   }, [page, labStep, cartSection, state.user?.id]);
@@ -205,7 +216,8 @@ function Main() {
   const unavailableIds = Object.keys(state.cart).filter(
     (id) => !catalog.some((p) => p.id === id),
   );
-  const labsPending = unavailableIds.some((id) => id.startsWith("redcliffe:") || id.startsWith("healthians:")) && (labLoading || !!labError);
+  const labsPending = unavailableIds.some((id) => id.startsWith("redcliffe:") || id.startsWith("healthians:")) &&
+    (labLoading || labSync.status === "idle" || !!labError);
   useEffect(() => {
     if (page === "Cart" && ready && !catalogLoading && !catalogError && !labsPending && unavailableIds.length) {
       setUnavailableModal(true);
@@ -216,7 +228,7 @@ function Main() {
   const allCartItems = catalog
     .filter((p) => state.cart[p.id])
     .map((p) => ({ ...p, quantity: state.cart[p.id] }));
-  const cartItems = sectionItems(allCartItems, cartSection);
+  const cartItems = sectionItems(allCartItems, cartSection).filter(item => cartSection !== "Labs" || item.labId === labCart);
   const coupon = cartSection === "Labs" ? labCoupon : productCoupon;
   const bill = totals(cartItems, coupon, cartSection === "Labs" ? "labs" : "products", pricingSettings);
   const labCouponEligibleSubtotal = cartItems.reduce((sum, item) => sum + (item.couponEligible ? item.price * item.quantity : 0), 0);
@@ -313,9 +325,6 @@ function Main() {
     if (p.lab && p.priceAvailable === false) { notify('Price is not available for this test yet.'); return; }
     if (!p.lab && (p.available === false || (p.stock !== undefined && (state.cart[p.id] || 0) + n > p.stock))) { notify('This quantity is not available in stock'); return; }
     if (p.lab) {
-      const providerPrefix = `${p.labId}:`;
-      const existingLabItems = Object.keys(state.cart).filter(id => id.startsWith('redcliffe:') || id.startsWith('healthians:'));
-      if (existingLabItems.some(id => !id.startsWith(providerPrefix))) { notify('Book Redcliffe and Healthians tests in separate checkouts. Clear the other lab tests from your cart first.'); return; }
       if (state.cart[p.id]) { notify("This test is already in your Labs cart"); return; }
       n = 1;
     }
@@ -704,8 +713,10 @@ function Main() {
           {list.length ? (
             <>
               {cards(list.slice(0, lab ? testLimit : productLimit))}
-              {lab && list.length > testLimit && <Button secondary label={`Load more tests (${Math.min(testLimit, list.length)} of ${list.length})`} onPress={() => setTestLimit(limit => limit + 30)} />}
-              {!lab && list.length > productLimit && <Button secondary label={`Load more products (${productLimit} of ${list.length})`} onPress={() => setProductLimit(limit => limit + 30)} />}
+              {(lab ? list.length > testLimit : list.length > productLimit) && <View onLayout={() => {
+                if (lab) setTestLimit(limit => Math.min(limit + 30, list.length));
+                else setProductLimit(limit => Math.min(limit + 30, list.length));
+              }} style={{ height: 2 }} />}
             </>
           ) : (
             <Empty
@@ -757,6 +768,14 @@ function Main() {
     if (page === "Cart")
       return <>
         <ProductLabTabs value={cartSection} onChange={setCartSection} />
+        {cartSection === "Labs" && <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
+          {([['healthians', 'Healthians'], ['redcliffe', 'Merabetta']] as const).map(([id, label]) => {
+            const count = allCartItems.filter(item => item.labId === id).length;
+            return <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: labCart === id }} onPress={() => setLabCart(id)} style={{ flex: 1, minHeight: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: labCart === id ? colors.purple : colors.lavenderLight }}>
+              <Text style={{ color: labCart === id ? colors.surface : colors.purple, fontWeight: "700", fontSize: 13 }}>{label} ({count})</Text>
+            </Pressable>;
+          })}
+        </View>}
         {cartItems.length || unavailableIds.length ? (
         <>
           {unavailableIds.length > 0 && (
@@ -1703,7 +1722,7 @@ Brand: Merabetta
 Website: https://merabetta.com/
 Phone: +91 89991 88267
 `;
-    const policyBlocks = policy
+    const policyBlocks = (remotePolicy?.content ?? policy)
       .split(/\r?\n\s*\r?\n+/)
       .map((block) => block.trim())
       .filter(Boolean);
