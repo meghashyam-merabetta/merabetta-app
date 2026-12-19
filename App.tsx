@@ -14,6 +14,7 @@ import { LabProviderBanner } from "./src/components/LabProviderBanner";
 import { sectionItems, removePurchased } from "./src/services/cart";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, BackHandler, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { WebView } from 'react-native-webview';
 import {
   SafeAreaProvider,
   SafeAreaView,
@@ -125,6 +126,7 @@ export default function App() {
 }
 function Main() {
   const [remotePolicy, setRemotePolicy] = useState<{ title: string; content: string } | null>(null);
+  const [policyHeight, setPolicyHeight] = useState(720);
   const {
     catalog,
     categories,
@@ -190,10 +192,10 @@ function Main() {
   useEffect(() => { setBrandFilter('All brands'); }, [page, route?.category]);
   useEffect(() => {
     const slug = page === 'Privacy Policy' ? 'privacy-policy' : page === 'Return & Refund Policy' ? 'refund-policy' : page === 'Terms & Conditions' ? 'terms-of-use' : null;
-    if (!slug) { setRemotePolicy(null); return; }
+    if (!slug) { setRemotePolicy(null); setPolicyHeight(720); return; }
     let active = true;
     request<{ data: { title: string; content: string } }>(`/legal-documents/${slug}`)
-      .then(result => { if (active) setRemotePolicy(result.data); })
+      .then(result => { if (active) { setRemotePolicy(result.data); setPolicyHeight(720); } })
       .catch(() => { if (active) setRemotePolicy(null); });
     return () => { active = false; };
   }, [page]);
@@ -1722,7 +1724,11 @@ Brand: Merabetta
 Website: https://merabetta.com/
 Phone: +91 89991 88267
 `;
-    const policyBlocks = (remotePolicy?.content ?? policy)
+    const policyContent = remotePolicy?.content ?? policy;
+    const policyHtml = /<\/?[a-z][^>]*>/i.test(policyContent)
+      ? policyContent
+      : policyContent.split(/\r?\n+/).filter(Boolean).map(line => `<p>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`).join('');
+    const policyBlocks = policyContent
       .split(/\r?\n\s*\r?\n+/)
       .map((block) => block.trim())
       .filter(Boolean);
@@ -1730,7 +1736,15 @@ Phone: +91 89991 88267
       <Card>
         <Icon name="document-text-outline" color={colors.purple} size={34} />
         <Text style={s.heading}>{page}</Text>
-        <View style={{ gap: 14, alignSelf: "stretch" }}>
+        {remotePolicy ? <WebView
+          originWhitelist={['*']}
+          scrollEnabled={false}
+          onMessage={event => { const height = Number(event.nativeEvent.data); if (Number.isFinite(height) && height > 0) setPolicyHeight(current => Math.max(current, Math.min(height + 24, 20000))); }}
+          injectedJavaScript="(function(){function report(){window.ReactNativeWebView.postMessage(String(Math.max(document.body.scrollHeight,document.documentElement.scrollHeight)));} report(); setTimeout(report,300); setTimeout(report,1000); if(window.ResizeObserver){new ResizeObserver(report).observe(document.body);}})(); true;"
+          style={{ height: policyHeight, width: '100%', backgroundColor: 'transparent' }}
+          source={{ html: `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"/><style>body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#63576E;font-size:16px;line-height:1.6;margin:0;padding:0 2px 24px}h1,h2,h3{color:#3D294C;margin:18px 0 8px}p{margin:0 0 14px}ul,ol{padding-left:24px;margin-top:0}li{margin-bottom:7px}strong{color:#3D294C}</style></head><body>${policyHtml}</body></html>` }}
+        /> : null}
+        {!remotePolicy && <View style={{ gap: 14, alignSelf: "stretch" }}>
           {policyBlocks.map((block, index) => {
             const lines = block.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
             const isList = lines.every((line) => /^(?:[•â€¢*-]|\d+[.)])\s*/.test(line));
@@ -1755,7 +1769,7 @@ Phone: +91 89991 88267
             }
             return <Text key={index} style={s.muted}>{block}</Text>;
           })}
-        </View>
+        </View>}
       </Card>
     );
   }
