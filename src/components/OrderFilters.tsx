@@ -1,8 +1,7 @@
-import { ResponsiveText as Text } from './ResponsiveText';
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { colors } from "../theme";
-import { Icon, IconName } from "./ui";
+import { IconName } from "./ui";
 import { ProductLabTabs } from "./ProductLabTabs";
 
 export function orderStatusStyle(status: string): { color: string; background: string; icon: IconName } {
@@ -17,30 +16,10 @@ export function orderStatusStyle(status: string): { color: string; background: s
   }
 }
 
-export function OrderFilters({ section, onSectionChange, filter, onFilterChange, statuses }: {
-  section: string; onSectionChange: (value: string) => void;
-  filter: string; onFilterChange: (value: string) => void; statuses: string[];
-}) {
+export function OrderFilters({ section, onSectionChange }: { section: string; onSectionChange: (value: string) => void }) {
   return <View style={styles.container}>
     <ProductLabTabs value={section} onChange={onSectionChange} />
-    <ScrollView horizontal accessibilityLabel="Filter orders by status" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-      {statuses.map(value => {
-        const selected = filter === value;
-        const status = orderStatusStyle(value);
-        return <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onFilterChange(value)} style={[styles.filter, { borderColor: selected ? colors.purple : colors.line, backgroundColor: selected ? colors.purple : colors.surface }]}>
-          <Icon name={status.icon} size={16} color={selected ? '#FFFFFF' : status.color} />
-          <Text style={[styles.filterText, { color: selected ? '#FFFFFF' : colors.muted }]}>{value}</Text>
-          {selected && <Icon name="checkmark" size={14} color="#FFFFFF" />}
-        </Pressable>;
-      })}
-    </ScrollView>
   </View>;
 }
 
-const styles = StyleSheet.create({
-  container: { gap: 12 },
-  label: { fontSize: 12, fontWeight: "600", color: colors.muted, marginTop: 4 },
-  filters: { gap: 8, paddingBottom: 4 },
-  filter: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1 },
-  filterText: { fontSize: 12, fontWeight: "600" },
-});
+const styles = StyleSheet.create({ container: { gap: 12 } });

@@ -16,7 +16,9 @@
       "bundleIdentifier": "com.merabetta.app",
       "buildNumber": "1",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Allow Merabetta to access photos you choose to upload when using the app.",
+        "LSApplicationQueriesSchemes": ["tez", "phonepe", "paytmmp"]
       }
     },
     "android": {

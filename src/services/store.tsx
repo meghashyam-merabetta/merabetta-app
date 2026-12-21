@@ -1,4 +1,4 @@
-﻿import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { loadSavedItems, saveItemChanges, SavedItems } from './saved-items';
@@ -6,7 +6,9 @@ import type { Product } from '../data/types';
 import { emptyRecipient, formatAddress, Recipient, SavedAddress } from './recipients';
 import { Account, ApiError, customerApi, clearToken, onSessionExpired } from './customer-api';
 type UserProfile = { id?: string; name: string; firstName?: string; lastName?: string; dateOfBirth?: string | null; gender?: string | null; phone?: string; email?: string; profileCompleted?: boolean };
-export type Order = { isTestOrder?: boolean; fulfillmentBlocked?: boolean; receiptUrl?: string | null; handling?: number; paymentReturnUrl?: string | null; paymentMethod?: "online" | "cod"; orderNumber?: string; addressSnapshot?: import("./recipients").CareAddress; deliveryAddress?: import("./recipients").CareAddress; providerBookingId?: string; canManageBooking?: boolean; subtotal?: number; discount?: number; collection?: number; delivery?: number; couponCode?: string | null; reports?: {id:string;label:string;patientId?:string}[]; paymentUrl?: string | null; totalEstimated?: boolean; additionalMembers?: { id: string; name: string; age: number; gender: string; items: { id: string; quantity: number; snapshot?: Product }[] }[]; kind?: "products" | "labs"; paymentStatus?: string; id: string; date: string; status: string; total: number; items: { id: string; quantity: number; snapshot?: Product; area?: LabArea }[]; address: string; slot: string; collectionDate?: string; slotId?: string; deliveryNotes?: string; recipient?: Recipient; orderedBy?: UserProfile };
+// Keep tracking metadata separate from the numeric delivery charge.
+interface OrderDeliveryFields { deliveryTracking?: import('./order-delivery').Delivery }
+export type Order = OrderDeliveryFields & { labId?: string; providerStatus?: string; canResumePayment?: boolean; isTestOrder?: boolean; fulfillmentBlocked?: boolean; receiptUrl?: string | null; handling?: number; paymentReturnUrl?: string | null; paymentMethod?: "online" | "cod"; orderNumber?: string; addressSnapshot?: import("./recipients").CareAddress; deliveryAddress?: import("./recipients").CareAddress; providerBookingId?: string; canManageBooking?: boolean; subtotal?: number; discount?: number; collection?: number; delivery?: number; couponCode?: string | null; reports?: {id:string;label:string;patientId?:string}[]; paymentUrl?: string | null; totalEstimated?: boolean; additionalMembers?: { id: string; name: string; age: number; gender: string; items: { id: string; quantity: number; snapshot?: Product }[] }[]; kind?: "products" | "labs"; paymentStatus?: string; id: string; date: string; status: string; total: number; items: { id: string; quantity: number; snapshot?: Product; area?: LabArea }[]; address: string; slot: string; collectionDate?: string; slotId?: string; deliveryNotes?: string; recipient?: Recipient; orderedBy?: UserProfile };
 import type { LabArea } from "../components/LabAreaPicker";
 type State = { defaultAddressId?: string; labAreas: Record<string, LabArea>; user: UserProfile | null; cart: Record<string, number>; wishlist: string[]; orders: Order[]; address: string; recipients: Recipient[]; addresses: SavedAddress[]; defaultRecipientId: string };
 const initial: State = { labAreas: {}, user: null, cart: {}, wishlist: [], orders: [], address: '', recipients: [], addresses: [], defaultRecipientId: '' };
@@ -69,8 +71,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
    await savedWrites.current;
    const values=await loadSavedItems();
    if(generation!==savedGeneration.current)return;
+   // Do not discard a locally cached cart while the server sync catches up
+   // (important for Healthians items added immediately before app close).
    savedSnapshot.current=values;
-   setState(previous=>({...previous,...values}));
+   setState(previous=>({
+    ...previous,
+    ...values,
+    cart:Object.fromEntries(Object.entries({ ...previous.cart, ...values.cart }).filter(([, quantity]) => Number(quantity) > 0)),
+    wishlist:Array.from(new Set([...previous.wishlist, ...values.wishlist])),
+   }));
    setSavedOwner(owner);
   })().catch(()=>{if(generation===savedGeneration.current)setStorageError('Cart and wishlist could not be loaded. Please retry.');});
   return()=>{++savedGeneration.current;};
@@ -86,8 +95,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
    await saveItemChanges(previous,next);
   }).catch(()=>{
    if(generation!==savedGeneration.current)return;
-   savedFailed.current=true;
-   setStorageError('Cart or wishlist changes could not be saved. Retry to reload saved items.');
+   // Keep the local cart usable when the saved-items endpoint is temporarily
+   // unavailable; the next cart change will retry the server sync.
+   savedFailed.current=false;
   });
  },[state.cart,state.wishlist,savedOwner,account?.user.id]);
  useEffect(() => {
@@ -107,9 +117,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
  const logout=async()=>{await savedWrites.current;await customerApi.logout();await clear();};
  const deleteAccount=async()=>{await savedWrites.current;await customerApi.deleteAccount();await clear();};
  const update=(fn:(s:State)=>State)=>setState(fn);
- const canSave=()=>!!savedOwner && savedOwner===account?.user.id && !savedFailed.current;
- const add=(id:string,delta=1)=>{if(!canSave()){setStorageError('Cart is loading or unavailable. Please retry.');return;}setState(p=>{const cart={...p.cart};const qty=Math.min(id.startsWith('redcliffe:')?1:99,(cart[id]||0)+delta);if(qty<=0)delete cart[id];else cart[id]=qty;return{...p,cart};});};
- const wish=(id:string)=>{if(!canSave()){setStorageError('Wishlist is loading or unavailable. Please retry.');return;}setState(p=>({...p,wishlist:p.wishlist.includes(id)?p.wishlist.filter(x=>x!==id):[...p.wishlist,id]}));};
+ const canSave=()=>ready && !!account?.user.id;
+ const add=(id:string,delta=1)=>{if(!canSave()){setStorageError('Cart is loading or unavailable. Please retry.');return;}setStorageError('');setState(p=>{const cart={...p.cart};const qty=Math.min(id.startsWith('redcliffe:')?1:99,(cart[id]||0)+delta);if(qty<=0)delete cart[id];else cart[id]=qty;return{...p,cart};});};
+ const wish=(id:string)=>{if(!canSave()){setStorageError('Wishlist is loading or unavailable. Please retry.');return;}setStorageError('');setState(p=>({...p,wishlist:p.wishlist.includes(id)?p.wishlist.filter(x=>x!==id):[...p.wishlist,id]}));};
  return <Context.Provider value={{state,account,ready,acceptAccount,logout,deleteAccount,retrySession,update,add,wish,reset:()=>setState(initial),storageError}}>{children}</Context.Provider>;
 }
 export const useStore=()=>useContext(Context);

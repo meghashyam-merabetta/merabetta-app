@@ -65,7 +65,10 @@ export function ReportDownloads({ order }: { order: Order }) {
     if (busy || shareLocked.current) return;
     setBusy(reportId); setError('');
     try {
-      const data = await request<{ filename: string; base64: string }>(`/lab-bookings/${encodeURIComponent(order.id)}/reports/${reportId}`);
+      const path = order.labId === 'healthians'
+        ? `/healthians/bookings/${encodeURIComponent(order.id)}/report`
+        : `/lab-bookings/${encodeURIComponent(order.id)}/reports/${reportId}`;
+      const data = await request<{ filename: string; base64: string }>(path);
       if (!mounted.current) return;
       if (Platform.OS === 'web') {
         const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));

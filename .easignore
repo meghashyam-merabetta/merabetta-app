@@ -11,6 +11,9 @@ dist-checkout/
 *.tsbuildinfo
 npm-debug.log*
 android/.gradle/
+android/.kotlin/
+android/local.properties
+android/app/.cxx/
 android/build/
 android/app/build/
 
