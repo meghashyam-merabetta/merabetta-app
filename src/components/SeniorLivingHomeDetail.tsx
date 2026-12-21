@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Image,
+  ImageSourcePropType,
   Linking,
   Modal,
   Pressable,
@@ -8,10 +9,14 @@ import {
   Text,
   View,
 } from "react-native";
+import { UNSUBSCRIBED_PREVIEW_HOMES } from "../data/seniorLivingPreviews";
 import { ApiError } from "../services/customer-api";
 import {
   OldAgeHome,
+  enabledSeniorLivingKeys,
+  isPreviewHomeId,
   seniorLivingApi,
+  seniorLivingItemLabel,
 } from "../services/senior-living-api";
 import { colors, s } from "../theme";
 import { Button, Card, Icon, Loader, type IconName } from "./ui";
@@ -31,13 +36,6 @@ function formatLabel(key: string): string {
     .replace(/([A-Z])/g, " $1")
     .replace(/^./, (c) => c.toUpperCase())
     .trim();
-}
-
-function enabledKeys(obj?: Record<string, boolean> | null): string[] {
-  if (!obj) return [];
-  return Object.entries(obj)
-    .filter(([, enabled]) => Boolean(enabled))
-    .map(([key]) => key);
 }
 
 function medicalIcon(key: string): IconName {
@@ -71,6 +69,16 @@ export function SeniorLivingHomeDetail({
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
 
   const load = useCallback(async () => {
+    const previewHome = UNSUBSCRIBED_PREVIEW_HOMES.find(
+      (item) => item.id === homeId && !item.locked
+    );
+    if (previewHome) {
+      setHome(previewHome);
+      setError("");
+      setLockedError(false);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
     setLockedError(false);
@@ -123,13 +131,17 @@ export function SeniorLivingHomeDetail({
     );
   }
 
-  const photos = home.images?.length
+  const isPreview = isPreviewHomeId(home.id);
+  const remotePhotos = home.images?.length
     ? home.images
     : home.facilityPhotographs?.length
       ? home.facilityPhotographs
       : home.image
         ? [home.image]
         : [];
+  const photoSources: ImageSourcePropType[] = home.localImages?.length
+    ? home.localImages
+    : remotePhotos.map((uri) => ({ uri }));
 
   const totalBeds = home.totalCapacity ?? 0;
   const availableBeds = home.availableCapacity ?? 0;
@@ -141,10 +153,10 @@ export function SeniorLivingHomeDetail({
     ([, range]) => (range?.from ?? 0) > 0 || (range?.to ?? 0) > 0
   );
   const pricedKeys = new Set(pricingEntries.map(([k]) => k));
-  const alsoOfferKeys = enabledKeys(home.servicesOffered).filter(
+  const alsoOfferKeys = enabledSeniorLivingKeys(home.servicesOffered).filter(
     (k) => !pricedKeys.has(k)
   );
-  const medicalKeys = enabledKeys(home.medicalFacilities);
+  const medicalKeys = enabledSeniorLivingKeys(home.medicalFacilities);
 
   const tariffMin = pricingEntries.length
     ? Math.min(...pricingEntries.map(([, r]) => r.from ?? r.to ?? 0).filter((n) => n > 0))
@@ -162,8 +174,9 @@ export function SeniorLivingHomeDetail({
   const websiteHref = safeWebsiteUrl(home.website);
 
   const openMaps = () => {
-    const query =
-      typeof home.latitude === "number" && typeof home.longitude === "number"
+    const query = isPreview
+      ? encodeURIComponent(home.city || "Pune")
+      : typeof home.latitude === "number" && typeof home.longitude === "number"
         ? `${home.latitude},${home.longitude}`
         : encodeURIComponent(
             [home.homeName || home.name, fullAddr].filter(Boolean).join(", ")
@@ -230,26 +243,26 @@ export function SeniorLivingHomeDetail({
 
       {/* Photo Collage Gallery with Overlay Save Button */}
       <View style={styles.collageContainer}>
-        {photos.length > 0 ? (
+        {photoSources.length > 0 ? (
           <View style={styles.collageWrap}>
-            {photos.length === 1 ? (
+            {photoSources.length === 1 ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setPhotoIndex(0)}
                 style={styles.collageSingle}
               >
-                <Image source={{ uri: photos[0] }} style={styles.collageImg} />
+                <Image source={photoSources[0]} style={styles.collageImg} />
               </Pressable>
-            ) : photos.length === 2 ? (
+            ) : photoSources.length === 2 ? (
               <View style={styles.collageRow}>
-                {photos.slice(0, 2).map((uri, idx) => (
+                {photoSources.slice(0, 2).map((source, idx) => (
                   <Pressable
-                    key={`${uri}-${idx}`}
+                    key={idx}
                     accessibilityRole="button"
                     onPress={() => setPhotoIndex(idx)}
                     style={styles.collageHalf}
                   >
-                    <Image source={{ uri }} style={styles.collageImg} />
+                    <Image source={source} style={styles.collageImg} />
                   </Pressable>
                 ))}
               </View>
@@ -260,7 +273,7 @@ export function SeniorLivingHomeDetail({
                   onPress={() => setPhotoIndex(0)}
                   style={styles.collageHero}
                 >
-                  <Image source={{ uri: photos[0] }} style={styles.collageImg} />
+                  <Image source={photoSources[0]} style={styles.collageImg} />
                 </Pressable>
                 <View style={styles.collageRow}>
                   <Pressable
@@ -268,17 +281,17 @@ export function SeniorLivingHomeDetail({
                     onPress={() => setPhotoIndex(1)}
                     style={styles.collageHalf}
                   >
-                    <Image source={{ uri: photos[1] }} style={styles.collageImg} />
+                    <Image source={photoSources[1]} style={styles.collageImg} />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => setPhotoIndex(2)}
                     style={styles.collageHalf}
                   >
-                    <Image source={{ uri: photos[2] }} style={styles.collageImg} />
+                    <Image source={photoSources[2]} style={styles.collageImg} />
                     <View style={styles.viewAllPill}>
                       <Text style={styles.viewAllText}>
-                        View all {photos.length} photos
+                        View all {photoSources.length} photos
                       </Text>
                     </View>
                   </Pressable>
@@ -292,19 +305,21 @@ export function SeniorLivingHomeDetail({
           </View>
         )}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={wished ? "Remove from saved homes" : "Save home"}
-          hitSlop={10}
-          onPress={() => onToggleWish(home.id)}
-          style={[styles.wishOverlayBtn, wished && styles.wishOverlayBtnSaved]}
-        >
-          <Icon
-            name={wished ? "heart" : "heart-outline"}
-            size={18}
-            color={wished ? "#fff" : colors.ink}
-          />
-        </Pressable>
+        {!isPreview && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={wished ? "Remove from saved homes" : "Save home"}
+            hitSlop={10}
+            onPress={() => onToggleWish(home.id)}
+            style={[styles.wishOverlayBtn, wished && styles.wishOverlayBtnSaved]}
+          >
+            <Icon
+              name={wished ? "heart" : "heart-outline"}
+              size={18}
+              color={wished ? "#fff" : colors.ink}
+            />
+          </Pressable>
+        )}
       </View>
 
       {/* 3-Box Capacity Card: CAPACITY | RESIDENTS | BEDS */}
@@ -367,7 +382,9 @@ export function SeniorLivingHomeDetail({
                 {alsoOfferKeys.map((key) => (
                   <View key={key} style={styles.includedPill}>
                     <View style={styles.orangeDot} />
-                    <Text style={styles.includedText}>{formatLabel(key)}</Text>
+                    <Text style={styles.includedText}>
+                      {seniorLivingItemLabel(home.servicesOffered, key)}
+                    </Text>
                   </View>
                 ))}
               </View>
@@ -393,7 +410,9 @@ export function SeniorLivingHomeDetail({
             {medicalKeys.map((key) => (
               <View key={key} style={styles.medItem}>
                 <Icon name={medicalIcon(key)} size={20} color={colors.purple} />
-                <Text style={styles.medText}>{formatLabel(key)}</Text>
+                <Text style={styles.medText}>
+                  {seniorLivingItemLabel(home.medicalFacilities, key)}
+                </Text>
               </View>
             ))}
           </View>
@@ -475,7 +494,7 @@ export function SeniorLivingHomeDetail({
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => onOpenEnquiry(home)}
+        onPress={() => (isPreview ? openWhatsApp() : onOpenEnquiry(home))}
         style={styles.enquireBtn}
       >
         <Text style={styles.enquireBtnText}>Enquire about this home</Text>
@@ -492,7 +511,7 @@ export function SeniorLivingHomeDetail({
         <View style={styles.lightboxBackdrop}>
           <View style={styles.lightboxTop}>
             <Text style={styles.lightboxCount}>
-              {photoIndex !== null ? `${photoIndex + 1} / ${photos.length}` : ""}
+              {photoIndex !== null ? `${photoIndex + 1} / ${photoSources.length}` : ""}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -504,20 +523,20 @@ export function SeniorLivingHomeDetail({
             </Pressable>
           </View>
 
-          {photoIndex !== null && photos[photoIndex] ? (
+          {photoIndex !== null && photoSources[photoIndex] ? (
             <Image
-              source={{ uri: photos[photoIndex] }}
+              source={photoSources[photoIndex]}
               style={styles.lightboxImg}
               resizeMode="contain"
             />
           ) : null}
 
-          {photos.length > 1 && photoIndex !== null ? (
+          {photoSources.length > 1 && photoIndex !== null ? (
             <View style={styles.lightboxNav}>
               <Pressable
                 accessibilityRole="button"
                 onPress={() =>
-                  setPhotoIndex((photoIndex - 1 + photos.length) % photos.length)
+                  setPhotoIndex((photoIndex - 1 + photoSources.length) % photoSources.length)
                 }
                 style={styles.lightboxNavBtn}
               >
@@ -526,7 +545,7 @@ export function SeniorLivingHomeDetail({
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setPhotoIndex((photoIndex + 1) % photos.length)}
+                onPress={() => setPhotoIndex((photoIndex + 1) % photoSources.length)}
                 style={styles.lightboxNavBtn}
               >
                 <Text style={styles.lightboxBtnText}>Next</Text>

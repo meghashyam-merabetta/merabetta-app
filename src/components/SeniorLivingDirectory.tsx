@@ -9,22 +9,32 @@ import {
   View,
 } from "react-native";
 import {
+  UNSUBSCRIBED_PREVIEW_HOMES,
+  UNSUBSCRIBED_TOTAL_LABEL,
+} from "../data/seniorLivingPreviews";
+import {
   OldAgeHome,
   SeniorLivingService,
   SeniorLivingSubscription,
+  enabledSeniorLivingKeys,
+  isPreviewHomeId,
   seniorLivingApi,
+  seniorLivingItemLabel,
 } from "../services/senior-living-api";
 import { colors, s } from "../theme";
+import { SeniorLivingPartnerModal } from "./SeniorLivingPartnerModal";
 import { Button, Card, Empty, Icon, Loader, Search } from "./ui";
 
 const SERVICE_FILTERS: { key: "" | SeniorLivingService; label: string }[] = [
-  { key: "", label: "All" },
+  { key: "", label: "All Services" },
   { key: "assistedLiving", label: "Assisted Living" },
   { key: "independentLiving", label: "Independent" },
   { key: "dementiaCare", label: "Dementia Care" },
   { key: "palliativeCare", label: "Palliative Care" },
-  { key: "dayCareServices", label: "Day Care" },
   { key: "homeHospital", label: "Home Hospital" },
+  { key: "dayCareServices", label: "Day Care" },
+  { key: "meals", label: "Nutritious Meals" },
+  { key: "recreationalActivities", label: "Activities" },
 ];
 
 /**
@@ -51,16 +61,8 @@ function pickLockedPreview(id: string): ImageSourcePropType | null {
   return LOCKED_PREVIEW_IMAGES[hash % LOCKED_PREVIEW_IMAGES.length];
 }
 
-function enabledLabels(obj?: Record<string, boolean> | null): string[] {
-  if (!obj) return [];
-  return Object.entries(obj)
-    .filter(([, enabled]) => Boolean(enabled))
-    .map(([key]) =>
-      key
-        .replace(/([A-Z])/g, " $1")
-        .replace(/^./, (c) => c.toUpperCase())
-        .trim()
-    );
+function enabledLabels(obj?: Record<string, boolean | string> | null): string[] {
+  return enabledSeniorLivingKeys(obj).map((key) => seniorLivingItemLabel(obj, key));
 }
 
 function formatTariffRange(home: OldAgeHome): { min: number; max: number } | null {
@@ -101,16 +103,27 @@ export function SeniorLivingDirectory({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
+  const [cityFilter, setCityFilter] = useState("");
+  const [stateFilter, setStateFilter] = useState("");
   const [service, setService] = useState<"" | SeniorLivingService>("");
+  const [partnerOpen, setPartnerOpen] = useState(false);
+
+  const hasActiveSub =
+    subscription?.status === "active" &&
+    new Date(subscription.expiresAt).getTime() > Date.now();
 
   const load = useCallback(async () => {
+    if (!hasActiveSub) {
+      setHomes(UNSUBSCRIBED_PREVIEW_HOMES);
+      setError("");
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
     try {
       const res = await seniorLivingApi.listHomes({
-        limit: 100,
-        q: q.trim() || undefined,
-        service: service || undefined,
+        limit: 500,
       });
       setHomes(res.data || []);
     } catch (e) {
@@ -118,23 +131,13 @@ export function SeniorLivingDirectory({
     } finally {
       setLoading(false);
     }
-  }, [q, service]);
+  }, [hasActiveSub]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void load();
-    }, q ? 300 : 0);
-    return () => clearTimeout(timer);
-  }, [load, q]);
+    void load();
+  }, [load]);
 
-  const hasActiveSub =
-    subscription?.status === "active" &&
-    new Date(subscription.expiresAt).getTime() > Date.now();
-
-  // Enforce strict visibility rules:
-  // - Without subscription: max 3 unlocked (Trust/NGO) + max 6 locked/blurred cards.
-  // - With active subscription: max 10 unlocked homes, zero locked/blurred cards.
-  const visibleHomes = useMemo(() => {
+  const scopedHomes = useMemo(() => {
     const unlocked = homes.filter((h) => !h.locked);
     if (hasActiveSub) {
       const limit = Math.min(subscription?.unlockLimit || 10, 10);
@@ -144,6 +147,60 @@ export function SeniorLivingDirectory({
     return [...unlocked.slice(0, 3), ...locked.slice(0, 6)];
   }, [homes, hasActiveSub, subscription?.unlockLimit]);
 
+  const stateOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(scopedHomes.map((h) => h.state?.trim()).filter((v): v is string => Boolean(v)))
+      ).sort(),
+    [scopedHomes]
+  );
+
+  const cityOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          scopedHomes
+            .filter((h) => !stateFilter || h.state?.toLowerCase() === stateFilter.toLowerCase())
+            .map((h) => h.city?.trim())
+            .filter((v): v is string => Boolean(v))
+        )
+      ).sort(),
+    [scopedHomes, stateFilter]
+  );
+
+  const visibleHomes = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return scopedHomes.filter((home) => {
+      if (stateFilter && (home.state ?? "").toLowerCase() !== stateFilter.toLowerCase()) {
+        return false;
+      }
+      if (cityFilter && (home.city ?? "").toLowerCase() !== cityFilter.toLowerCase()) {
+        return false;
+      }
+      if (service) {
+        if (home.locked) return false;
+        const val = home.servicesOffered?.[service];
+        if (!val || val === "false" || val === "no") return false;
+      }
+      if (needle) {
+        const hay = [
+          home.city,
+          home.state,
+          home.organizationType,
+          home.locked ? "" : home.homeName || home.name,
+          home.locked ? "" : home.address,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [scopedHomes, q, cityFilter, stateFilter, service]);
+
+  const hasFilters = Boolean(q.trim() || cityFilter || stateFilter || service);
+
   return (
     <View style={{ gap: 16 }}>
       <View style={[s.row, { justifyContent: "space-between", alignItems: "center" }]}>
@@ -151,8 +208,8 @@ export function SeniorLivingDirectory({
           <Text style={s.title}>Senior Living</Text>
           <Text style={s.muted}>
             {hasActiveSub
-              ? `${visibleHomes.length} unlocked homes near ${subscription?.city || "you"}`
-              : "3 free trusted homes · Unlock more with Senior Living Plus"}
+              ? `Showing ${visibleHomes.length} of ${scopedHomes.length} unlocked homes near ${subscription?.city || "you"}`
+              : `Showing ${visibleHomes.length} of ${UNSUBSCRIBED_TOTAL_LABEL} verified homes`}
           </Text>
         </View>
         {isSignedIn && (
@@ -184,7 +241,7 @@ export function SeniorLivingDirectory({
             <Pressable
               key={item.label}
               accessibilityRole="button"
-              onPress={() => setService(item.key)}
+              onPress={() => setService((cur) => (cur === item.key ? "" : item.key))}
               style={[styles.filterChip, active && styles.filterChipActive]}
             >
               <Text style={[styles.filterText, active && styles.filterTextActive]}>
@@ -194,6 +251,72 @@ export function SeniorLivingDirectory({
           );
         })}
       </ScrollView>
+
+      {(stateOptions.length > 1 || cityOptions.length > 1) && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+        >
+          {stateOptions.map((st) => {
+            const active = stateFilter === st;
+            return (
+              <Pressable
+                key={`state:${st}`}
+                accessibilityRole="button"
+                onPress={() => {
+                  setStateFilter((cur) => (cur === st ? "" : st));
+                  setCityFilter("");
+                }}
+                style={[styles.locChip, active && styles.locChipActive]}
+              >
+                <Icon
+                  name="map-outline"
+                  size={13}
+                  color={active ? "#fff" : colors.purple}
+                />
+                <Text style={[styles.locChipText, active && styles.locChipTextActive]}>
+                  {st}
+                </Text>
+              </Pressable>
+            );
+          })}
+          {cityOptions.map((ct) => {
+            const active = cityFilter === ct;
+            return (
+              <Pressable
+                key={`city:${ct}`}
+                accessibilityRole="button"
+                onPress={() => setCityFilter((cur) => (cur === ct ? "" : ct))}
+                style={[styles.locChip, active && styles.locChipActive]}
+              >
+                <Icon
+                  name="location-outline"
+                  size={13}
+                  color={active ? "#fff" : colors.orange}
+                />
+                <Text style={[styles.locChipText, active && styles.locChipTextActive]}>
+                  {ct}
+                </Text>
+              </Pressable>
+            );
+          })}
+          {hasFilters && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setQ("");
+                setCityFilter("");
+                setStateFilter("");
+                setService("");
+              }}
+              style={styles.resetChip}
+            >
+              <Text style={styles.resetChipText}>Reset</Text>
+            </Pressable>
+          )}
+        </ScrollView>
+      )}
 
       {loading ? (
         <Loader label="Loading senior living homes…" />
@@ -205,10 +328,12 @@ export function SeniorLivingDirectory({
       ) : !visibleHomes.length ? (
         <Empty
           title="No homes found"
-          description="Try clearing your search or selecting another care service."
+          description="Try clearing your search or selecting another city, state, or care service."
           action="Reset filters"
           onPress={() => {
             setQ("");
+            setCityFilter("");
+            setStateFilter("");
             setService("");
           }}
         />
@@ -216,9 +341,9 @@ export function SeniorLivingDirectory({
         <View style={{ gap: 18 }}>
           {visibleHomes.map((home) => {
             if (home.locked) {
-              const previewSource = home.image
-                ? { uri: home.image }
-                : pickLockedPreview(home.id);
+              const previewSource =
+                home.localImages?.[0] ??
+                (home.image ? { uri: home.image } : pickLockedPreview(home.id));
               const locationHint = [home.city, home.state].filter(Boolean).join(", ");
 
               return (
@@ -277,8 +402,11 @@ export function SeniorLivingDirectory({
               );
             }
 
+            const isPreview = isPreviewHomeId(home.id);
             const wished = wishedIds.includes(home.id);
-            const cover = home.image || home.images?.[0] || home.facilityPhotographs?.[0];
+            const coverUri = home.image || home.images?.[0] || home.facilityPhotographs?.[0];
+            const coverSource: ImageSourcePropType | null =
+              home.localImages?.[0] ?? (coverUri ? { uri: coverUri } : null);
             const available = home.availableCapacity ?? 0;
             const isFull = available <= 0;
             const tariff = formatTariffRange(home);
@@ -293,8 +421,8 @@ export function SeniorLivingDirectory({
                 style={styles.card}
               >
                 <View style={styles.mediaBox}>
-                  {cover ? (
-                    <Image source={{ uri: cover }} style={styles.mediaImg} />
+                  {coverSource ? (
+                    <Image source={coverSource} style={styles.mediaImg} />
                   ) : (
                     <View style={styles.mediaPlaceholder}>
                       <Icon name="business-outline" size={44} color={colors.purple} />
@@ -313,22 +441,24 @@ export function SeniorLivingDirectory({
                     </View>
                   )}
 
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={wished ? "Remove from saved homes" : "Save home"}
-                    hitSlop={10}
-                    onPress={(e) => {
-                      e.stopPropagation?.();
-                      onToggleWish(home.id);
-                    }}
-                    style={[styles.wishBtn, wished && styles.wishBtnSaved]}
-                  >
-                    <Icon
-                      name={wished ? "heart" : "heart-outline"}
-                      size={18}
-                      color={wished ? "#fff" : colors.ink}
-                    />
-                  </Pressable>
+                  {!isPreview && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={wished ? "Remove from saved homes" : "Save home"}
+                      hitSlop={10}
+                      onPress={(e) => {
+                        e.stopPropagation?.();
+                        onToggleWish(home.id);
+                      }}
+                      style={[styles.wishBtn, wished && styles.wishBtnSaved]}
+                    >
+                      <Icon
+                        name={wished ? "heart" : "heart-outline"}
+                        size={18}
+                        color={wished ? "#fff" : colors.ink}
+                      />
+                    </Pressable>
+                  )}
                 </View>
 
                 <View style={styles.cardBody}>
@@ -404,6 +534,27 @@ export function SeniorLivingDirectory({
           })}
         </View>
       )}
+
+      <View style={styles.partnerBand}>
+        <Text style={styles.partnerEyebrow}>FOR OLD-AGE HOMES &amp; TRUSTS</Text>
+        <Text style={styles.partnerTitle}>Do you run an old-age home?</Text>
+        <Text style={styles.partnerCopy}>
+          List your home on Merabetta and connect with families looking for senior care.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPartnerOpen(true)}
+          style={styles.partnerCta}
+        >
+          <Text style={styles.partnerCtaText}>Partner With Us</Text>
+          <Icon name="arrow-forward" size={16} color="#fff" />
+        </Pressable>
+      </View>
+
+      <SeniorLivingPartnerModal
+        visible={partnerOpen}
+        onClose={() => setPartnerOpen(false)}
+      />
     </View>
   );
 }
@@ -594,6 +745,61 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   ctaText: { fontSize: 13.5, fontWeight: "700", color: "#fff" },
+  locChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "#f7f3fb",
+    borderWidth: 1,
+    borderColor: "#e5d9ee",
+  },
+  locChipActive: {
+    backgroundColor: colors.purple,
+    borderColor: colors.purple,
+  },
+  locChipText: { fontSize: 12, fontWeight: "600", color: colors.ink },
+  locChipTextActive: { color: "#fff" },
+  resetChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "#fdecec",
+    borderWidth: 1,
+    borderColor: "#f5c2c0",
+  },
+  resetChipText: { fontSize: 12, fontWeight: "700", color: "#b42318" },
+  partnerBand: {
+    backgroundColor: "#f7f3fb",
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "#e5d9ee",
+    padding: 18,
+    gap: 8,
+    marginTop: 4,
+  },
+  partnerEyebrow: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.7,
+    color: colors.purple,
+  },
+  partnerTitle: { fontSize: 18, fontWeight: "700", color: colors.ink },
+  partnerCopy: { fontSize: 13.5, color: colors.muted, lineHeight: 20 },
+  partnerCta: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.ink,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  partnerCtaText: { fontSize: 13.5, fontWeight: "700", color: "#fff" },
 });
 
 export function SeniorLivingSavedHomes({

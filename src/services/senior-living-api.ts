@@ -1,3 +1,4 @@
+import { ImageSourcePropType } from "react-native";
 import { request } from "./customer-api";
 
 export type SeniorLivingService =
@@ -27,11 +28,12 @@ export type OldAgeHome = {
   totalCapacity?: number | null;
   currentResidents?: number | null;
   availableCapacity?: number | null;
-  medicalFacilities?: Record<string, boolean> | null;
-  servicesOffered?: Record<string, boolean> | null;
+  medicalFacilities?: Record<string, boolean | string> | null;
+  servicesOffered?: Record<string, boolean | string> | null;
   facilityPricing?: Record<string, { from?: number; to?: number }> | null;
   image?: string | null;
   images?: string[];
+  localImages?: ImageSourcePropType[];
   video?: string | null;
   facilityPhotographs?: string[];
   facilityVideo?: string | null;
@@ -164,6 +166,74 @@ function toQuery(params: ListHomesParams): string {
   return str ? `?${str}` : "";
 }
 
+export type OwnerEnquiryPayload = {
+  ownerName: string;
+  phone: string;
+  email: string;
+  homeName: string;
+  totalCapacity?: number | null;
+  city?: string | null;
+  state?: string | null;
+  organizationType?: "Government" | "Private" | "Trust/NGO" | "Other" | null;
+  message?: string | null;
+};
+
+export const SENIOR_LIVING_SERVICE_LABELS: Record<string, string> = {
+  assistedLiving: "Assisted Living",
+  independentLiving: "Independent Living",
+  dementiaCare: "Dementia Care",
+  palliativeCare: "Palliative Care",
+  homeHospital: "Home Hospital",
+  dayCareServices: "Day Care Services",
+  meals: "Nutritious Meals",
+  recreationalActivities: "Recreational Activities",
+  other: "Other Services",
+};
+
+export function isPreviewHomeId(id: string): boolean {
+  return id.startsWith("preview-home-") || id.startsWith("preview-locked-");
+}
+
+function otherDetailsText(record?: Record<string, boolean | string> | null): string {
+  return typeof record?.otherDetails === "string" ? record.otherDetails.trim() : "";
+}
+
+/** Human-readable label for a service or medical facility key, resolving "other" via otherDetails. */
+export function seniorLivingItemLabel(
+  record: Record<string, boolean | string> | null | undefined,
+  key: string
+): string {
+  if (key === "other") {
+    const custom = otherDetailsText(record);
+    if (custom) return custom;
+  }
+  if (SENIOR_LIVING_SERVICE_LABELS[key]) return SENIOR_LIVING_SERVICE_LABELS[key];
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/^./, (c) => c.toUpperCase())
+    .trim();
+}
+
+/** Enabled keys of servicesOffered/medicalFacilities, ignoring *Details metadata keys. */
+export function enabledSeniorLivingKeys(
+  record?: Record<string, boolean | string> | null
+): string[] {
+  return Object.entries(record ?? {})
+    .filter(
+      ([key]) =>
+        !/details$/i.test(key) && (key !== "other" || otherDetailsText(record).length > 0 || record?.other === true)
+    )
+    .filter(
+      ([, value]) =>
+        value === true ||
+        (typeof value === "string" &&
+          value.trim() !== "" &&
+          !/^(false|no|0)$/i.test(value.trim()))
+    )
+    .map(([key]) => key);
+}
+
 /** Generate a UUID v4-shaped requestKey (36 chars, within 10..100). */
 export function makeRequestKey(): string {
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
@@ -215,6 +285,13 @@ export const seniorLivingApi = {
 
   submitEnquiry: (body: EnquiryPayload) =>
     request<{ data: SeniorLivingEnquiry }>("/senior-living/enquiries", "POST", body),
+
+  submitOwnerEnquiry: (body: OwnerEnquiryPayload) =>
+    request<{ id: string; createdAt: string; message: string }>(
+      "/old-age-homes/owner-enquiries",
+      "POST",
+      body
+    ),
 
   listEnquiries: () =>
     request<{ data: SeniorLivingEnquiry[] }>("/senior-living/enquiries"),

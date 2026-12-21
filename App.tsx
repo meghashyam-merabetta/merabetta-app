@@ -91,12 +91,13 @@ import {
   Recipient,
 } from "./src/services/recipients";
 
-type Tab = "Home" | "Categories" | "Cart" | "Labs" | "Homes" | "Profile";
+type Tab = "Home" | "Categories" | "Cart" | "Labs" | "Profile";
 type Page =
   | "Products"
   | "Lab Tests"
   | "Lab Categories"
   | "Product Details"
+  | "Homes"
   | "Home Details"
   | "Senior Subscription"
   | "Home Enquiry"
@@ -127,7 +128,6 @@ const tabIcons: Record<Tab, IconName> = {
   Categories: "grid-outline",
   Cart: "cart-outline",
   Labs: "flask-outline",
-  Homes: "business-outline",
   Profile: "person-outline",
 };
 export default function App() {
@@ -622,7 +622,7 @@ function Main() {
           <Section title="Shop by category" action="View all" onPress={() => switchTab("Categories")} />
           {categoryGrid()}
         </View>
-        <HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />
+        <HomeExplore onSeniorLiving={() => go("Homes")} onComingSoon={title => notify(title + " is coming soon.")} />
         <HomeBannerSlider group="home-labs" variant="labs" action="Explore home lab testing" onPress={() => switchTab("Labs")} />
         {supportFooter()}
       </>;
@@ -969,7 +969,7 @@ function Main() {
               title="No saved homes"
               description="Tap the heart on any senior living home to save it here."
               action="Explore Homes"
-              onPress={() => switchTab("Homes")}
+              onPress={() => go("Homes")}
             />
           )}
         </View>
