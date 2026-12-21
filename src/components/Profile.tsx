@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Button, Icon, type IconName } from './ui';
 import { brandGradient, colors, s } from '../theme';
 
-type Destination = 'My Orders' | 'Wishlist' | 'Offers & Coupons' | 'Family & Addresses' | 'FAQs' | 'Customer Support' | 'Return & Refund Policy' | 'Privacy Policy' | 'Terms & Conditions';
+type Destination = 'My Orders' | 'Wishlist' | 'Offers & Coupons' | 'Family & Addresses' | 'Senior Subscription' | 'FAQs' | 'Customer Support' | 'Return & Refund Policy' | 'Privacy Policy' | 'Terms & Conditions';
 type Props = {
   name?: string; phone?: string; email?: string;
   onNavigate: (page: Destination) => void;
@@ -23,6 +23,7 @@ const shortcuts: { page: Destination; label: string; icon: IconName }[] = [
 const groups: { title: string; items: { page: Destination; description: string; icon: IconName }[] }[] = [
   { title: 'Your care', items: [
     { page: 'Family & Addresses', description: 'Manage loved ones and saved addresses', icon: 'people-outline' },
+    { page: 'Senior Subscription', description: 'Manage Senior Living Plus plan & unlocked homes', icon: 'ribbon-outline' },
   ] },
   { title: 'Help & support', items: [
     { page: 'Customer Support', description: 'Get help with your bookings and orders', icon: 'headset-outline' },

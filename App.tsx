@@ -13,7 +13,7 @@ import { Profile } from "./src/components/Profile";
 import { LabProviderBanner } from "./src/components/LabProviderBanner";
 import { sectionItems, removePurchased } from "./src/services/cart";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, AppState, BackHandler, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, FlatList, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import {
   SafeAreaProvider,
@@ -29,6 +29,21 @@ import { PriceSummary } from "./src/components/PriceSummary";
 import { CouponPicker } from "./src/components/CouponPicker";
 import type { Coupon } from "./src/services/commerce";
 import { LabCheckout, CollectionSelection } from "./src/components/LabCheckout";
+import {
+  SeniorLivingDirectory,
+  SeniorLivingSavedHomes,
+} from "./src/components/SeniorLivingDirectory";
+import { SeniorLivingHomeDetail } from "./src/components/SeniorLivingHomeDetail";
+import { SeniorLivingSubscriptionScreen } from "./src/components/SeniorLivingSubscriptionScreen";
+import {
+  SeniorLivingEnquiriesList,
+  SeniorLivingEnquiryForm,
+} from "./src/components/SeniorLivingEnquiries";
+import {
+  OldAgeHome,
+  SeniorLivingSubscription,
+  seniorLivingApi,
+} from "./src/services/senior-living-api";
 import { RedcliffeParameters } from "./src/components/RedcliffeParameters";
 import { TestCard, TestDetails } from "./src/components/TestPresentation";
 import { ApiError, request } from "./src/services/customer-api";
@@ -84,6 +99,11 @@ type Page =
   | "Lab Tests"
   | "Lab Categories"
   | "Product Details"
+  | "Homes"
+  | "Home Details"
+  | "Senior Subscription"
+  | "Home Enquiry"
+  | "My Enquiries"
   | "Offers & Coupons"
   | "Why Trust Us?"
   | "Pre-test Instructions"
@@ -151,6 +171,7 @@ function Main() {
   const [productLimit, setProductLimit] = useState(30);
   const [toast, setToast] = useState("");
   const [cartSection, setCartSection] = useState("Products");
+  const [wishlistSection, setWishlistSection] = useState<"Products" | "Homes">("Products");
   const [labCart, setLabCart] = useState<"healthians" | "redcliffe">("healthians");
   const [unavailableModal, setUnavailableModal] = useState(false);
   const [orderSection, setOrderSection] = useState("Products");
@@ -187,6 +208,36 @@ function Main() {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<string[]>([]);
   const [trust, setTrust] = useState("NABL");
+  const [seniorSub, setSeniorSub] = useState<SeniorLivingSubscription | null>(null);
+  const [selectedHome, setSelectedHome] = useState<OldAgeHome | null>(null);
+  const homeWishlist = useMemo(
+    () =>
+      state.wishlist
+        .filter((id) => id.startsWith("home:"))
+        .map((id) => id.slice(5)),
+    [state.wishlist]
+  );
+  useEffect(() => {
+    if (!state.user?.id) {
+      setSeniorSub(null);
+      return;
+    }
+    let active = true;
+    seniorLivingApi
+      .getSubscription()
+      .then((res) => { if (active) setSeniorSub(res.data); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [state.user?.id]);
+  const toggleHomeWish = (homeId: string) => {
+    if (!state.user?.id) {
+      notify("Sign in to save homes to your wishlist");
+      return;
+    }
+    const exists = homeWishlist.includes(homeId);
+    wish(`home:${homeId}`);
+    notify(exists ? "Removed from saved homes" : "Home saved to wishlist");
+  };
   const route = stack.length ? stack[stack.length - 1] : undefined;
   const page = route?.page || tab;
   useEffect(() => { setBrandFilter('All brands'); }, [page, route?.category]);
@@ -635,11 +686,66 @@ function Main() {
           <Section title="Shop by category" action="View all" onPress={() => switchTab("Categories")} />
           {categoryGrid()}
         </View>
-        <HomeExplore onComingSoon={title => notify(title + " is coming soon.")} />
+        <HomeExplore onSeniorLiving={() => go("Homes")} onComingSoon={title => notify(title + " is coming soon.")} />
         <HomeBannerSlider group="home-labs" variant="labs" action="Explore home lab testing" onPress={() => switchTab("Labs")} />
         {supportFooter()}
       </>;
     }
+    if (page === "Homes")
+      return (
+        <SeniorLivingDirectory
+          isSignedIn={Boolean(state.user?.id)}
+          subscription={seniorSub}
+          wishedIds={homeWishlist}
+          onToggleWish={toggleHomeWish}
+          onOpenHome={(homeId) => go("Home Details", { id: homeId })}
+          onOpenSubscribe={() => go("Senior Subscription")}
+          onOpenEnquiries={() => go("My Enquiries")}
+        />
+      );
+    if (page === "Home Details" && route?.id)
+      return (
+        <SeniorLivingHomeDetail
+          homeId={route.id}
+          wished={homeWishlist.includes(route.id)}
+          onToggleWish={toggleHomeWish}
+          onBack={back}
+          onNeedSubscription={() => go("Senior Subscription")}
+          onOpenEnquiry={(home) => {
+            setSelectedHome(home);
+            go("Home Enquiry");
+          }}
+        />
+      );
+    if (page === "Senior Subscription")
+      return (
+        <SeniorLivingSubscriptionScreen
+          isSignedIn={Boolean(state.user?.id)}
+          userPhone={state.user?.phone}
+          userEmail={state.user?.email}
+          subscription={seniorSub}
+          onSubscriptionUpdated={setSeniorSub}
+          onBack={back}
+          onOpenTerms={() => go("Terms & Conditions")}
+        />
+      );
+    if (page === "Home Enquiry" && selectedHome)
+      return (
+        <SeniorLivingEnquiryForm
+          home={selectedHome}
+          defaultName={state.user?.name || ""}
+          defaultPhone={state.user?.phone || ""}
+          defaultEmail={state.user?.email || ""}
+          onBack={back}
+          onNeedSubscription={() => go("Senior Subscription")}
+          onSubmitted={() => {
+            notify("Enquiry submitted");
+            back();
+          }}
+        />
+      );
+    if (page === "My Enquiries")
+      return <SeniorLivingEnquiriesList onBack={back} />;
     if (page === "Categories")
       return (
         <>
@@ -873,8 +979,81 @@ function Main() {
         busy={accountBusy}
         onLogout={async () => { if (accountBusy) return; setAccountBusy(true); try { await logout(); switchTab("Home"); } catch(e) { notify(e instanceof Error ? e.message : "Could not sign out."); } finally { setAccountBusy(false); } }}
       />;
-    if (page === "Wishlist")
-      return cards(products.filter((p) => !p.lab && state.wishlist.includes(p.id)));
+    if (page === "Wishlist") {
+      const savedProducts = products.filter((p) => !p.lab && state.wishlist.includes(p.id));
+      return (
+        <View style={{ gap: 16 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              padding: 5,
+              gap: 5,
+              backgroundColor: colors.lavenderLight,
+              borderRadius: 18,
+            }}
+          >
+            {(
+              [
+                { key: "Products", label: "Products", icon: "bag-handle-outline" },
+                { key: "Homes", label: "Senior Living", icon: "business-outline" },
+              ] as const
+            ).map((item) => {
+              const selected = wishlistSection === item.key;
+              return (
+                <Pressable
+                  key={item.key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  onPress={() => setWishlistSection(item.key)}
+                  style={{
+                    flex: 1,
+                    minHeight: 46,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                    borderRadius: 14,
+                    backgroundColor: selected ? colors.purple : "transparent",
+                  }}
+                >
+                  <Icon
+                    name={item.icon}
+                    size={18}
+                    color={selected ? "#fff" : colors.muted}
+                  />
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      fontWeight: "700",
+                      color: selected ? "#fff" : colors.muted,
+                    }}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {wishlistSection === "Products" ? (
+            cards(savedProducts)
+          ) : homeWishlist.length ? (
+            <SeniorLivingSavedHomes
+              wishedIds={homeWishlist}
+              onToggleWish={toggleHomeWish}
+              onOpenHome={(homeId) => go("Home Details", { id: homeId })}
+            />
+          ) : (
+            <Empty
+              title="No saved homes"
+              description="Tap the heart on any senior living home to save it here."
+              action="Explore Homes"
+              onPress={() => go("Homes")}
+            />
+          )}
+        </View>
+      );
+    }
     if (page === "Offers & Coupons")
       return (
         <>
@@ -1812,6 +1991,44 @@ Phone: +91 89991 88267
                 {render()}
               </ScrollView></>}
             </KeyboardAvoidingView>
+            {page === "Homes" && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Chat on WhatsApp"
+                onPress={() => {
+                  const msg = encodeURIComponent(
+                    "Hi Merabetta, I'm exploring senior living homes and need help."
+                  );
+                  void Linking.openURL(`https://wa.me/918999188267?text=${msg}`).catch(
+                    () => {}
+                  );
+                }}
+                style={{
+                  position: "absolute",
+                  right: 16,
+                  bottom: Math.max(insets.bottom, 10) + 84,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  backgroundColor: "#e9f7f0",
+                  borderWidth: 1,
+                  borderColor: "#c8ebd9",
+                  borderRadius: 999,
+                  paddingHorizontal: 13,
+                  paddingVertical: 9,
+                  shadowColor: "#1f2937",
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.1,
+                  shadowRadius: 10,
+                  elevation: 4,
+                }}
+              >
+                <Icon name="logo-whatsapp" size={17} color="#117a52" />
+                <Text style={{ fontSize: 12.5, fontWeight: "700", color: "#117a52" }}>
+                  Chat
+                </Text>
+              </Pressable>
+            )}
             <View
               style={[s.nav, { paddingBottom: Math.max(insets.bottom, page === 'Home' ? 5 : 10) }, page === 'Home' && { paddingTop: 4 }]}
             >

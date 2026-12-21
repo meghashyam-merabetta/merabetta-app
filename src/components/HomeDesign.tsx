@@ -126,14 +126,14 @@ export function HomeTrustStrip() {
   </View>)}</View>;
 }
 
-export function HomeExplore({ onComingSoon }: { onComingSoon: (title: string) => void }) {
+export function HomeExplore({ onComingSoon, onSeniorLiving }: { onComingSoon: (title: string) => void; onSeniorLiving?: () => void }) {
   return <View style={{ gap: 12 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text accessibilityRole="header" style={styles.heading}>Explore Life After 55</Text><Pressable accessibilityRole="button" accessibilityLabel="Explore life after 55" onPress={() => onComingSoon('Explore Life After 55')}><Text style={{ fontSize: 12, fontWeight: '700', color: '#D85D00' }}>View All →</Text></Pressable></View>
     <View style={styles.grid}>{([
       { title: 'Senior Living', description: 'Old age homes & assisted living', image: require('../../assets/images/home/senior-living.jpg') },
       // { title: 'Senior Travel', description: 'Pilgrimage · Leisure · Luxury', image: require('../../assets/images/home/senior-travel.jpg') },
       // { title: 'Life Mate 50+', description: 'Companionship & marriage', image: require('../../assets/images/home/life-mate.jpg') },
-    ] as const).map((item, index) => <Pressable accessibilityRole="button" key={item.title} onPress={() => onComingSoon(item.title)} style={styles.exploreCard}>
+    ] as const).map((item, index) => <Pressable accessibilityRole="button" key={item.title} onPress={() => (item.title === 'Senior Living' && onSeniorLiving ? onSeniorLiving() : onComingSoon(item.title))} style={styles.exploreCard}>
       <View style={styles.exploreArt}><ReferenceExploreArt index={index} /></View>
       <View style={{ paddingHorizontal: 4, paddingTop: 3, paddingBottom: 2, gap: 2 }}><Text style={[styles.categoryText, { flex: 0 }]}>{item.title}</Text><Text style={styles.exploreDescription}>{item.description}</Text></View>
     </Pressable>)}</View>
