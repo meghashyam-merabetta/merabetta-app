@@ -4,7 +4,7 @@ import { PaymentResult } from './src/components/PaymentResult';
 import { ResponsiveText as Text, ResponsiveTextInput as TextInput } from './src/components/ResponsiveText';
 import { HomeAddressPicker } from './src/components/HomeAddressPicker';
 import { PaymentScreen } from './src/components/PaymentScreen';
-import { newestOrdersFirst } from './src/services/order-presentation';
+import { labBookingMessage, newestOrdersFirst } from './src/services/order-presentation';
 import { OrderDocument } from './src/components/OrderDocument';
 import { ProductFilters, type ProductSort } from './src/components/ProductFilters';
 import { HomeSearch } from './src/components/HomeSearch';
@@ -1220,7 +1220,7 @@ function Main() {
             {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Booking created!" : state.orders.find(o => o.id === route?.id)?.paymentMethod === 'cod' ? 'Order created' : 'Payment successful'}
           </Text>
           <Text style={[s.muted, { textAlign: "center" }]}>
-            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? "Your Redcliffe booking is confirmed. Payment will be collected by Redcliffe." : state.orders.find(o => o.id === route?.id)?.isTestOrder ? 'UAT test only. No goods or services will be supplied.' : state.orders.find(o => o.id === route?.id)?.paymentMethod === 'cod' ? 'Your order is confirmed. Pay on delivery.' : "Your payment has been verified and your order is confirmed."}{"\n"}{state.orders.find(o => o.id === route?.id)?.kind === "labs" ? `Booking #${state.orders.find(o => o.id === route?.id)?.providerBookingId || "Pending"}` : `Order #${state.orders.find(o => o.id === route?.id)?.orderNumber || route?.id}`}
+            {state.orders.find(o => o.id === route?.id)?.kind === "labs" ? labBookingMessage(state.orders.find(o => o.id === route?.id)!) : state.orders.find(o => o.id === route?.id)?.isTestOrder ? 'UAT test only. No goods or services will be supplied.' : state.orders.find(o => o.id === route?.id)?.paymentMethod === 'cod' ? 'Your order is confirmed. Pay on delivery.' : "Your payment has been verified and your order is confirmed."}{"\n"}{state.orders.find(o => o.id === route?.id)?.kind === "labs" ? `Booking #${state.orders.find(o => o.id === route?.id)?.providerBookingId || "Pending"}` : `Order #${state.orders.find(o => o.id === route?.id)?.orderNumber || route?.id}`}
           </Text>
           {state.orders.find(o => o.id === route?.id)?.kind === 'products' && <>
             <Text style={s.heading}>Amount: INR {(state.orders.find(o => o.id === route?.id)?.total || 0).toFixed(2)}</Text>

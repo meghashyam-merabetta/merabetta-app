@@ -87,7 +87,18 @@ export function LabCheckout({ coupon, couponPicker, step, onStepChange, items, r
           : await request<{ slots: Day["slots"]; serviceable: boolean; message: string }>(
               "/redcliffe/slots?collectionDate=" + encodeURIComponent(date) + "&latitude=" + location.latitude + "&longitude=" + location.longitude);
         if (!active) return;
-        setSlotResult({ ...data, message: data.message || '', key: requestKey });
+        // Accept both the direct customer API response and deployments that
+        // wrap the payload in `data`. Without this, a successful 200 response
+        // could still render no slots because `data.slots` was nested.
+        const payload = (data as any)?.data && typeof (data as any).data === 'object' ? (data as any).data : data;
+        const normalizedSlots = Array.isArray(payload?.slots) ? payload.slots.map((slot: any) => ({
+          ...slot,
+          id: String(slot.id ?? slot.slot_id ?? slot.stm_id ?? ''),
+          label: String(slot.label ?? slot.slot_label ?? `${slot.slot_time ?? ''} – ${slot.end_time ?? ''}`),
+          startTime: slot.startTime ?? slot.start_time ?? slot.slot_time,
+          available: slot.available !== false && slot.is_available !== false,
+        })).filter((slot: any) => slot.id) : [];
+        setSlotResult({ serviceable: payload?.serviceable !== false, slots: normalizedSlots, message: payload?.message || '', key: requestKey });
         if (!data.serviceable && notifiedLocation.current !== locationKey) { notifiedLocation.current = locationKey; setServiceModal(true); }
       } catch (e) { if (active) {
         const message = e instanceof Error ? e.message : "Could not check slots.";
