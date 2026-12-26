@@ -126,18 +126,49 @@ export function HomeTrustStrip() {
   </View>)}</View>;
 }
 
-export function HomeExplore({ onComingSoon, onSeniorLiving }: { onComingSoon: (title: string) => void; onSeniorLiving?: () => void }) {
+export function HomeExplore({ onComingSoon, onSeniorLiving, onBlog, onCommunity }: { onComingSoon: (title: string) => void; onSeniorLiving?: () => void; onBlog?: () => void; onCommunity?: () => void }) {
   return <View style={{ gap: 12 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text accessibilityRole="header" style={styles.heading}>Explore Life After 55</Text><Pressable accessibilityRole="button" accessibilityLabel="Explore life after 55" onPress={() => onComingSoon('Explore Life After 55')}><Text style={{ fontSize: 12, fontWeight: '700', color: '#D85D00' }}>View All →</Text></Pressable></View>
-    <View style={styles.grid}>{([
-      { title: 'Senior Living', description: 'Old age homes & assisted living', image: require('../../assets/images/home/senior-living.jpg') },
-      // { title: 'Senior Travel', description: 'Pilgrimage · Leisure · Luxury', image: require('../../assets/images/home/senior-travel.jpg') },
-      // { title: 'Life Mate 50+', description: 'Companionship & marriage', image: require('../../assets/images/home/life-mate.jpg') },
-    ] as const).map((item, index) => <Pressable accessibilityRole="button" key={item.title} onPress={() => (item.title === 'Senior Living' && onSeniorLiving ? onSeniorLiving() : onComingSoon(item.title))} style={styles.exploreCard}>
-      <View style={styles.exploreArt}><ReferenceExploreArt index={index} /></View>
-      <View style={{ paddingHorizontal: 4, paddingTop: 3, paddingBottom: 2, gap: 2 }}><Text style={[styles.categoryText, { flex: 0 }]}>{item.title}</Text><Text style={styles.exploreDescription}>{item.description}</Text></View>
-    </Pressable>)}</View>
-    {/* <View style={{ flexDirection: 'row', gap: 10 }}>{([['people', 'Community'], ['book-outline', 'Blogs']] as const).map(([icon, label]) => <Pressable key={label} accessibilityRole="button" onPress={() => onComingSoon(label)} style={[styles.shortcut, { backgroundColor: label === 'Blogs' ? '#FFECE4' : '#ECD6FA', paddingVertical: 5 }]}><Icon name={icon} size={22} color={purple} /><View style={{ flex: 1 }}><Text style={[styles.deliveryTitle, { fontSize: 12, lineHeight: 15 }]}>{label}</Text><Text style={{ fontSize: 9, lineHeight: 11, color: '#A34D1F' }}>Coming soon</Text></View><Icon name="chevron-forward" size={16} color={purple} /></Pressable>)}</View> */}
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text accessibilityRole="header" style={styles.heading}>Explore Life After 55</Text><Pressable accessibilityRole="button" accessibilityLabel="Explore life after 55" onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Explore Life After 55'))}><Text style={{ fontSize: 12, fontWeight: '700', color: '#D85D00' }}>View All →</Text></Pressable></View>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Senior Living'))}
+      style={[styles.exploreCard, { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8 }]}
+    >
+      <View style={{ width: 120, height: 76, borderRadius: 12, overflow: 'hidden', backgroundColor: '#F1E9FA' }}>
+        <ReferenceExploreArt index={0} />
+      </View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={[styles.categoryText, { flex: 0, fontSize: 15.5, lineHeight: 19 }]}>Senior Living</Text>
+        <Text style={[styles.exploreDescription, { minHeight: 0, fontSize: 12, lineHeight: 16 }]}>Old age homes &amp; assisted living</Text>
+      </View>
+      <Icon name="chevron-forward" size={18} color={purple} />
+    </Pressable>
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => (onCommunity ? onCommunity() : onComingSoon('Community'))}
+        style={[styles.shortcut, { backgroundColor: '#ECD6FA', paddingVertical: 8 }]}
+      >
+        <Icon name="people" size={22} color={purple} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.deliveryTitle, { fontSize: 12, lineHeight: 15 }]}>Community</Text>
+          <Text style={{ fontSize: 9, lineHeight: 11, color: '#6D4B82' }}>Learn • Heal • Connect</Text>
+        </View>
+        <Icon name="chevron-forward" size={16} color={purple} />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => (onBlog ? onBlog() : onComingSoon('Blogs'))}
+        style={[styles.shortcut, { backgroundColor: '#FFECE4', paddingVertical: 8 }]}
+      >
+        <Icon name="book-outline" size={22} color={purple} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.deliveryTitle, { fontSize: 12, lineHeight: 15 }]}>Blogs</Text>
+          <Text style={{ fontSize: 9, lineHeight: 11, color: '#A34D1F' }}>Guides &amp; articles</Text>
+        </View>
+        <Icon name="chevron-forward" size={16} color={purple} />
+      </Pressable>
+    </View>
   </View>;
 }
 

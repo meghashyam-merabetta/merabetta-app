@@ -21,6 +21,28 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import * as SecureStore from "expo-secure-store";
+import * as Notifications from "expo-notifications";
+
+if (Platform.OS !== "web") {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
+import { NotificationsScreen } from "./src/components/NotificationsScreen";
+import { BlogDetailScreen, BlogListScreen } from "./src/components/BlogScreens";
+import { CommunityScreen } from "./src/components/CommunityScreen";
+import {
+  type CustomerNotification,
+  NOTIFICATIONS_UI_ENABLED,
+  notificationsApi,
+} from "./src/services/notifications-api";
+import { getNativePushStatus, syncPushDevice } from "./src/services/push-device";
 import { LinearGradient } from 'expo-linear-gradient';
 import { ProductDetails } from "./src/components/ProductDetails";
 import { openPayment } from './src/services/payment-browser';
@@ -31,6 +53,7 @@ import type { Coupon } from "./src/services/commerce";
 import { LabCheckout, CollectionSelection } from "./src/components/LabCheckout";
 import {
   SeniorLivingDirectory,
+  SeniorLivingPartnerBand,
   SeniorLivingSavedHomes,
 } from "./src/components/SeniorLivingDirectory";
 import { SeniorLivingHomeDetail } from "./src/components/SeniorLivingHomeDetail";
@@ -42,8 +65,10 @@ import {
 import {
   OldAgeHome,
   SeniorLivingSubscription,
+  SeniorLivingSubscriptionPurchase,
   seniorLivingApi,
 } from "./src/services/senior-living-api";
+import { SeniorLivingSubscriptionCard } from "./src/components/SeniorLivingSubscriptionCard";
 import { RedcliffeParameters } from "./src/components/RedcliffeParameters";
 import { TestCard, TestDetails } from "./src/components/TestPresentation";
 import { ApiError, request } from "./src/services/customer-api";
@@ -104,6 +129,9 @@ type Page =
   | "Senior Subscription"
   | "Home Enquiry"
   | "My Enquiries"
+  | "Blog"
+  | "Blog Detail"
+  | "Community"
   | "Offers & Coupons"
   | "Why Trust Us?"
   | "Pre-test Instructions"
@@ -124,7 +152,7 @@ type Page =
   | "Return & Refund Policy"
   | "Notifications"
   | "Report Preview";
-type Route = { page: Page; id?: string; category?: string; labId?: string; catalogType?: 'test' | 'package' };
+type Route = { page: Page; id?: string; slug?: string; category?: string; labId?: string; catalogType?: 'test' | 'package' };
 const tabIcons: Record<Tab, IconName> = {
   Home: "home-outline",
   Categories: "grid-outline",
@@ -208,6 +236,142 @@ function Main() {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<string[]>([]);
   const [trust, setTrust] = useState("NABL");
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [pushPromptOpen, setPushPromptOpen] = useState(false);
+  const [pushPromptBusy, setPushPromptBusy] = useState(false);
+  const [pushPromoOptIn, setPushPromoOptIn] = useState(false);
+  const [seniorLivingPurchases, setSeniorLivingPurchases] = useState<SeniorLivingSubscriptionPurchase[]>([]);
+  const [seniorLivingOrdersLoading, setSeniorLivingOrdersLoading] = useState(false);
+  const [seniorLivingOrdersError, setSeniorLivingOrdersError] = useState("");
+  const loadSeniorLivingPurchases = async () => {
+    if (!state.user?.id) {
+      setSeniorLivingPurchases([]);
+      setSeniorLivingOrdersError("");
+      setSeniorLivingOrdersLoading(false);
+      return;
+    }
+    setSeniorLivingOrdersLoading(true);
+    setSeniorLivingOrdersError("");
+    try {
+      const res = await seniorLivingApi.getSubscriptions();
+      setSeniorLivingPurchases(Array.isArray(res.data) ? res.data : []);
+    } catch (e) {
+      setSeniorLivingOrdersError(
+        e instanceof Error ? e.message : "Could not load Senior Living subscriptions."
+      );
+    } finally {
+      setSeniorLivingOrdersLoading(false);
+    }
+  };
+  useEffect(() => {
+    if (!NOTIFICATIONS_UI_ENABLED || !state.user?.id) {
+      setUnreadNotifications(0);
+      setPushPromptOpen(false);
+      return;
+    }
+    let active = true;
+    const refreshUnread = () => {
+      notificationsApi
+        .unreadCount()
+        .then((res) => {
+          if (active && typeof res.unreadCount === "number") {
+            setUnreadNotifications(res.unreadCount);
+          }
+        })
+        .catch(() => {});
+    };
+    refreshUnread();
+
+    (async () => {
+      try {
+        const status = await getNativePushStatus();
+        if (!active) return;
+        if (status === "granted") {
+          await syncPushDevice({ signedIn: true, askPermission: false });
+        } else if (status === "undetermined") {
+          const prompted =
+            Platform.OS === "web"
+              ? "1"
+              : await SecureStore.getItemAsync("merabetta-push-prompted-v1");
+          if (active && prompted !== "1") {
+            setPushPromptOpen(true);
+          }
+        }
+      } catch {
+        // Ignore push status errors so app startup is never blocked.
+      }
+    })();
+
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") refreshUnread();
+    });
+
+    const handleNotificationTap = (data: Record<string, unknown> | undefined) => {
+      const entityType = typeof data?.entityType === "string" ? data.entityType : "";
+      const entityId = typeof data?.entityId === "string" ? data.entityId : "";
+      const url = typeof data?.clickUrl === "string"
+        ? data.clickUrl
+        : typeof data?.actionUrl === "string"
+          ? data.actionUrl
+          : "";
+
+      if (entityType === "order" || url.includes("/orders")) {
+        setOrderSection("Products");
+        go("My Orders");
+      } else if (entityType === "lab_booking" || url.includes("/lab")) {
+        setOrderSection("Labs");
+        go("My Orders");
+      } else if (entityType === "senior_living" || url.includes("/senior-living")) {
+        if (entityId) go("Home Details", { id: entityId });
+        else go("Homes");
+      } else if (entityType === "product" || url.includes("/products")) {
+        if (entityId) go("Product Details", { id: entityId });
+        else go("Products");
+      } else if (entityType === "offer") {
+        go("Offers & Coupons");
+      } else if (entityType === "blog" || url.includes("/blog")) {
+        go("Blog");
+      } else {
+        go("Notifications");
+      }
+    };
+
+    const receivedSub =
+      Platform.OS !== "web"
+        ? Notifications.addNotificationReceivedListener(() => {
+            refreshUnread();
+          })
+        : null;
+
+    const responseSub =
+      Platform.OS !== "web"
+        ? Notifications.addNotificationResponseReceivedListener((response) => {
+            refreshUnread();
+            handleNotificationTap(
+              response.notification.request.content.data as Record<string, unknown> | undefined,
+            );
+          })
+        : null;
+
+    if (Platform.OS !== "web") {
+      void Notifications.getLastNotificationResponseAsync()
+        .then((last) => {
+          if (active && last) {
+            handleNotificationTap(
+              last.notification.request.content.data as Record<string, unknown> | undefined,
+            );
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+      sub.remove();
+      receivedSub?.remove();
+      responseSub?.remove();
+    };
+  }, [state.user?.id]);
   const [seniorSub, setSeniorSub] = useState<SeniorLivingSubscription | null>(null);
   const [selectedHome, setSelectedHome] = useState<OldAgeHome | null>(null);
   const homeWishlist = useMemo(
@@ -240,6 +404,16 @@ function Main() {
   };
   const route = stack.length ? stack[stack.length - 1] : undefined;
   const page = route?.page || tab;
+  useEffect(() => {
+    if (!state.user?.id) {
+      setSeniorLivingPurchases([]);
+      setSeniorLivingOrdersError("");
+      return;
+    }
+    if (page === "My Orders" && orderSection === "Senior Living") {
+      void loadSeniorLivingPurchases();
+    }
+  }, [page, orderSection, state.user?.id]);
   useEffect(() => { setBrandFilter('All brands'); }, [page, route?.category]);
   useEffect(() => {
     const slug = page === 'Privacy Policy' ? 'privacy-policy' : page === 'Return & Refund Policy' ? 'refund-policy' : page === 'Terms & Conditions' ? 'terms-of-use' : null;
@@ -676,7 +850,7 @@ function Main() {
         <View style={{ gap: 8 }}>
           <LinearGradient colors={['#6C2089', '#63157D', '#8F32A1', '#F6E9FB']} locations={[0, 0.65, 0.87, 1]} style={{ marginHorizontal: -12, marginTop: -12, paddingBottom: 8, gap: 8 }}>
             <HomeHeaderArtwork />
-            <HomeHeader onNotifications={() => go('Notifications')} onWishlist={() => go('Wishlist')} />
+            <HomeHeader onNotifications={() => go('Notifications')} onWishlist={() => go('Wishlist')} unreadNotifications={unreadNotifications} />
             <View style={{ paddingHorizontal: 12 }}>
               <HomeAddressPicker onManage={() => go("Family & Addresses")} />
             </View>
@@ -686,9 +860,10 @@ function Main() {
           <Section title="Shop by category" action="View all" onPress={() => switchTab("Categories")} />
           {categoryGrid()}
         </View>
-        <HomeExplore onSeniorLiving={() => go("Homes")} onComingSoon={title => notify(title + " is coming soon.")} />
+        <HomeExplore onSeniorLiving={() => go("Homes")} onBlog={() => go("Blog")} onCommunity={() => go("Community")} onComingSoon={title => notify(title + " is coming soon.")} />
         <HomeBannerSlider group="home-labs" variant="labs" action="Explore home lab testing" onPress={() => switchTab("Labs")} />
         {supportFooter()}
+        <SeniorLivingPartnerBand />
       </>;
     }
     if (page === "Homes")
@@ -707,6 +882,7 @@ function Main() {
       return (
         <SeniorLivingHomeDetail
           homeId={route.id}
+          hasSubscription={Boolean(seniorSub)}
           wished={homeWishlist.includes(route.id)}
           onToggleWish={toggleHomeWish}
           onBack={back}
@@ -746,6 +922,24 @@ function Main() {
       );
     if (page === "My Enquiries")
       return <SeniorLivingEnquiriesList onBack={back} />;
+    if (page === "Blog")
+      return <BlogListScreen onOpenPost={(slug) => go("Blog Detail", { slug })} />;
+    if (page === "Blog Detail" && route?.slug)
+      return (
+        <BlogDetailScreen
+          slug={route.slug}
+          onOpenPost={(slug) => go("Blog Detail", { slug })}
+          onOpenProduct={(id) => go("Product Details", { id })}
+        />
+      );
+    if (page === "Community")
+      return (
+        <CommunityScreen
+          defaultName={state.user?.name || ""}
+          defaultPhone={state.user?.phone || ""}
+          defaultEmail={state.user?.email || ""}
+        />
+      );
     if (page === "Categories")
       return (
         <>
@@ -1304,6 +1498,42 @@ function Main() {
     if (page === "FAQs")
       return <FaqList />;
     if (page === "My Orders") {
+      if (orderSection === "Senior Living") {
+        return (
+          <>
+            <OrderFilters section={orderSection} onSectionChange={setOrderSection} />
+            <Section
+              title="Senior Living subscriptions"
+              action={`${seniorLivingPurchases.length} subscription${seniorLivingPurchases.length === 1 ? "" : "s"}`}
+            />
+            {seniorLivingOrdersLoading ? (
+              <View style={s.empty}>
+                <ActivityIndicator color={colors.purple} />
+                <Text style={s.muted}>Loading subscriptions…</Text>
+              </View>
+            ) : seniorLivingOrdersError ? (
+              <Card>
+                <Text style={s.error}>{seniorLivingOrdersError}</Text>
+                <Button secondary label="Retry" onPress={() => void loadSeniorLivingPurchases()} />
+              </Card>
+            ) : seniorLivingPurchases.length ? (
+              seniorLivingPurchases.map((purchase) => (
+                <SeniorLivingSubscriptionCard
+                  key={`${purchase.checkoutId || purchase.subscriptionId}-${purchase.purchaseDate}`}
+                  purchase={purchase}
+                />
+              ))
+            ) : (
+              <Empty
+                title="No Senior Living subscriptions yet"
+                description="Your Senior Living plan purchases and invoices will appear here."
+                action="Explore Senior Living"
+                onPress={() => go("Homes")}
+              />
+            )}
+          </>
+        );
+      }
       const matchingOrders = sectionOrders;
       return (
         <>
@@ -1516,28 +1746,26 @@ function Main() {
       );
     if (page === "Notifications")
       return (
-        <>
-          <Card>
-            <View style={s.row}>
-              <Icon name="gift-outline" color={colors.orange} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.heading}>Welcome to Merabetta</Text>
-                <Text style={s.muted}>
-                  Your healthier everyday starts here. Use MERA20 for a little
-                  extra savings.
-                </Text>
-              </View>
-            </View>
-            <Button
-              secondary
-              label="Explore offers"
-              onPress={() => go("Offers & Coupons")}
-            />
-          </Card>
-          <Text style={s.tiny}>
-            Sample notification · Push notifications are not connected.
-          </Text>
-        </>
+        <NotificationsScreen
+          isSignedIn={Boolean(state.user?.id)}
+          onUnreadCountChange={setUnreadNotifications}
+          onExploreOffers={() => go("Offers & Coupons")}
+          onOpenNotification={(item: CustomerNotification) => {
+            if (item.entityType === "order") {
+              setOrderSection("Products");
+              go("My Orders");
+            } else if (item.entityType === "lab_booking") {
+              setOrderSection("Labs");
+              go("My Orders");
+            } else if (item.entityType === "senior_living" && item.entityId) {
+              go("Home Details", { id: item.entityId });
+            } else if (item.entityType === "product" && item.entityId) {
+              go("Product Details", { id: item.entityId });
+            } else if (item.entityType === "offer") {
+              go("Offers & Coupons");
+            }
+          }}
+        />
       );
 
     const policy =
@@ -1966,6 +2194,7 @@ Phone: +91 89991 88267
               title={page === 'Products' ? categories.find(c => c.id === route?.category)?.name || 'All Products' : page === 'Lab Tests' ? (filter === 'All' ? (route?.catalogType === 'package' ? 'All packages' : 'All tests') : filter) : page === 'Cart' ? 'My Cart' : page}
               onBack={() => route ? back() : switchTab('Home')}
               onNotifications={() => go('Notifications')} onWishlist={() => go('Wishlist')}
+              unreadNotifications={unreadNotifications}
             />}
             {storageError.length > 0 && (
               <View style={{ paddingHorizontal: 20, gap: 8 }}>
@@ -2118,6 +2347,101 @@ Phone: +91 89991 88267
                     disabled={accountBusy}
                     label="Keep my account"
                     onPress={() => setDeleteModal(false)}
+                  />
+                </Card>
+              </View>
+            </Modal>
+            <Modal
+              visible={NOTIFICATIONS_UI_ENABLED && pushPromptOpen}
+              transparent
+              animationType="fade"
+              onRequestClose={() => {
+                if (!pushPromptBusy) setPushPromptOpen(false);
+              }}
+            >
+              <View style={s.modal}>
+                <Card>
+                  <View style={{ alignItems: "center", gap: 10 }}>
+                    <View
+                      style={{
+                        width: 52,
+                        height: 52,
+                        borderRadius: 16,
+                        backgroundColor: colors.lavenderLight,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Icon name="notifications-outline" size={26} color={colors.purple} />
+                    </View>
+                    <Text style={[s.title, { textAlign: "center" }]}>
+                      Stay updated on your orders &amp; care
+                    </Text>
+                    <Text style={[s.muted, { textAlign: "center" }]}>
+                      Allow notifications to receive instant updates on order delivery, lab
+                      reports, and senior living enquiries.
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: pushPromoOptIn, disabled: pushPromptBusy }}
+                    disabled={pushPromptBusy}
+                    onPress={() => setPushPromoOptIn((value) => !value)}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                      padding: 12,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: pushPromoOptIn ? colors.purple : colors.line,
+                      backgroundColor: pushPromoOptIn ? colors.lavenderLight : colors.surface,
+                    }}
+                  >
+                    <Icon
+                      name={pushPromoOptIn ? "checkbox" : "square-outline"}
+                      size={22}
+                      color={pushPromoOptIn ? colors.purple : colors.muted}
+                    />
+                    <Text style={[s.muted, { flex: 1, color: colors.ink }]}>
+                      Also send me promotional offers, discounts &amp; new care services
+                    </Text>
+                  </Pressable>
+                  <Button
+                    loading={pushPromptBusy}
+                    label="Allow Notifications"
+                    onPress={async () => {
+                      if (pushPromptBusy) return;
+                      setPushPromptBusy(true);
+                      try {
+                        if (Platform.OS !== "web") {
+                          await SecureStore.setItemAsync("merabetta-push-prompted-v1", "1");
+                        }
+                        await syncPushDevice({
+                          signedIn: true,
+                          askPermission: true,
+                          marketingOptIn: pushPromoOptIn,
+                        });
+                      } catch {
+                        // Permission errors are surfaced in Notifications settings if needed.
+                      } finally {
+                        setPushPromptBusy(false);
+                        setPushPromptOpen(false);
+                      }
+                    }}
+                  />
+                  <Button
+                    secondary
+                    disabled={pushPromptBusy}
+                    label="Not now"
+                    onPress={async () => {
+                      if (Platform.OS !== "web") {
+                        await SecureStore.setItemAsync("merabetta-push-prompted-v1", "1").catch(
+                          () => {},
+                        );
+                      }
+                      setPushPromptOpen(false);
+                    }}
                   />
                 </Card>
               </View>

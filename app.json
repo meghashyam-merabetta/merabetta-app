@@ -15,15 +15,21 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.merabetta.app",
       "buildNumber": "1",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "Allow Merabetta to access photos you choose to upload when using the app.",
-        "LSApplicationQueriesSchemes": ["tez", "phonepe", "paytmmp"]
+        "LSApplicationQueriesSchemes": [
+          "tez",
+          "phonepe",
+          "paytmmp"
+        ]
       }
     },
     "android": {
       "package": "com.merabetta.app",
-      "versionCode": 1
+      "versionCode": 1,
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "name": "Merabetta",
@@ -37,14 +43,22 @@
       "expo-secure-store",
       "expo-sharing",
       "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "color": "#8752a1"
+        }
+      ],
       "./plugins/with-payment-webview",
       "./plugins/with-hdfc-sdk"
     ],
+    "icon": "./assets/images/launcher-icon.png",
     "extra": {
+      "hdfcClientId": "hdfcmaster",
       "eas": {
-        "projectId": "d7c84cb9-ad0d-44eb-b1e7-1c25f98832b8"
+        "projectId": "38740d1a-57f9-4cd1-9abc-b64ea5d41601"
       }
     },
-    "icon": "./assets/images/launcher-icon.png"
+    "owner": "swaraj1725"
   }
 }

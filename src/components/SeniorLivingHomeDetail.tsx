@@ -23,6 +23,7 @@ import { Button, Card, Icon, Loader, type IconName } from "./ui";
 
 type Props = {
   homeId: string;
+  hasSubscription?: boolean;
   wished: boolean;
   onToggleWish: (homeId: string) => void;
   onBack: () => void;
@@ -56,6 +57,7 @@ function safeWebsiteUrl(value?: string | null): string {
 
 export function SeniorLivingHomeDetail({
   homeId,
+  hasSubscription = false,
   wished,
   onToggleWish,
   onBack,
@@ -115,7 +117,7 @@ export function SeniorLivingHomeDetail({
           This senior living home is locked. Subscribe to Senior Living Plus to view full details,
           monthly pricing, and send an enquiry.
         </Text>
-        <Button label="Unlock with Subscription" onPress={onNeedSubscription} />
+        <Button label="Subscribe to Unlock" onPress={onNeedSubscription} />
         <Button secondary label="Back to Homes" onPress={onBack} />
       </View>
     );
@@ -494,7 +496,7 @@ export function SeniorLivingHomeDetail({
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => (isPreview ? openWhatsApp() : onOpenEnquiry(home))}
+        onPress={() => onOpenEnquiry(home)}
         style={styles.enquireBtn}
       >
         <Text style={styles.enquireBtnText}>Enquire about this home</Text>

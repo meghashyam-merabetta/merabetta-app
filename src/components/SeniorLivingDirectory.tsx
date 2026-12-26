@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Image,
   ImageSourcePropType,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -106,7 +107,7 @@ export function SeniorLivingDirectory({
   const [cityFilter, setCityFilter] = useState("");
   const [stateFilter, setStateFilter] = useState("");
   const [service, setService] = useState<"" | SeniorLivingService>("");
-  const [partnerOpen, setPartnerOpen] = useState(false);
+  const [pickerKind, setPickerKind] = useState<"state" | "city" | null>(null);
 
   const hasActiveSub =
     subscription?.status === "active" &&
@@ -224,6 +225,21 @@ export function SeniorLivingDirectory({
         )}
       </View>
 
+      <View style={styles.statsBar}>
+        <View style={styles.statBox}>
+          <Text style={styles.statValue}>40</Text>
+          <Text style={styles.statLabel}>Verified Homes</Text>
+        </View>
+        <View style={styles.statBox}>
+          <Text style={styles.statValue}>1</Text>
+          <Text style={styles.statLabel}>City</Text>
+        </View>
+        <View style={styles.statBox}>
+          <Text style={styles.statValue}>510</Text>
+          <Text style={styles.statLabel}>Beds Available</Text>
+        </View>
+      </View>
+
       <Search
         value={q}
         onChange={setQ}
@@ -252,70 +268,44 @@ export function SeniorLivingDirectory({
         })}
       </ScrollView>
 
-      {(stateOptions.length > 1 || cityOptions.length > 1) && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
-        >
-          {stateOptions.map((st) => {
-            const active = stateFilter === st;
-            return (
-              <Pressable
-                key={`state:${st}`}
-                accessibilityRole="button"
-                onPress={() => {
-                  setStateFilter((cur) => (cur === st ? "" : st));
-                  setCityFilter("");
-                }}
-                style={[styles.locChip, active && styles.locChipActive]}
-              >
-                <Icon
-                  name="map-outline"
-                  size={13}
-                  color={active ? "#fff" : colors.purple}
-                />
-                <Text style={[styles.locChipText, active && styles.locChipTextActive]}>
-                  {st}
-                </Text>
-              </Pressable>
-            );
-          })}
-          {cityOptions.map((ct) => {
-            const active = cityFilter === ct;
-            return (
-              <Pressable
-                key={`city:${ct}`}
-                accessibilityRole="button"
-                onPress={() => setCityFilter((cur) => (cur === ct ? "" : ct))}
-                style={[styles.locChip, active && styles.locChipActive]}
-              >
-                <Icon
-                  name="location-outline"
-                  size={13}
-                  color={active ? "#fff" : colors.orange}
-                />
-                <Text style={[styles.locChipText, active && styles.locChipTextActive]}>
-                  {ct}
-                </Text>
-              </Pressable>
-            );
-          })}
-          {hasFilters && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setQ("");
-                setCityFilter("");
-                setStateFilter("");
-                setService("");
-              }}
-              style={styles.resetChip}
-            >
-              <Text style={styles.resetChipText}>Reset</Text>
-            </Pressable>
-          )}
-        </ScrollView>
+      {(stateOptions.length > 0 || cityOptions.length > 0) && (
+        <View style={styles.dropdownRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPickerKind("state")}
+            style={[styles.dropdownBox, Boolean(stateFilter) && styles.dropdownBoxActive]}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.dropdownLabel}>STATE</Text>
+              <Text style={styles.dropdownValue} numberOfLines={1}>
+                {stateFilter || "All States"}
+              </Text>
+            </View>
+            <Icon
+              name="chevron-down"
+              size={17}
+              color={stateFilter ? colors.purple : colors.muted}
+            />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPickerKind("city")}
+            style={[styles.dropdownBox, Boolean(cityFilter) && styles.dropdownBoxActive]}
+          >
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={styles.dropdownLabel}>CITY</Text>
+              <Text style={styles.dropdownValue} numberOfLines={1}>
+                {cityFilter || "All Cities"}
+              </Text>
+            </View>
+            <Icon
+              name="chevron-down"
+              size={15}
+              color={cityFilter ? colors.purple : colors.muted}
+            />
+          </Pressable>
+        </View>
       )}
 
       {loading ? (
@@ -347,12 +337,12 @@ export function SeniorLivingDirectory({
               const locationHint = [home.city, home.state].filter(Boolean).join(", ");
 
               return (
-                <View key={home.id} style={[styles.card, styles.cardLocked]}>
+                <View key={home.id} style={[styles.card, { position: "relative", minHeight: 375 }]}>
                   <View style={styles.mediaBox}>
                     {previewSource ? (
                       <Image
                         source={previewSource}
-                        blurRadius={6}
+                        blurRadius={4}
                         style={styles.mediaImg}
                       />
                     ) : (
@@ -378,7 +368,7 @@ export function SeniorLivingDirectory({
 
                   <View style={styles.lockOverlay}>
                     <View style={styles.lockIconBox}>
-                      <Icon name="lock-closed" size={22} color={colors.purple} />
+                      <Icon name="lock-closed" size={20} color={colors.purple} />
                     </View>
                     <View style={styles.lockOrgPill}>
                       <Text style={styles.lockOrgText}>
@@ -387,14 +377,14 @@ export function SeniorLivingDirectory({
                     </View>
                     {!!locationHint && <Text style={styles.lockLoc}>{locationHint}</Text>}
                     <Text style={styles.lockCopy}>
-                      Unlock full details, monthly pricing &amp; photos
+                      For full details of 10 senior living homes with monthly pricing and photos
                     </Text>
                     <Pressable
                       accessibilityRole="button"
                       onPress={onOpenSubscribe}
                       style={styles.ctaPill}
                     >
-                      <Text style={styles.ctaText}>Unlock with Subscription</Text>
+                      <Text style={styles.ctaText}>Subscribe to Unlock</Text>
                       <Icon name="arrow-forward" size={15} color="#fff" />
                     </Pressable>
                   </View>
@@ -435,9 +425,11 @@ export function SeniorLivingDirectory({
                     </Text>
                   </View>
 
-                  {!!home.organizationType && (
+                  {(isPreviewHomeId(home.id) || !!home.organizationType) && (
                     <View style={[styles.badge, styles.badgeRight]}>
-                      <Text style={styles.badgeRightText}>{home.organizationType}</Text>
+                      <Text style={styles.badgeRightText}>
+                        {isPreviewHomeId(home.id) ? "Demo Preview" : home.organizationType}
+                      </Text>
                     </View>
                   )}
 
@@ -535,26 +527,104 @@ export function SeniorLivingDirectory({
         </View>
       )}
 
-      <View style={styles.partnerBand}>
-        <Text style={styles.partnerEyebrow}>FOR OLD-AGE HOMES &amp; TRUSTS</Text>
-        <Text style={styles.partnerTitle}>Do you run an old-age home?</Text>
-        <Text style={styles.partnerCopy}>
-          List your home on Merabetta and connect with families looking for senior care.
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setPartnerOpen(true)}
-          style={styles.partnerCta}
-        >
-          <Text style={styles.partnerCtaText}>Partner With Us</Text>
-          <Icon name="arrow-forward" size={16} color="#fff" />
-        </Pressable>
-      </View>
+      <SeniorLivingPartnerBand />
 
-      <SeniorLivingPartnerModal
-        visible={partnerOpen}
-        onClose={() => setPartnerOpen(false)}
-      />
+      {/* State / City Dropdown Modal */}
+      <Modal
+        visible={pickerKind !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPickerKind(null)}
+      >
+        <View style={s.modal}>
+          <Card>
+            <Text style={s.title}>
+              {pickerKind === "state" ? "Select State" : "Select City"}
+            </Text>
+            {pickerKind === "city" && !stateFilter ? (
+              <View style={{ gap: 12 }}>
+                <Text style={s.muted}>
+                  Please select a state first to view its cities.
+                </Text>
+                <Button
+                  label="Select State"
+                  onPress={() => setPickerKind("state")}
+                />
+                <Button secondary label="Cancel" onPress={() => setPickerKind(null)} />
+              </View>
+            ) : (
+              <>
+                <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 6 }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      if (pickerKind === "state") {
+                        setStateFilter("");
+                        setCityFilter("");
+                      } else {
+                        setCityFilter("");
+                      }
+                      setPickerKind(null);
+                    }}
+                    style={[
+                      styles.pickerOption,
+                      (pickerKind === "state" ? !stateFilter : !cityFilter) &&
+                        styles.pickerOptionActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.pickerOptionText,
+                        (pickerKind === "state" ? !stateFilter : !cityFilter) &&
+                          styles.pickerOptionTextActive,
+                      ]}
+                    >
+                      {pickerKind === "state" ? "All States" : "All Cities"}
+                    </Text>
+                    {(pickerKind === "state" ? !stateFilter : !cityFilter) && (
+                      <Icon name="checkmark" size={18} color={colors.purple} />
+                    )}
+                  </Pressable>
+
+                  {(pickerKind === "state" ? stateOptions : cityOptions).map((opt) => {
+                    const selected =
+                      pickerKind === "state" ? stateFilter === opt : cityFilter === opt;
+                    return (
+                      <Pressable
+                        key={opt}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          if (pickerKind === "state") {
+                            setStateFilter(opt);
+                            setCityFilter("");
+                          } else {
+                            setCityFilter(opt);
+                          }
+                          setPickerKind(null);
+                        }}
+                        style={[styles.pickerOption, selected && styles.pickerOptionActive]}
+                      >
+                        <Text
+                          style={[
+                            styles.pickerOptionText,
+                            selected && styles.pickerOptionTextActive,
+                          ]}
+                        >
+                          {opt}
+                        </Text>
+                        {selected && (
+                          <Icon name="checkmark" size={18} color={colors.purple} />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+                <Button secondary label="Cancel" onPress={() => setPickerKind(null)} />
+              </>
+            )}
+          </Card>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -570,6 +640,23 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   enquiriesText: { fontSize: 12, fontWeight: "700", color: colors.purple },
+  statsBar: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  statBox: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e5d9ee",
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: "center",
+    gap: 2,
+  },
+  statValue: { fontSize: 17, fontWeight: "800", color: colors.purple },
+  statLabel: { fontSize: 11, fontWeight: "600", color: colors.muted, textAlign: "center" },
   filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -694,46 +781,58 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   ctaTextSmall: { fontSize: 13, fontWeight: "700", color: "#fff" },
-  lockedFakeBody: { padding: 16, gap: 10, opacity: 0.28 },
+  lockedFakeBody: { padding: 16, paddingBottom: 28, gap: 10, opacity: 0.25 },
   lockOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(255,255,255,0.50)",
+    backgroundColor: "rgba(255,255,255,0.20)",
     alignItems: "center",
-    justifyContent: "center",
-    padding: 22,
-    gap: 10,
+    justifyContent: "flex-end",
+    paddingHorizontal: 20,
+    paddingTop: 28,
+    paddingBottom: 22,
+    gap: 8,
   },
   lockIconBox: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     backgroundColor: "#fff",
     borderWidth: 1,
     borderColor: "#e5d9ee",
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#8453a7",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
     elevation: 2,
   },
   lockOrgPill: {
     borderRadius: 999,
     paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingVertical: 4,
     backgroundColor: "#fff4ec",
     borderWidth: 1,
     borderColor: "#f6d3bf",
   },
-  lockOrgText: { fontSize: 12, fontWeight: "700", color: colors.orange },
-  lockLoc: { fontSize: 14, fontWeight: "700", color: colors.ink },
+  lockOrgText: { fontSize: 11.5, fontWeight: "700", color: colors.orange },
+  lockLoc: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.ink,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: "hidden",
+  },
   lockCopy: {
-    fontSize: 13,
-    color: colors.muted,
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: "#111827",
     textAlign: "center",
-    maxWidth: 260,
-    lineHeight: 19,
+    maxWidth: 270,
+    lineHeight: 18,
   },
   ctaPill: {
     flexDirection: "row",
@@ -745,23 +844,46 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   ctaText: { fontSize: 13.5, fontWeight: "700", color: "#fff" },
-  locChip: {
+  dropdownRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dropdownBox: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: "#f7f3fb",
+    gap: 6,
+    backgroundColor: "#fff",
     borderWidth: 1,
     borderColor: "#e5d9ee",
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
   },
-  locChipActive: {
-    backgroundColor: colors.purple,
+  dropdownBoxActive: {
+    backgroundColor: "#faf6fe",
     borderColor: colors.purple,
   },
-  locChipText: { fontSize: 12, fontWeight: "600", color: colors.ink },
-  locChipTextActive: { color: "#fff" },
+  dropdownLabel: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    letterSpacing: 0.6,
+    color: "#7c6b8d",
+  },
+  dropdownValue: { fontSize: 12.5, fontWeight: "700", color: colors.ink },
+  pickerOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: "#faf7fc",
+  },
+  pickerOptionActive: {
+    backgroundColor: colors.lavenderLight,
+    borderWidth: 1,
+    borderColor: colors.lavender,
+  },
+  pickerOptionText: { fontSize: 14, color: colors.ink },
+  pickerOptionTextActive: { color: colors.purple, fontWeight: "700" },
   resetChip: {
     paddingHorizontal: 11,
     paddingVertical: 6,
@@ -801,6 +923,33 @@ const styles = StyleSheet.create({
   },
   partnerCtaText: { fontSize: 13.5, fontWeight: "700", color: "#fff" },
 });
+
+export function SeniorLivingPartnerBand() {
+  const [partnerOpen, setPartnerOpen] = useState(false);
+  return (
+    <>
+      <View style={styles.partnerBand}>
+        <Text style={styles.partnerEyebrow}>FOR OLD-AGE HOMES &amp; TRUSTS</Text>
+        <Text style={styles.partnerTitle}>Do you run an old-age home?</Text>
+        <Text style={styles.partnerCopy}>
+          List your home on Merabetta and connect with families looking for senior care.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPartnerOpen(true)}
+          style={styles.partnerCta}
+        >
+          <Text style={styles.partnerCtaText}>Partner With Us</Text>
+          <Icon name="arrow-forward" size={16} color="#fff" />
+        </Pressable>
+      </View>
+      <SeniorLivingPartnerModal
+        visible={partnerOpen}
+        onClose={() => setPartnerOpen(false)}
+      />
+    </>
+  );
+}
 
 export function SeniorLivingSavedHomes({
   wishedIds,

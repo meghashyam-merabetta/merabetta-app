@@ -1,5 +1,5 @@
 import { ImageSourcePropType } from "react-native";
-import { request } from "./customer-api";
+import { ApiError, request, requestPdf } from "./customer-api";
 
 export type SeniorLivingService =
   | "assistedLiving"
@@ -104,6 +104,22 @@ export type SubscriptionCheckout = {
   receiptUrl: string | null;
   razorpay?: RazorpayLaunch;
   subscription: SeniorLivingSubscription | null;
+};
+
+export type SeniorLivingSubscriptionPurchase = {
+  subscriptionId: string;
+  checkoutId: string;
+  planCode: string;
+  planName: string;
+  subscriptionStatus: string;
+  paymentStatus: string;
+  purchaseDate: string;
+  startsAt: string | null;
+  expiresAt: string | null;
+  amountPaidPaise: number;
+  currency: string;
+  isTestOrder: boolean;
+  invoiceAvailable: boolean;
 };
 
 export type SeniorLivingEnquiry = {
@@ -257,6 +273,27 @@ export const seniorLivingApi = {
   getSubscription: () =>
     request<{ data: SeniorLivingSubscription | null }>("/senior-living/subscription"),
 
+  getSubscriptions: () =>
+    request<{ data: SeniorLivingSubscriptionPurchase[] }>("/senior-living/subscriptions"),
+
+  downloadInvoice: (checkoutId: string, isTestOrder = false) => {
+    const trimmed = checkoutId.trim();
+    if (!trimmed) {
+      return Promise.reject(
+        new ApiError(
+          "This subscription checkout reference is not valid for invoice download.",
+          422
+        )
+      );
+    }
+    const safeId = trimmed.replace(/[^a-zA-Z0-9._-]/g, "_") || "subscription";
+    const fallback = `${isTestOrder ? "Test-" : ""}Senior-Living-Invoice-${safeId}.pdf`;
+    return requestPdf(
+      `/senior-living/subscription/checkout/${encodeURIComponent(trimmed)}/invoice`,
+      fallback
+    );
+  },
+
   createCheckout: (body: CheckoutPayload) =>
     request<{ data: SubscriptionCheckout }>(
       "/senior-living/subscription/checkout",
@@ -285,6 +322,13 @@ export const seniorLivingApi = {
 
   submitEnquiry: (body: EnquiryPayload) =>
     request<{ data: SeniorLivingEnquiry }>("/senior-living/enquiries", "POST", body),
+
+  submitContactEnquiry: (body: {
+    name: string;
+    email: string;
+    phone: string;
+    message: string;
+  }) => request<{ enquiryId: string; message: string }>("/contact-enquiries", "POST", body),
 
   submitOwnerEnquiry: (body: OwnerEnquiryPayload) =>
     request<{ id: string; createdAt: string; message: string }>(

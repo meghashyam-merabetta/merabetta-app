@@ -1,11 +1,35 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ApiError } from "../services/customer-api";
 import {
+  isPreviewHomeId,
   OldAgeHome,
   SeniorLivingEnquiry,
   seniorLivingApi,
 } from "../services/senior-living-api";
+
+const PREVIEW_ENQUIRIES_KEY = "merabetta-preview-enquiries-v1";
+
+async function readPreviewEnquiries(): Promise<SeniorLivingEnquiry[]> {
+  try {
+    const raw = await AsyncStorage.getItem(PREVIEW_ENQUIRIES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function savePreviewEnquiry(enquiry: SeniorLivingEnquiry): Promise<void> {
+  try {
+    const current = await readPreviewEnquiries();
+    const next = [enquiry, ...current.filter((item) => item.id !== enquiry.id)].slice(0, 50);
+    await AsyncStorage.setItem(PREVIEW_ENQUIRIES_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore storage errors */
+  }
+}
 import { colors, s } from "../theme";
 import { Button, Card, Empty, Icon, Loader } from "./ui";
 
@@ -134,16 +158,51 @@ export function SeniorLivingEnquiryForm({
     }
     setBusy(true);
     try {
-      await seniorLivingApi.submitEnquiry({
-        homeId: home.id,
-        name: name.trim(),
-        phone: cleanPhone,
-        email: email.trim(),
-        residentRelation: residentRelation.trim(),
-        serviceInterested: serviceInterested.trim(),
-        preferredVisitDate: preferredVisitDate.trim() || undefined,
-        message: message.trim() || undefined,
-      });
+      if (isPreviewHomeId(home.id)) {
+        const homeLabel = home.homeName || home.name || "Senior Living Home";
+        const contactMessage = [
+          `Senior Living Home Enquiry: ${homeLabel} (${home.id})`,
+          `Enquiring for: ${residentRelation.trim()}`,
+          `Service interested: ${serviceInterested.trim()}`,
+          preferredVisitDate.trim() ? `Preferred visit date: ${preferredVisitDate.trim()}` : "",
+          message.trim() ? `Notes: ${message.trim()}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+        const res = await seniorLivingApi.submitContactEnquiry({
+          name: name.trim(),
+          email: email.trim(),
+          phone: cleanPhone,
+          message: contactMessage,
+        });
+        await savePreviewEnquiry({
+          id: res.enquiryId || `ENQ-${Date.now()}`,
+          homeId: home.id,
+          homeName: homeLabel,
+          city: home.city,
+          state: home.state,
+          name: name.trim(),
+          phone: cleanPhone,
+          email: email.trim(),
+          residentRelation: residentRelation.trim(),
+          serviceInterested: serviceInterested.trim(),
+          preferredVisitDate: preferredVisitDate.trim() || undefined,
+          message: message.trim() || undefined,
+          status: "Submitted",
+          createdAt: new Date().toISOString(),
+        });
+      } else {
+        await seniorLivingApi.submitEnquiry({
+          homeId: home.id,
+          name: name.trim(),
+          phone: cleanPhone,
+          email: email.trim(),
+          residentRelation: residentRelation.trim(),
+          serviceInterested: serviceInterested.trim(),
+          preferredVisitDate: preferredVisitDate.trim() || undefined,
+          message: message.trim() || undefined,
+        });
+      }
       onSubmitted();
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
@@ -158,11 +217,6 @@ export function SeniorLivingEnquiryForm({
 
   return (
     <View style={{ gap: 14 }}>
-      <Pressable accessibilityRole="button" onPress={onBack} style={s.row}>
-        <Icon name="arrow-back" size={20} />
-        <Text style={s.heading}>Back</Text>
-      </Pressable>
-
       <Text style={s.title}>Enquire: {home.homeName || home.name}</Text>
 
       <Card>
@@ -478,8 +532,17 @@ export function SeniorLivingEnquiriesList({ onBack }: { onBack: () => void }) {
     setLoading(true);
     setError("");
     try {
-      const res = await seniorLivingApi.listEnquiries();
-      setItems(res.data || []);
+      const [res, localPreview] = await Promise.all([
+        seniorLivingApi.listEnquiries(),
+        readPreviewEnquiries(),
+      ]);
+      const apiItems = res.data || [];
+      const seen = new Set(apiItems.map((item) => item.id));
+      const merged = [
+        ...localPreview.filter((item) => !seen.has(item.id)),
+        ...apiItems,
+      ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setItems(merged);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load enquiries.");
     } finally {
@@ -493,11 +556,6 @@ export function SeniorLivingEnquiriesList({ onBack }: { onBack: () => void }) {
 
   return (
     <View style={{ gap: 14 }}>
-      <Pressable accessibilityRole="button" onPress={onBack} style={s.row}>
-        <Icon name="arrow-back" size={20} />
-        <Text style={s.heading}>Back</Text>
-      </Pressable>
-
       <Text style={s.title}>My Senior Living Enquiries</Text>
 
       {loading ? (

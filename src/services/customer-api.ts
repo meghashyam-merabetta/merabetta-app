@@ -24,7 +24,12 @@ export function onSessionExpired(listener: () => void) {
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code?: string, public checkoutId?: string) { super(message); }
 }
-export async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+export async function request<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  extraHeaders?: Record<string, string>,
+): Promise<T> {
   if (!base) throw new Error("Set EXPO_PUBLIC_CUSTOMER_API_URL for this app build.");
   if (Platform.OS !== "web" && !token) token = await SecureStore.getItemAsync(key);
   const requestVersion = sessionVersion;
@@ -33,7 +38,11 @@ export async function request<T>(path: string, method = "GET", body?: unknown): 
   try {
     const response = await fetch(base + "/api/app" + path, {
       method, signal: controller.signal, credentials: Platform.OS === "web" ? "include" : "omit",
-      headers: { "Content-Type": "application/json", ...(Platform.OS !== "web" ? { "X-App-Client": "native", ...(token ? { Authorization: `Bearer ${token}` } : {}) } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...(Platform.OS !== "web" ? { "X-App-Client": "native", ...(token ? { Authorization: `Bearer ${token}` } : {}) } : {}),
+        ...(extraHeaders ?? {}),
+      },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     if (response.status === 401 && !path.startsWith('/auth/otp/') && requestVersion === sessionVersion) {
@@ -51,6 +60,91 @@ export async function request<T>(path: string, method = "GET", body?: unknown): 
     if (error instanceof ApiError) throw error;
     throw new Error("Could not reach the API. Check your connection and API server URL.");
   } finally { clearTimeout(timer); }
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function parsePdfDispositionFilename(disposition: string | null, fallback: string): string {
+  if (!disposition) return fallback;
+  const quoted = disposition.match(/filename\s*=\s*"([^"\r\n]+)"/i)?.[1];
+  const bare = disposition.match(/filename\s*=\s*([^;\r\n]+)/i)?.[1];
+  const candidate = (quoted || bare || "").trim().replace(/^["']|["']$/g, "");
+  if (candidate && /^[a-zA-Z0-9_. -]+\.pdf$/i.test(candidate)) {
+    return candidate;
+  }
+  return fallback;
+}
+
+export async function requestPdf(
+  path: string,
+  fallbackFilename: string,
+): Promise<{ base64: string; filename: string; isTestInvoice: boolean }> {
+  if (!base) throw new Error("Set EXPO_PUBLIC_CUSTOMER_API_URL for this app build.");
+  if (Platform.OS !== "web" && !token) token = await SecureStore.getItemAsync(key);
+  const requestVersion = sessionVersion;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45000);
+  try {
+    const response = await fetch(base + "/api/app" + path, {
+      method: "GET",
+      signal: controller.signal,
+      credentials: Platform.OS === "web" ? "include" : "omit",
+      headers: {
+        Accept: "application/pdf",
+        ...(Platform.OS !== "web"
+          ? { "X-App-Client": "native", ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+          : {}),
+      },
+    });
+    if (response.status === 401 && requestVersion === sessionVersion) {
+      const clearing = clearToken();
+      expiredListeners.forEach((listener) => listener());
+      await clearing;
+    }
+    if (!response.ok) {
+      let parsed: { error?: string; details?: { message?: string }[] } | undefined;
+      try {
+        parsed = await response.json();
+      } catch {
+        // Non-JSON error response.
+      }
+      throw new ApiError(
+        parsed?.details?.[0]?.message || parsed?.error || "Request failed",
+        response.status,
+      );
+    }
+    const contentType = (response.headers.get("content-type") || "").toLowerCase();
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const hasPdfHeader =
+      bytes.length >= 5 &&
+      bytes[0] === 0x25 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x44 &&
+      bytes[3] === 0x46 &&
+      bytes[4] === 0x2d;
+    if (!contentType.includes("application/pdf") || !hasPdfHeader) {
+      throw new ApiError("The invoice PDF could not be verified. Please try again later.", 502);
+    }
+    const filename = parsePdfDispositionFilename(
+      response.headers.get("content-disposition"),
+      fallbackFilename,
+    );
+    const invoiceType = (response.headers.get("x-invoice-type") || "").trim().toLowerCase();
+    const isTestInvoice = invoiceType === "test" || /^test-/i.test(filename);
+    return { base64: bytesToBase64(bytes), filename, isTestInvoice };
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new Error("Could not reach the API. Check your connection and API server URL.");
+  } finally {
+    clearTimeout(timer);
+  }
 }
 export async function saveAccountSession(data: Account): Promise<Account> {
   ++sessionVersion;
@@ -76,7 +170,16 @@ export const customerApi = {
   saveMember: (body: unknown, id?: string) => request<Account>("/customers/me/family-members" + (id ? `/${id}` : ""), id ? "PUT" : "POST", body),
   deleteAddress: (id: string) => request<Account>(`/customers/me/addresses/${id}`, "DELETE", {}),
   deleteMember: (id: string) => request<Account>(`/customers/me/family-members/${id}`, "DELETE", {}),
-  logout: async () => { await request("/auth/logout-all", "POST", {}); await clearToken(); },
+  logout: async () => {
+    try { await (await import("./push-device")).unlinkPushDevice(); } catch {}
+    await request("/auth/logout-all", "POST", {});
+    await clearToken();
+  },
   deleteAccount: async () => { await request("/customers/me", "DELETE", {}); await clearToken(); },
 };
-export async function clearToken() { ++sessionVersion; token = null; if (Platform.OS !== "web") await SecureStore.deleteItemAsync(key); }
+export async function clearToken() {
+  ++sessionVersion;
+  token = null;
+  if (Platform.OS !== "web") await SecureStore.deleteItemAsync(key);
+  try { (await import("./order-invoice")).clearInvoiceCache(); } catch {}
+}

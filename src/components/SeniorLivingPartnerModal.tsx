@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "../services/customer-api";
 import {
   OwnerEnquiryPayload,
@@ -30,6 +31,8 @@ type Props = {
 
 /** Modal form for old-age home owners/trusts to submit a partner onboarding enquiry. */
 export function SeniorLivingPartnerModal({ visible, onClose }: Props) {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 20) + 16;
   const [ownerName, setOwnerName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -114,7 +117,7 @@ export function SeniorLivingPartnerModal({ visible, onClose }: Props) {
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
       <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: bottomPadding }]}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={styles.eyebrow}>FOR OLD-AGE HOMES &amp; TRUSTS</Text>
@@ -142,7 +145,7 @@ export function SeniorLivingPartnerModal({ visible, onClose }: Props) {
           ) : (
             <ScrollView
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ gap: 12, paddingBottom: 18 }}
+              contentContainerStyle={{ gap: 12, paddingBottom: 20 }}
             >
               <Text style={s.muted}>
                 List your home on Merabetta and connect with families looking for verified senior care.

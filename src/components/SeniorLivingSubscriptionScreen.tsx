@@ -5,12 +5,14 @@ import {
   RazorpayLaunch,
   SeniorLivingPlan,
   SeniorLivingSubscription,
+  SeniorLivingSubscriptionPurchase,
   SubscriptionCheckout,
   makeRequestKey,
   seniorLivingApi,
 } from "../services/senior-living-api";
 import { colors, s } from "../theme";
 import { RazorpayCheckoutModal } from "./RazorpayCheckoutModal";
+import { SeniorLivingSubscriptionCard } from "./SeniorLivingSubscriptionCard";
 import { Button, Card, Icon, Loader, type IconName } from "./ui";
 
 type Props = {
@@ -33,6 +35,7 @@ export function SeniorLivingSubscriptionScreen({
   onOpenTerms,
 }: Props) {
   const [plan, setPlan] = useState<SeniorLivingPlan | null>(null);
+  const [purchases, setPurchases] = useState<SeniorLivingSubscriptionPurchase[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -52,14 +55,22 @@ export function SeniorLivingSubscriptionScreen({
     setLoading(true);
     setError("");
     try {
-      const [planRes, subRes] = await Promise.all([
+      const [planRes, subRes, purchasesRes] = await Promise.all([
         seniorLivingApi.getPlan(),
         isSignedIn
           ? seniorLivingApi.getSubscription().catch(() => ({ data: null }))
           : Promise.resolve({ data: null }),
+        isSignedIn
+          ? seniorLivingApi.getSubscriptions().catch(() => ({ data: [] }))
+          : Promise.resolve({ data: [] }),
       ]);
       setPlan(planRes.data);
-      if (isSignedIn) onSubscriptionUpdated(subRes.data);
+      if (isSignedIn) {
+        onSubscriptionUpdated(subRes.data);
+        setPurchases(Array.isArray(purchasesRes.data) ? purchasesRes.data : []);
+      } else {
+        setPurchases([]);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load subscription plan.");
     } finally {
@@ -90,6 +101,12 @@ export function SeniorLivingSubscriptionScreen({
       ) {
         onSubscriptionUpdated(res.data.subscription);
         setInfo("Subscription activated! Unlocked homes are now available.");
+        void seniorLivingApi
+          .getSubscriptions()
+          .then((listRes) =>
+            setPurchases(Array.isArray(listRes.data) ? listRes.data : [])
+          )
+          .catch(() => {});
       } else {
         setInfo(`Payment status: ${res.data.paymentStatus} (${res.data.status})`);
       }
@@ -218,20 +235,15 @@ export function SeniorLivingSubscriptionScreen({
       {
         icon: "checkmark-circle-outline",
         title: `${durationMonths}-month subscription access`,
-        copy: "View monthly tariffs, photo galleries, and medical facilities anytime.",
+        copy: "View monthly tariffs, photo galleries, and available medical facilities.",
       },
       {
         icon: "heart-outline",
         title: "Compare and shortlist suitable homes",
         copy: "Save favourites to your wishlist and send enquiries directly to shortlisted homes.",
       },
-      {
-        icon: "shield-checkmark-outline",
-        title: plan ? `Just ${priceDisplay} subscription fee` : "One-time subscription fee",
-        copy: "One-time fee with 100% Peace-of-Mind refund eligibility upon admission.*",
-      },
     ],
-    [durationMonths, plan, priceDisplay, radiusKm, unlockLimit]
+    [durationMonths, radiusKm, unlockLimit]
   );
 
   if (loading) {
@@ -284,12 +296,13 @@ export function SeniorLivingSubscriptionScreen({
               <View style={styles.eyebrowPill}>
                 <Text style={styles.eyebrowText}>SENIOR LIVING PLUS</Text>
               </View>
-              <Text style={s.title}>{durationMonths}-Month Area Access Plan</Text>
+              <Text style={styles.planTitle} numberOfLines={1} adjustsFontSizeToFit>
+                {durationMonths}-Month Area Access Plan
+              </Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <Text style={styles.planPriceBig}>{priceDisplay}</Text>
               <Text style={s.muted}>/ {durationMonths} months</Text>
-              <Text style={styles.planNote}>One-time fee · No auto-renewal</Text>
             </View>
           </View>
 
@@ -321,30 +334,25 @@ export function SeniorLivingSubscriptionScreen({
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.refundTag}>100% PEACE-OF-MIND GUARANTEE</Text>
-            <Text style={s.heading}>Our Peace-of-Mind Guarantee</Text>
           </View>
         </View>
         <Text style={s.text}>
-          Select a home and complete admission within {durationMonths} months through your
+          Select a home and complete the admission within {durationMonths} months through your
           Merabetta preference list, and get your entire{" "}
           <Text style={{ fontWeight: "700" }}>{priceDisplay} subscription fee refunded</Text>{" "}
-          through the old age home only upon admission confirmation.*
+          through the old age home upon admission confirmation.*
         </Text>
         <Text style={s.tiny}>
-          Please note: The subscription fee is non-refundable if no senior living home is selected
-          and admission is not completed within {durationMonths} months.
+          Please note: The subscription fee is non-refundable / non-transferable if no senior
+          living home is selected or admission is not completed within {durationMonths} months.
         </Text>
+        <Text style={s.tiny}>
+          All old age homes recommended by merabetta.com are thoroughly verified and approved by
+          its team. No refund claims or disputes shall be entertained on the grounds that a
+          subscriber has previously visited any suggested facility.
+        </Text>
+        <Text style={s.tiny}>* Conditions apply</Text>
       </View>
-
-      {onOpenTerms ? (
-        <View style={styles.termsBar}>
-          <Text style={s.muted}>* Conditions apply</Text>
-          <Pressable accessibilityRole="button" onPress={onOpenTerms} style={styles.termsLink}>
-            <Text style={styles.termsLinkText}>Terms &amp; Conditions</Text>
-            <Icon name="chevron-forward" size={15} color={colors.purple} />
-          </Pressable>
-        </View>
-      ) : null}
 
       {/* Checkout Card */}
       {!hasActiveSub && plan ? (
@@ -451,6 +459,18 @@ export function SeniorLivingSubscriptionScreen({
         </Card>
       ) : null}
 
+      {isSignedIn && purchases.length > 0 && (
+        <View style={{ gap: 10 }}>
+          <Text style={s.heading}>Subscription Purchases &amp; Invoices</Text>
+          {purchases.map((purchase) => (
+            <SeniorLivingSubscriptionCard
+              key={`${purchase.checkoutId || purchase.subscriptionId}-${purchase.purchaseDate}`}
+              purchase={purchase}
+            />
+          ))}
+        </View>
+      )}
+
       <Text style={styles.brandSignoff}>
         <Text style={{ fontWeight: "700", color: colors.purple }}>merabetta hai na!..</Text> –
         Because Finding the Right Care Matters!
@@ -530,8 +550,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   eyebrowText: { fontSize: 10.5, fontWeight: "700", color: colors.orange, letterSpacing: 0.7 },
+  planTitle: { fontSize: 17, fontWeight: "700", color: colors.ink, letterSpacing: -0.3 },
   planPriceBig: { fontSize: 24, fontWeight: "800", color: colors.ink },
-  planNote: { fontSize: 10.5, color: colors.muted, marginTop: 2 },
   benefitRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   benefitIcon: {
     width: 38,
@@ -559,7 +579,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  refundTag: { fontSize: 10.5, fontWeight: "700", color: "#117a52", letterSpacing: 0.6 },
+  refundTag: { fontSize: 13, fontWeight: "800", color: "#117a52", letterSpacing: 0.5 },
   termsBar: {
     flexDirection: "row",
     alignItems: "center",

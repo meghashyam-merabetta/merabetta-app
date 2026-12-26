@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "736142367191",
+    "project_id": "merabetta-132b3",
+    "storage_bucket": "merabetta-132b3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:736142367191:android:cfc780120f2da1eee05392",
+        "android_client_info": {
+          "package_name": "com.example.merabetta_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwEZCPMEuM9z-Kv0bRZ4-ekfWicDEosaw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:736142367191:android:ca543ef934731ea3e05392",
+        "android_client_info": {
+          "package_name": "com.merabetta.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwEZCPMEuM9z-Kv0bRZ4-ekfWicDEosaw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

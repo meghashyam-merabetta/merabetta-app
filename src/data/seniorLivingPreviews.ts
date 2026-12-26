@@ -1,6 +1,6 @@
 import type { OldAgeHome } from "../services/senior-living-api";
 
-export const UNSUBSCRIBED_TOTAL_LABEL = "150+";
+export const UNSUBSCRIBED_TOTAL_LABEL = "40";
 
 export const UNSUBSCRIBED_PREVIEW_HOMES: OldAgeHome[] = [
   {
@@ -139,7 +139,7 @@ export const UNSUBSCRIBED_PREVIEW_HOMES: OldAgeHome[] = [
   },
   {
     id: "preview-locked-4",
-    city: "Mumbai",
+    city: "Pune",
     state: "Maharashtra",
     organizationType: "Private",
     locked: true,
@@ -147,8 +147,8 @@ export const UNSUBSCRIBED_PREVIEW_HOMES: OldAgeHome[] = [
   },
   {
     id: "preview-locked-5",
-    city: "Bengaluru",
-    state: "Karnataka",
+    city: "Pune",
+    state: "Maharashtra",
     organizationType: "Private",
     locked: true,
     localImages: [require("../../assets/images/senior-living/preview-6.jpg")],
