@@ -16,7 +16,7 @@ import { asset } from "../services/assets";
 import { colors } from "../theme";
 import { Button, Icon, IconName } from "./ui";
 import { orderStatusStyle } from "./OrderFilters";
-import { orderLabel, orderDate } from '../services/order-presentation';
+import { orderLabel, orderDate, orderLabId } from '../services/order-presentation';
 
 export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { order: Order; catalog: Product[]; onCancel: () => void; onBookingChanged: (order: Order) => void }) {
   const [cancelling, setCancelling] = useState(false);
@@ -70,7 +70,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     {hasTests && order.recipient && <Text style={styles.patientSummary}>For {order.recipient.name}{order.additionalMembers?.length ? ` + ${order.additionalMembers.length} family members` : ""}</Text>}
     {hasTests && !!order.slot && <View style={styles.visitSummary}><Icon name="calendar-outline" size={15} color={colors.purple} /><Text style={[styles.muted, { flex: 1 }]}>{order.slot}</Text></View>}
     {hasTests && !!order.reports?.length && <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}><ReportDownloads order={order} /></View>}
-    {order.totalEstimated && <Text style={[styles.muted, { paddingHorizontal: 14, paddingBottom: 8 }]}>Estimated total. Final charges confirmed by Redcliffe.</Text>}
+    {order.totalEstimated && <Text style={[styles.muted, { paddingHorizontal: 14, paddingBottom: 8 }]}>Estimated total. Final charges confirmed by {orderLabId(order) === 'healthians' ? 'Healthians' : 'Redcliffe'}.</Text>}
     {!hasTests && <ProductPayment order={order} onChanged={onBookingChanged} />}
     {!hasTests && <ShipmentTracking order={order} onDocumentChanged={() => setDocumentRevision(value => value + 1)} onOrderStatusChanged={status => onBookingChanged({ ...order, status })} />}
     {!hasTests && !['Shipped', 'Delivered', 'Cancelled', 'Returned', 'Refunded'].includes(order.status) && <View style={{ paddingHorizontal: 14, paddingBottom: 10 }}><Button secondary label="Cancel order" onPress={() => { setExpanded(true); setConfirmCancel(true); }} /></View>}
@@ -84,6 +84,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
       {!hasTests && <OrderDocument order={order} revision={documentRevision} />}
       {hasTests && <BookingManage order={order} onChanged={onBookingChanged} />}
       {!!order.paymentStatus && order.paymentStatus.trim().toLowerCase() !== 'payment to redcliffe' && <Text style={[styles.muted, {paddingHorizontal:14,paddingBottom:12}]}>{order.paymentStatus}</Text>}
+      {!!(order as Order & { refundStatus?: string }).refundStatus && <Text style={[styles.muted, {paddingHorizontal:14,paddingBottom:12}]}>Refund: {({ REFUND_PROCESSED: 'Processed', REFUND_INITIATED: 'Initiated', REFUND_FAILED: 'Failed' } as Record<string, string>)[(order as Order & { refundStatus?: string }).refundStatus!] || (order as Order & { refundStatus?: string }).refundStatus}</Text>}
       <View style={styles.billing}><PriceSummary key={order.id} bill={savedBill} coupon={savedCoupon} labs={hasTests} collapsible /></View>
     </>}
     {expanded && <View style={styles.details}>
@@ -102,7 +103,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     {expanded && ((hasTests && order.canManageBooking === true) || (!hasTests && confirmCancel)) && <View style={{ padding: 12, gap: 10 }}>
       {!confirmCancel ? <Button secondary label="Cancel booking" onPress={() => setConfirmCancel(true)} /> : <Modal transparent visible animationType="fade" onRequestClose={() => setConfirmCancel(false)}><View style={styles.modalBackdrop}><View style={styles.modalCard}>
         <Text style={styles.name}>Cancel this booking?</Text>
-        <Text style={styles.muted}>Cancellation is allowed before shipment pickup. Refunds are processed according to payment status.</Text>
+        <Text style={styles.muted}>{hasTests ? 'Cancellation is available while the collection booking is still eligible. The provider will confirm the cancellation.' : 'Cancellation is allowed before shipment pickup. Refunds are processed according to payment status.'}</Text>
         <TextInput accessibilityLabel="Cancellation reason" placeholder="Reason for cancellation" value={reason} onChangeText={setReason} editable={!cancelling} maxLength={500} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12 }} />
         {!!cancelError && <Text accessibilityRole="alert" style={styles.cancelText}>{cancelError}</Text>}
         <Button loading={cancelling} disabled={reason.trim().length < 3} label={cancelling ? "Cancelling booking..." : "Confirm cancellation"} onPress={async () => {
