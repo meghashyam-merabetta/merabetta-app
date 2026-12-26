@@ -15,6 +15,32 @@ export function orderDate(value: string) {
   });
 }
 
+export function orderLabId(order: {
+  labId?: string;
+  items?: Array<{ id?: string; snapshot?: { lab?: boolean; labId?: string } }>;
+}): string {
+  if (order.labId) return order.labId.toLowerCase();
+  if (
+    order.items?.some(
+      (i) =>
+        i.id?.startsWith('healthians:') ||
+        i.snapshot?.labId?.toLowerCase() === 'healthians',
+    )
+  ) {
+    return 'healthians';
+  }
+  return 'redcliffe';
+}
+
+export function labBookingMessage(order: {
+  labId?: string;
+  items?: Array<{ id?: string; snapshot?: { lab?: boolean; labId?: string } }>;
+}): string {
+  return orderLabId(order) === 'healthians'
+    ? 'Your Healthians booking is confirmed. Payment will be collected by Healthians.'
+    : 'Your Redcliffe booking is confirmed. Payment will be collected by Redcliffe.';
+}
+
 export function newestOrdersFirst<T extends { date: string }>(orders: T[]): T[] {
   const timestamp = (value: string) => {
     const parsed = Date.parse(value);
