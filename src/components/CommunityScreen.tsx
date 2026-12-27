@@ -73,11 +73,11 @@ const INTEREST_OPTIONS = [
 
 const FAQS = [
   {
-    q: "What is Merabetta Caring?",
-    a: "Merabetta Caring (Learn • Heal • Connect) is our video-first wellness and community space designed specifically for adults 55+ and their families.",
+    q: "What is Merabetta Services & Community?",
+    a: "Merabetta Services & Community (Learn • Heal • Connect) is our video-first wellness and community space designed specifically for adults 55+ and their families.",
   },
   {
-    q: "When will the full Caring features launch?",
+    q: "When will the full Services & Community features launch?",
     a: "The full interactive video library, daily circles, and expert rooms are launching soon. You can register your interest below to get early access and updates.",
   },
   {
@@ -134,9 +134,9 @@ export function CommunityScreen({
     try {
       const interestsText = selectedInterests.length
         ? selectedInterests.join(", ")
-        : "General Caring Early Access";
-      const message = `[Caring Interest: ${interestsText}] ${
-        notes.trim() || "Interested in joining Merabetta Caring."
+        : "General Services & Community Early Access";
+      const message = `[Services & Community Interest: ${interestsText}] ${
+        notes.trim() || "Interested in joining Merabetta Services & Community."
       }`;
       const res = await request<{ enquiryId: string }>("/contact-enquiries", "POST", {
         name: name.trim(),
@@ -174,7 +174,7 @@ export function CommunityScreen({
           <Text style={styles.pillText}>EARLY ACCESS · COMMUNITY</Text>
         </View>
         <Text style={styles.heroTitle}>
-          Caring for Life —{" "}
+          Services &amp; Community —{" "}
           <Text style={{ color: colors.purple }}>Learn • Heal • Connect</Text>
         </Text>
         <Text style={styles.heroCopy}>
@@ -207,7 +207,7 @@ export function CommunityScreen({
       <View style={{ gap: 12 }}>
         <View style={{ gap: 3 }}>
           <Text style={styles.sectionEyebrow}>CARE PILLARS</Text>
-          <Text style={s.title}>What’s in Merabetta Caring</Text>
+          <Text style={s.title}>What’s in Merabetta Services &amp; Community</Text>
           <Text style={s.muted}>
             Designed for 55+ comfort—video-first, large text, and zero clutter.
           </Text>

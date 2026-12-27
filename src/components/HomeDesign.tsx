@@ -144,12 +144,12 @@ export function HomeExplore({ onComingSoon, onSeniorLiving, onBlog, onCommunity 
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Pressable
         accessibilityRole="button"
-        onPress={() => (onCommunity ? onCommunity() : onComingSoon('Caring'))}
+        onPress={() => (onCommunity ? onCommunity() : onComingSoon('Services & Community'))}
         style={[styles.shortcut, { backgroundColor: '#ECD6FA', paddingVertical: 8 }]}
       >
         <Icon name="people" size={22} color={purple} />
         <View style={{ flex: 1 }}>
-          <Text style={[styles.deliveryTitle, { fontSize: 12, lineHeight: 15 }]}>Caring</Text>
+          <Text style={[styles.deliveryTitle, { fontSize: 12, lineHeight: 15 }]}>Services &amp; Community</Text>
           <Text style={{ fontSize: 9, lineHeight: 11, color: '#6D4B82' }}>Learn • Heal • Connect</Text>
         </View>
         <Icon name="chevron-forward" size={16} color={purple} />
