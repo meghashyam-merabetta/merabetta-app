@@ -44,6 +44,12 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     const current = ++generation.current;
     if (!state.user?.id) { setRemoteTests([]); setDirectory([]); setLabError(""); setLabLoading(false); return; }
     setLabLoading(true); setLabError("");
+    // While refreshing, keep tests already on screen so open lists do not shrink and jump.
+    const showProgress = (loaded: Product[]) => setRemoteTests(previous => {
+      const ids = new Set(loaded.map(test => test.id));
+      return [...loaded, ...previous.filter(test => !ids.has(test.id))];
+    });
+    let complete = true;
     (async () => {
       try {
         const labs = await request<{ data: Lab[] }>("/labs/lablisting?page=1&limit=100");
@@ -51,10 +57,11 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         setDirectory(labs.data.map(lab => lab.id === "redcliffe" ? { ...lab, name: "Merabetta", description: "Trusted tests and health packages" } : lab));
         const redcliffe = await request<{ data: Product[]; sync?: Value["labSync"] }>("/redcliffe/catalog").catch(e => {
           if (current === generation.current) setLabError(e instanceof Error ? e.message : 'Merabetta tests could not be loaded.');
+          complete = false;
           return { data: [] as Product[], sync: { status: 'error' } };
         });
         const remote: Product[] = redcliffe.data.map(test => ({ ...test, labName: "Merabetta" }));
-        if (current === generation.current) { setRemoteTests([...remote]); setLabSync(redcliffe.sync || { status: "complete" }); }
+        if (current === generation.current) { showProgress(remote); setLabSync(redcliffe.sync || { status: "complete" }); }
         if (labs.data.some(lab => lab.id === 'healthians' && lab.active)) {
           try {
             const params = new URLSearchParams();
@@ -75,16 +82,17 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
               }
               if (current !== generation.current) return;
               remote.push(...pageData.data);
-              setRemoteTests([...remote]);
+              showProgress(remote);
               const nextStart = pageData.nextStart == null ? null : Number(pageData.nextStart);
               if (nextStart == null || !Number.isSafeInteger(nextStart) || nextStart < 1) break;
               start = nextStart;
             }
           } catch (e) {
+            complete = false;
             if (current === generation.current) setLabError(e instanceof Error ? e.message : "Healthians tests could not be loaded.");
           }
         }
-        if (current === generation.current) { setRemoteTests(remote); setLabSync(redcliffe.sync || { status: "complete" }); }
+        if (current === generation.current) { if (complete) setRemoteTests(remote); setLabSync(redcliffe.sync || { status: "complete" }); }
       } catch (e) { if (current === generation.current) { setLabError(e instanceof Error ? e.message : "Could not load lab tests."); } }
       finally { if (current === generation.current) setLabLoading(false); }
     })();

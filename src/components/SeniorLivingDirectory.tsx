@@ -894,34 +894,42 @@ const styles = StyleSheet.create({
   },
   resetChipText: { fontSize: 12, fontWeight: "700", color: "#b42318" },
   partnerBand: {
-    backgroundColor: "#f7f3fb",
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "#e5d9ee",
-    padding: 18,
-    gap: 8,
-    marginTop: 4,
-  },
-  partnerEyebrow: {
-    fontSize: 10.5,
-    fontWeight: "800",
-    letterSpacing: 0.7,
-    color: colors.purple,
-  },
-  partnerTitle: { fontSize: 18, fontWeight: "700", color: colors.ink },
-  partnerCopy: { fontSize: 13.5, color: colors.muted, lineHeight: 20 },
-  partnerCta: {
-    alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.ink,
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    marginTop: 4,
+    gap: 10,
+    padding: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#FFFFFF",
+    backgroundColor: "#F3E9FA",
+    shadowColor: "#692288",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 7,
+    elevation: 3,
   },
-  partnerCtaText: { fontSize: 13.5, fontWeight: "700", color: "#fff" },
+  partnerIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  partnerBody: { flex: 1, minWidth: 0, gap: 2 },
+  partnerEyebrow: { fontSize: 9, lineHeight: 12, fontWeight: "800", color: "#B75F1C" },
+  partnerTitle: { fontSize: 13.5, lineHeight: 18, fontWeight: "800", color: colors.ink },
+  partnerCopy: { fontSize: 11, lineHeight: 15, color: colors.muted },
+  partnerCta: {
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 38,
+    paddingHorizontal: 11,
+    borderRadius: 999,
+    backgroundColor: colors.purple,
+  },
+  partnerCtaText: { fontSize: 11.5, lineHeight: 16, fontWeight: "700", color: "#fff" },
 });
 
 export function SeniorLivingPartnerBand() {
@@ -929,18 +937,21 @@ export function SeniorLivingPartnerBand() {
   return (
     <>
       <View style={styles.partnerBand}>
-        <Text style={styles.partnerEyebrow}>FOR OLD-AGE HOMES &amp; TRUSTS</Text>
-        <Text style={styles.partnerTitle}>Do you run an old-age home?</Text>
-        <Text style={styles.partnerCopy}>
-          List your home on Merabetta and connect with families looking for senior care.
-        </Text>
+        <View style={styles.partnerIcon}>
+          <Icon name="business-outline" size={22} color={colors.purple} />
+        </View>
+        <View style={styles.partnerBody}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.partnerEyebrow}>FOR OLD-AGE HOMES &amp; TRUSTS</Text>
+          <Text accessibilityRole="header" style={styles.partnerTitle}>Do you run an old-age home?</Text>
+          <Text style={styles.partnerCopy}>Connect with families seeking care.</Text>
+        </View>
         <Pressable
           accessibilityRole="button"
+          hitSlop={6}
           onPress={() => setPartnerOpen(true)}
-          style={styles.partnerCta}
+          style={({ pressed }) => [styles.partnerCta, pressed && { opacity: 0.75 }]}
         >
-          <Text style={styles.partnerCtaText}>Partner With Us</Text>
-          <Icon name="arrow-forward" size={16} color="#fff" />
+          <Text numberOfLines={1} style={styles.partnerCtaText}>Partner With Us</Text>
         </Pressable>
       </View>
       <SeniorLivingPartnerModal

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { Product } from "../data/types";
 import { Empty, Icon, Search } from "./ui";
+import { categoryLabel } from '../services/category-name';
 import { CategoryIcon } from './CategoryIcon';
 import { findMatches } from './HomeSearch';
 import { colors, s } from "../theme";
@@ -83,7 +84,7 @@ export function LabCategories({ name, tests, onSelect, onSelectTest }: {
     <Search value={query} onChange={setQuery} placeholder="Search tests, packages and categories..." />
     <View style={styles.categoryHeading}>
       <Text accessibilityRole="header" style={[s.heading, { flexShrink: 1 }]}>{kind === 'test' ? 'Browse test categories' : 'Browse health packages'}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`View all ${typedTests.length} ${kind}s`}
+      <Pressable accessibilityRole="button" accessibilityLabel={`View all ${kind}s`}
         onPress={() => onSelect(undefined, kind)}
         style={({ pressed }) => [styles.viewAll, pressed && styles.pressed]}>
         <Text style={styles.viewAllText}>View all</Text>
@@ -100,11 +101,10 @@ export function LabCategories({ name, tests, onSelect, onSelectTest }: {
       </Pressable>)}
     </View> : null}
     </>}
-    renderItem={({ item: [category, count], index }) => <Pressable accessibilityRole="button" accessibilityLabel={`${category}, ${count} ${kind}s`} onPress={() => onSelect(category, kind)} style={({ pressed }) => [styles.categoryCard, { width: cardWidth, backgroundColor: colors.surface }, pressed && styles.pressed]}>
+    renderItem={({ item: [category] }) => <Pressable accessibilityRole="button" accessibilityLabel={category} onPress={() => onSelect(category, kind)} style={({ pressed }) => [styles.categoryCard, { width: cardWidth, backgroundColor: colors.surface }, pressed && styles.pressed]}>
         <View style={styles.categoryIcon}><CategoryIcon name={category} kind={kind} compact /></View>
         <View style={styles.categoryDetails}>
-          <Text style={styles.categoryName}>{category}</Text>
-          <Text style={styles.count}>{count} {kind}{count === 1 ? '' : 's'}</Text>
+          <Text style={styles.categoryName}>{categoryLabel(category)}</Text>
         </View>
         <Icon name="chevron-forward" size={16} color={colors.purple} />
       </Pressable>}
@@ -130,6 +130,5 @@ const styles = StyleSheet.create({
   categoryIcon: { width: 44, height: 50, flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.lavenderLight, overflow: 'hidden' },
   categoryDetails: { flex: 1, alignSelf: "center", gap: 2 },
   categoryName: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.ink },
-  count: { fontSize: 11, lineHeight: 15, color: colors.muted },
   pressed: { opacity: 0.75, borderColor: colors.purple },
 });

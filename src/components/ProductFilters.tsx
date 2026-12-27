@@ -2,6 +2,7 @@ import { ResponsiveText as Text } from './ResponsiveText';
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { categoryLabel } from '../services/category-name';
 import { colors, s } from '../theme';
 import { Button, Icon, IconButton } from './ui';
 
@@ -48,7 +49,7 @@ export function ProductFilters({ categories, brands, category, brand, sort, onAp
                 {(['Category', 'Brand'] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={{ padding: 16, borderLeftWidth: 3, borderColor: tab === value ? colors.purple : 'transparent', backgroundColor: tab === value ? colors.surface : 'transparent' }}><Text style={[s.text, { color: tab === value ? colors.purple : colors.muted }]}>{value}</Text></Pressable>)}
               </View>
               <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
-                {options.map(value => { const checked = value === (tab === 'Category' ? draftCategory : draftBrand); return <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked }} onPress={() => tab === 'Category' ? setDraftCategory(value) : setDraftBrand(value)} style={styles.option}><Text style={[s.text, { flex: 1 }]}>{value === 'All' ? 'All categories' : value}</Text><Icon name={checked ? 'radio-button-on' : 'radio-button-off'} size={20} color={checked ? colors.purple : colors.muted}/></Pressable>; })}
+                {options.map(value => { const checked = value === (tab === 'Category' ? draftCategory : draftBrand); return <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked }} onPress={() => tab === 'Category' ? setDraftCategory(value) : setDraftBrand(value)} style={styles.option}><Text style={[s.text, { flex: 1 }]}>{value === 'All' ? 'All Categories' : tab === 'Category' ? categoryLabel(value) : value}</Text><Icon name={checked ? 'radio-button-on' : 'radio-button-off'} size={20} color={checked ? colors.purple : colors.muted}/></Pressable>; })}
               </ScrollView>
             </View>
             <View style={[s.row, { padding: 16, borderTopWidth: 1, borderColor: colors.line }]}>
