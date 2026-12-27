@@ -134,7 +134,7 @@ type Page =
   | "My Enquiries"
   | "Blog"
   | "Blog Detail"
-  | "Caring"
+  | "Services & Community"
   | "Offers & Coupons"
   | "Why Trust Us?"
   | "Pre-test Instructions"
@@ -859,7 +859,7 @@ function Main() {
           <Section title="Shop by Category" action="View all" onPress={() => switchTab("Categories")} />
           {categoryGrid()}
         </View>
-        <HomeExplore onSeniorLiving={() => go("Homes")} onSubscribe={() => go("Senior Subscription")} onBlog={() => go("Blog")} onCommunity={() => go("Caring")} onComingSoon={title => notify(title + " is coming soon.")} />
+        <HomeExplore onSeniorLiving={() => go("Homes")} onBlog={() => go("Blog")} onCommunity={() => go("Services & Community")} onComingSoon={title => notify(title + " is coming soon.")} />
         <HomeBannerSlider group="home-labs" variant="labs" action="Explore home lab testing" onPress={() => switchTab("Labs")} />
         {supportFooter()}
         <SeniorLivingPartnerBand />
@@ -931,7 +931,7 @@ function Main() {
           onOpenProduct={(id) => go("Product Details", { id })}
         />
       );
-    if (page === "Caring")
+    if (page === "Services & Community")
       return (
         <CommunityScreen
           defaultName={state.user?.name || ""}
