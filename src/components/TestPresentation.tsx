@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { Product } from '../data/types';
 import { Button, Card, Icon, Row, type IconName } from './ui';
 import { RedcliffeParameters } from './RedcliffeParameters';
-import { loadLabParameters, labParameterCount } from '../services/lab-parameters';
+import { knownLabParameterCount, loadLabParameters, labParameterCount } from '../services/lab-parameters';
 import { brandGradient, colors, s } from '../theme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { labVisual } from '../services/lab-visuals';
@@ -57,14 +57,20 @@ type Props = { product: Product; onAdd: () => void; inCart: boolean; onCart: () 
 export function TestCard({ product, onOpen, onAdd, inCart, onCart }: Props & { onOpen: () => void }) {
   const [quickInfo, setQuickInfo] = useState(false);
   const test = useHealthiansDetails(product, quickInfo);
-  const [parameterCount, setParameterCount] = useState<number | null>(null);
+  const [parameterCount, setParameterCount] = useState<number | null>(() => knownLabParameterCount(test.packageCode, test.labId));
   useEffect(() => {
     let active = true;
-    setParameterCount(null);
-    if (test.packageCode && !(test.labId === 'healthians' && test.parameters)) loadLabParameters(test.packageCode, test.labId)
-      .then(response => { if (active) setParameterCount(labParameterCount(response)); })
-      .catch(() => { /* Keep the count unknown instead of displaying stale catalogue data. */ });
-    return () => { active = false; };
+    const { packageCode, labId } = test;
+    const known = knownLabParameterCount(packageCode, labId);
+    setParameterCount(known);
+    if (!packageCode || known != null || (labId === 'healthians' && test.parameters)) return;
+    // Wait briefly so cards that are only scrolled past do not each send a request.
+    const timer = setTimeout(() => {
+      loadLabParameters(packageCode, labId)
+        .then(response => { if (active) setParameterCount(labParameterCount(response)); })
+        .catch(() => { /* Keep the count unknown instead of displaying stale catalogue data. */ });
+    }, 300);
+    return () => { active = false; clearTimeout(timer); };
   }, [test.packageCode, test.labId]);
   const count = test.packageCode ? parameterCount ?? (test.parameters || null) : test.parameters;
   return <View style={[styles.cardShell, inCart && styles.selectedCard]}>

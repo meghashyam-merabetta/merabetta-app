@@ -6,6 +6,9 @@ export type HealthiansDetails = {
   recommendedGender?: string; recommendedAge?: string; sampleType?: string;
 };
 type ParameterResponse = { data: { name: string; parameters: string[] }[]; parameter?: number; details?: HealthiansDetails };
+const knownCounts = new Map<string, number>();
+/** Last count loaded this session, so a card scrolled back into view does not flicker. */
+export const knownLabParameterCount = (code?: string, labId = 'redcliffe') => code ? knownCounts.get(`${labId}:${code}`) ?? null : null;
 const cache = new Map<string, { expires: number; promise: Promise<ParameterResponse> }>();
 export function loadLabParameters(code: string, labId = 'redcliffe'): Promise<ParameterResponse> {
   const key = `${labId}:${code}`;
@@ -15,7 +18,7 @@ export function loadLabParameters(code: string, labId = 'redcliffe'): Promise<Pa
     ? request<{ data: HealthiansDetails }>(`/healthians/products/${encodeURIComponent(code)}`)
         .then(({ data }) => ({ data: (data.parameters || []).map(name => ({ name, parameters: [name] })), parameter: data.parameterCount ?? data.parameters?.length ?? 0, details: data }))
     : request<ParameterResponse>(`/redcliffe/packages/${encodeURIComponent(code)}/parameters`);
-  const safePromise = promise.catch(error => { cache.delete(key); throw error; });
+  const safePromise = promise.then(response => { knownCounts.set(key, labParameterCount(response)); return response; }).catch(error => { cache.delete(key); throw error; });
   cache.set(key, { expires: Date.now() + 60000, promise: safePromise });
   return safePromise;
 }

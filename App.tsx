@@ -70,6 +70,9 @@ import {
 } from "./src/services/senior-living-api";
 import { SeniorLivingSubscriptionCard } from "./src/components/SeniorLivingSubscriptionCard";
 import { RedcliffeParameters } from "./src/components/RedcliffeParameters";
+import { SupportContact } from "./src/components/SupportContact";
+import { categoryLabel } from "./src/services/category-name";
+import { CatalogList } from "./src/components/CatalogList";
 import { TestCard, TestDetails } from "./src/components/TestPresentation";
 import { ApiError, request } from "./src/services/customer-api";
 import type { Order } from "./src/services/store";
@@ -195,8 +198,6 @@ function Main() {
   const [filter, setFilter] = useState("All");
   const [brandFilter, setBrandFilter] = useState('All brands');
   const [productSort, setProductSort] = useState<ProductSort>('default');
-  const [testLimit, setTestLimit] = useState(30);
-  const [productLimit, setProductLimit] = useState(30);
   const [toast, setToast] = useState("");
   const [cartSection, setCartSection] = useState("Products");
   const [wishlistSection, setWishlistSection] = useState<"Products" | "Homes">("Products");
@@ -431,8 +432,6 @@ function Main() {
   useEffect(() => {
     if (page === "Lab Tests") setFilter(route?.category || "All");
   }, [page, route?.category, route?.labId]);
-  useEffect(() => { setTestLimit(30); }, [page, route?.category, route?.labId, search, filter]);
-  useEffect(() => { setProductLimit(30); }, [page, route?.category, search, filter, brandFilter, productSort]);
   const browsingLabs = page === "Labs" || page === "Lab Categories" || page === "Lab Tests";
   useEffect(() => {
     if (browsingLabs) reloadLabs();
@@ -624,7 +623,7 @@ function Main() {
     onSelect={category => go("Products", { category: category.allProducts ? undefined : category.id })}
     onViewAll={full ? undefined : () => switchTab("Categories")}
   />;
-  const supportFooter = () => <HomeHelp onError={notify} showPolicies={page !== 'Home'}
+  const supportFooter = () => <HomeHelp onError={notify} showPolicies={page !== 'Home'} showContact={page !== 'Customer Support'}
     onDelivery={() => go("Delivery Information")} onReturns={() => go("Return & Refund Policy")}
     onPrivacy={() => go("Privacy Policy")} />;
   const quantityControl = (value: number, onChange: (n: number) => void) => (
@@ -857,10 +856,10 @@ function Main() {
             <View style={{ paddingHorizontal: 12 }}><HomeSearch compact products={products} tests={tests} loadingTests={labLoading} onSelect={item => go("Product Details", { id: item.id })} /></View>
           </LinearGradient>
           <HomeBannerSlider group="home-essentials" variant="essentials" action="Shop everyday essentials" onPress={() => go("Products")} />
-          <Section title="Shop by category" action="View all" onPress={() => switchTab("Categories")} />
+          <Section title="Shop by Category" action="View all" onPress={() => switchTab("Categories")} />
           {categoryGrid()}
         </View>
-        <HomeExplore onSeniorLiving={() => go("Homes")} onBlog={() => go("Blog")} onCommunity={() => go("Caring")} onComingSoon={title => notify(title + " is coming soon.")} />
+        <HomeExplore onSeniorLiving={() => go("Homes")} onSubscribe={() => go("Senior Subscription")} onBlog={() => go("Blog")} onCommunity={() => go("Caring")} onComingSoon={title => notify(title + " is coming soon.")} />
         <HomeBannerSlider group="home-labs" variant="labs" action="Explore home lab testing" onPress={() => switchTab("Labs")} />
         {supportFooter()}
         <SeniorLivingPartnerBand />
@@ -992,35 +991,35 @@ function Main() {
         return productSort === 'price-asc' ? a.price - b.price : b.price - a.price;
       });
       return (
-        <>
-          <Search
-            value={search}
-            onChange={setSearch}
-            placeholder={
-              lab ? "Search tests and health packages..." : "Search products..."
-            }
-          />
-          {!lab && <ProductFilters
-            categories={Array.from(new Set(source.flatMap(p => p.categories?.length ? p.categories : [p.category])))}
-            brands={Array.from(new Set(source.map(p => p.brandName).filter((name): name is string => !!name)))}
-            category={filter} brand={brandFilter} sort={productSort}
-            onApply={(category, brand) => {setFilter(category);setBrandFilter(brand);}} onSort={setProductSort}
-          />}
-          {lab && <Banner bannerKey="lab-tests-list" variant="labs" action="Explore lab tests" onPress={() => go('Lab Categories', { labId: selectedLab?.id })} />}
-          {!lab && <Banner bannerKey="products-list" small action="View offers and coupons" onPress={() => go("Offers & Coupons")} />}
-          <Section
-            title={lab ? (route?.catalogType === 'package' ? "Health packages" : "Tests") : "Our products"}
-            action={lab ? `${list.length} available` : undefined}
-          />
-          {list.length ? (
-            <>
-              {cards(list.slice(0, lab ? testLimit : productLimit))}
-              {(lab ? list.length > testLimit : list.length > productLimit) && <View onLayout={() => {
-                if (lab) setTestLimit(limit => Math.min(limit + 30, list.length));
-                else setProductLimit(limit => Math.min(limit + 30, list.length));
-              }} style={{ height: 2 }} />}
-            </>
-          ) : (
+        <CatalogList
+          key={`${page}-${route?.category || ""}-${route?.labId || ""}-${route?.catalogType || ""}`}
+          items={list}
+          lab={lab}
+          cart={state.cart}
+          wishlist={state.wishlist}
+          onOpen={(p) => go("Product Details", { id: p.id })}
+          onAdd={(p) => addItem(p)}
+          onWish={(p) => wish(p.id)}
+          onCart={() => { setCartSection("Labs"); switchTab("Cart"); }}
+          header={<>
+            <Search
+              value={search}
+              onChange={setSearch}
+              placeholder={
+                lab ? "Search tests and health packages..." : "Search products..."
+              }
+            />
+            {!lab && <ProductFilters
+              categories={Array.from(new Set(source.flatMap(p => p.categories?.length ? p.categories : [p.category])))}
+              brands={Array.from(new Set(source.map(p => p.brandName).filter((name): name is string => !!name)))}
+              category={filter} brand={brandFilter} sort={productSort}
+              onApply={(category, brand) => {setFilter(category);setBrandFilter(brand);}} onSort={setProductSort}
+            />}
+            {lab && <Banner bannerKey="lab-tests-list" variant="labs" action="Explore lab tests" onPress={() => go('Lab Categories', { labId: selectedLab?.id })} />}
+            {!lab && <Banner bannerKey="products-list" small action="View offers and coupons" onPress={() => go("Offers & Coupons")} />}
+            <Section title={lab ? (route?.catalogType === 'package' ? "Health packages" : "Tests") : "Our products"} />
+          </>}
+          empty={
             <Empty
               title={lab ? "No tests available" : "No products found"}
               description="Try another search or browse the full collection."
@@ -1034,8 +1033,8 @@ function Main() {
                 }
               }}
             />
-          )}
-        </>
+          }
+        />
       );
     }
     if (page === "Product Details" && !selected)
@@ -1688,7 +1687,9 @@ function Main() {
     if (page === "Customer Support")
       return (
         <>
+          <SupportContact onError={notify} />
           {supportFooter()}
+          {/* Dummy support chat: disabled until a real chat backend is available.
           <Card>
             <View style={s.row}>
               <View style={s.avatar}>
@@ -1742,6 +1743,7 @@ function Main() {
               }}
             />
           </View>
+          */}
         </>
       );
     if (page === "Notifications")
@@ -2181,6 +2183,9 @@ Phone: +91 89991 88267
     );
   }
   if (!ready) return <StartupSplash />;
+  const body = state.user ? render() : null;
+  // These screens scroll themselves; nesting them in a ScrollView would disable virtualisation.
+  const scrollsItself = (page === "Lab Categories" && !!selectedLab) || (React.isValidElement(body) && body.type === CatalogList);
   return (
     <View style={s.root}>
       <StatusBar style="dark" />
@@ -2191,7 +2196,7 @@ Phone: +91 89991 88267
         ) : (
           <>
             {page !== 'Home' && <PageHeader
-              title={page === 'Products' ? categories.find(c => c.id === route?.category)?.name || 'All Products' : page === 'Lab Tests' ? (filter === 'All' ? (route?.catalogType === 'package' ? 'All packages' : 'All tests') : filter) : page === 'Cart' ? 'My Cart' : page}
+              title={page === 'Products' ? categoryLabel(categories.find(c => c.id === route?.category)?.name || 'All Products') : page === 'Lab Tests' ? (filter === 'All' ? (route?.catalogType === 'package' ? 'All Packages' : 'All Tests') : categoryLabel(filter)) : page === 'Cart' ? 'My Cart' : page}
               onBack={() => route ? back() : switchTab('Home')}
               onNotifications={() => go('Notifications')} onWishlist={() => go('Wishlist')}
               unreadNotifications={unreadNotifications}
@@ -2206,7 +2211,7 @@ Phone: +91 89991 88267
               style={{ flex: 1 }}
               behavior={Platform.OS === "ios" ? "padding" : undefined}
             >
-              {page === "Lab Categories" && selectedLab ? render() : <>
+              {scrollsItself ? body : <>
               <ScrollView
                 ref={checkoutScroll}
                 key={`${page}-${route?.id || ""}-${route?.category || ""}-${route?.labId || ""}`}
@@ -2217,7 +2222,7 @@ Phone: +91 89991 88267
                 onLayout={event => { if (page === "Home") setHomeViewport(event.nativeEvent.layout.height); }}
                 contentContainerStyle={[s.content, page === "Home" && { padding: 12, gap: 8 }, page === "Product Details" && !selected?.lab && { paddingTop: 6 }]}
               >
-                {render()}
+                {body}
               </ScrollView></>}
             </KeyboardAvoidingView>
             {page === "Homes" && (

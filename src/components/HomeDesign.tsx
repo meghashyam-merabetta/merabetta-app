@@ -5,6 +5,7 @@ import type { Category, Product } from '../data/types';
 import { Icon, type IconName } from './ui';
 import { LinearGradient } from 'expo-linear-gradient';
 import { openSupportContact, SUPPORT_PHONE_LABEL } from '../services/support-contact';
+import { categoryLabel } from '../services/category-name';
 import { ReferenceCategoryArt, ReferenceExploreArt } from './ReferenceBanner';
 
 const ink = '#260B50';
@@ -36,7 +37,7 @@ export function ProductCategoryTiles({ categories, onSelect, home = false, image
         <CategoryImage category={category} home={home} />
       </View>
       <View style={[styles.categoryLabel, home && styles.homeCategoryLabel]}>
-        {home ? <Text numberOfLines={2} style={styles.homeCategoryText}>{category.name.trim()}</Text> : <Text style={styles.categoryText}>{category.name.trim()}</Text>}
+        {home ? <Text numberOfLines={2} style={styles.homeCategoryText}>{categoryLabel(category.name)}</Text> : <Text style={styles.categoryText}>{categoryLabel(category.name)}</Text>}
         {!home && <Icon name="chevron-forward" size={16} color="#D47A32" />}
       </View>
     </Pressable>;
@@ -60,21 +61,21 @@ export function ProductCategoryTiles({ categories, onSelect, home = false, image
 export function HomeBrand({ compact = false }: { compact?: boolean }) {
   if (compact) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 1 }}>
     <View style={{ width: 30, height: 32, overflow: 'hidden' }}><Image source={require('../../assets/images/optimized/merabetta-logo.png')} resizeMode="contain" style={{ width: 64, height: 47, position: 'absolute', left: -17, top: 0 }} /></View>
-    <View><Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 24, fontWeight: '800', color: '#67128C' }}>mera<Text style={{ color: '#F67A08' }}>betta</Text><Text style={{ fontSize: 13 }}>.com</Text></Text><Text style={{ fontSize: 7, lineHeight: 9, color: ink, fontWeight: '600' }}>Care Beyond Age, Support Beyond Limit</Text></View>
+    <View><Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 24, fontWeight: '800', color: '#67128C' }}>mera<Text style={{ color: '#F67A08' }}>betta</Text><Text style={{ fontSize: 13 }}>.com</Text></Text><Text style={{ fontSize: 7, lineHeight: 9, color: ink, fontWeight: '600' }}>Care Beyond Age, Support Beyond Limits</Text></View>
   </View>;
   return <View style={{ gap: 2, flexShrink: 1, minWidth: 0 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <View style={{ width: compact ? 35 : 44, height: compact ? 32 : 40, overflow: 'hidden' }}><Image source={require('../../assets/images/optimized/merabetta-logo.png')} resizeMode="contain" style={{ width: compact ? 70 : 88, height: compact ? 51 : 64, position: 'absolute', left: compact ? -17.5 : -22, top: 0 }} /></View>
       <Text accessibilityRole="header" style={{ fontSize: compact ? 22 : 26, fontWeight: '800', color: purple }}>mera<Text style={{ color: '#ED7E28' }}>betta</Text><Text style={{ fontSize: compact ? 14 : 17 }}>.com</Text></Text>
     </View>
-    <Text style={{ fontSize: compact ? 9 : 10, color: '#655974' }}>Care Beyond Age, Support Beyond Limit</Text>
+    <Text style={{ fontSize: compact ? 9 : 10, color: '#655974' }}>Care Beyond Age, Support Beyond Limits</Text>
   </View>;
 }
 
 export function CategoryDirectory({ categories, onSelect }: { categories: Category[]; onSelect: (category: Category) => void }) {
   return <View style={{ gap: 12 }}>{categories.map((category, index) => <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name} onPress={() => onSelect(category)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 14, minHeight: 108, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF', backgroundColor: index % 2 ? '#F9EDE4' : '#EFE2F8', opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
     <View style={{ width: 82, height: 82, borderRadius: 18, backgroundColor: '#FFFFFFA0', overflow: 'hidden' }}><CategoryImage category={category} home={false} /></View>
-    <View style={{ flex: 1, gap: 6 }}><Text style={{ fontSize: 16, fontWeight: '800', color: ink }}>{category.name}</Text><Text style={{ fontSize: 12, color: '#756381' }}>Explore the collection</Text></View><View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-forward" size={18} color={purple} /></View>
+    <View style={{ flex: 1, gap: 6 }}><Text style={{ fontSize: 16, fontWeight: '800', color: ink }}>{categoryLabel(category.name)}</Text><Text style={{ fontSize: 12, color: '#756381' }}>Explore the collection</Text></View><View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-forward" size={18} color={purple} /></View>
   </Pressable>)}</View>;
 }
 
@@ -94,7 +95,7 @@ export function ShopCategoryGrid({ categories, onSelect }: { categories: Categor
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: '3%', rowGap: 12 }}>{categories.map((category, index) => (
     <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name} onPress={() => onSelect(category)} style={({ pressed }) => ({ width: narrow ? '48.5%' : '31.33%', borderRadius: 18, borderWidth: 1, borderColor: '#FFFFFF', backgroundColor: index % 2 ? '#FFF0E6' : '#EEE2FA', padding: 6, gap: 4, shadowColor: '#6E238B', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.1, shadowRadius: 6, elevation: 2, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <View style={{ width: '100%', height: narrow ? 74 : 66, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 12 }}><CategoryImage category={category} home={false} /></View>
-      <Text numberOfLines={2} style={{ minHeight: 32, fontSize: 12, lineHeight: 16, textAlign: 'center', fontWeight: '700', color: ink }}>{category.name}</Text>
+      <Text numberOfLines={2} style={{ minHeight: 32, fontSize: 12, lineHeight: 16, textAlign: 'center', fontWeight: '700', color: ink }}>{categoryLabel(category.name)}</Text>
     </Pressable>
   ))}</View>;
 }
@@ -124,23 +125,51 @@ export function HomeTrustStrip() {
   </View>)}</View>;
 }
 
-export function HomeExplore({ onComingSoon, onSeniorLiving, onBlog, onCommunity }: { onComingSoon: (title: string) => void; onSeniorLiving?: () => void; onBlog?: () => void; onCommunity?: () => void }) {
+export function HomeExplore({ onComingSoon, onSeniorLiving, onSubscribe, onBlog, onCommunity }: { onComingSoon: (title: string) => void; onSeniorLiving?: () => void; onSubscribe?: () => void; onBlog?: () => void; onCommunity?: () => void }) {
   return <View style={{ gap: 12 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text accessibilityRole="header" style={styles.heading}>Explore Life After 55</Text><Pressable accessibilityRole="button" accessibilityLabel="Explore life after 55" onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Explore Life After 55'))}><Text style={{ fontSize: 12, fontWeight: '700', color: '#D85D00' }}>View All →</Text></Pressable></View>
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Senior Living'))}
-      style={[styles.exploreCard, { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8 }]}
-    >
-      <View style={{ width: 120, height: 76, borderRadius: 12, overflow: 'hidden', backgroundColor: '#F1E9FA' }}>
+    <View style={[styles.exploreCard, { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 }]}>
+      <Pressable
+        accessible={false}
+        onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Senior Living'))}
+        style={{ width: 108, height: 76, borderRadius: 12, overflow: 'hidden', backgroundColor: '#F1E9FA' }}
+      >
         <ReferenceExploreArt index={0} />
+      </Pressable>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Senior Living'))}
+          style={({ pressed }) => [{ gap: 2 }, pressed && styles.pressed]}
+        >
+          <Text style={[styles.categoryText, { flex: 0, fontSize: 15.5, lineHeight: 19 }]}>Senior Living</Text>
+          <Text numberOfLines={1} style={[styles.exploreDescription, { minHeight: 0, fontSize: 12, lineHeight: 16 }]}>Old age homes &amp; assisted living</Text>
+        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Find senior living homes"
+            hitSlop={{ top: 4, bottom: 10, left: 4, right: 4 }}
+            onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Senior Living'))}
+            style={({ pressed }) => [styles.seniorLink, pressed && styles.pressed]}
+          >
+            <Icon name="search" size={14} color={purple} />
+            <Text numberOfLines={1} style={[styles.seniorLinkText, { color: purple }]}>Find Homes</Text>
+          </Pressable>
+          <View style={{ width: 1, height: 14, backgroundColor: '#D9C3E4' }} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Subscribe to Senior Living Plus"
+            hitSlop={{ top: 4, bottom: 10, left: 4, right: 4 }}
+            onPress={() => (onSubscribe ? onSubscribe() : onComingSoon('Senior Living Plus'))}
+            style={({ pressed }) => [styles.seniorLink, pressed && styles.pressed]}
+          >
+            <Icon name="ribbon-outline" size={14} color="#D85D00" />
+            <Text numberOfLines={1} style={[styles.seniorLinkText, { color: '#D85D00' }]}>Subscribe Now</Text>
+          </Pressable>
+        </View>
       </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={[styles.categoryText, { flex: 0, fontSize: 15.5, lineHeight: 19 }]}>Senior Living</Text>
-        <Text style={[styles.exploreDescription, { minHeight: 0, fontSize: 12, lineHeight: 16 }]}>Old age homes &amp; assisted living</Text>
-      </View>
-      <Icon name="chevron-forward" size={18} color={purple} />
-    </Pressable>
+    </View>
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Pressable
         accessibilityRole="button"
@@ -170,19 +199,19 @@ export function HomeExplore({ onComingSoon, onSeniorLiving, onBlog, onCommunity 
   </View>;
 }
 
-type HelpProps = { onError: (message: string) => void; onDelivery: () => void; onReturns: () => void; onPrivacy: () => void; showPolicies?: boolean };
-export function HomeHelp({ onError, onDelivery, onReturns, onPrivacy, showPolicies = true }: HelpProps) {
+type HelpProps = { onError: (message: string) => void; onDelivery: () => void; onReturns: () => void; onPrivacy: () => void; showPolicies?: boolean; showContact?: boolean };
+export function HomeHelp({ onError, onDelivery, onReturns, onPrivacy, showPolicies = true, showContact = true }: HelpProps) {
   const contact = (channel: 'phone' | 'whatsapp') => {
     void openSupportContact(channel).catch(() => onError(`Could not open ${channel === 'phone' ? 'the dialler' : 'WhatsApp'}. Contact us on ${SUPPORT_PHONE_LABEL}.`));
   };
   return <View style={{ gap: 12 }}>
-    <LinearGradient colors={['#46106C', '#A831B7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.help}>
+    {showContact && <LinearGradient colors={['#46106C', '#A831B7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.help}>
       <View style={{ flex: 1, minWidth: 130, flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={styles.headset}><Icon name="headset" color="#FFFFFF" size={26} /></View><View style={{ flex: 1 }}><Text style={[styles.deliveryTitle, { color: '#FFFFFF', fontSize: 11, lineHeight: 15 }]}>Need help choosing?</Text><Text style={[styles.small, { color: '#F5E7FC', fontSize: 10, lineHeight: 14 }]}>Talk to our care team</Text></View></View>
       <View style={{ flex: 1, minWidth: 150, flexDirection: 'row', gap: 6 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Call support ${SUPPORT_PHONE_LABEL}`} onPress={() => contact('phone')} style={[styles.contact, !showPolicies && { minHeight: 30, gap: 4 }, { borderColor: '#D98645' }]}><Icon name="call" color="#D77628" size={19} /><Text style={{ color: '#B75F1C', fontWeight: '700', fontSize: 11 }}>Call us</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Chat with support on WhatsApp" onPress={() => contact('whatsapp')} style={[styles.contact, !showPolicies && { minHeight: 30, gap: 4 }, { borderColor: '#62B78C' }]}><Icon name="logo-whatsapp" color="#189C5B" size={21} /><Text style={{ color: '#13804B', fontWeight: '700', fontSize: 11 }}>WhatsApp</Text></Pressable>
       </View>
-    </LinearGradient>
+    </LinearGradient>}
     {showPolicies && <View style={styles.policyRow}>{([
       { title: 'Delivery information', icon: 'car-outline', onPress: onDelivery },
       { title: 'Returns & refunds', icon: 'cube-outline', onPress: onReturns },
@@ -218,6 +247,8 @@ const styles = StyleSheet.create({
   deliveryTitle: { fontSize: 14, lineHeight: 19, fontWeight: '800', color: ink }, small: { fontSize: 12, lineHeight: 17, color: '#6D6379' },
   pin: { flexDirection: 'row', gap: 4, alignItems: 'center', borderLeftWidth: 1, borderColor: '#D9CEE5', paddingLeft: 8, minHeight: 36 },
   exploreCard: { width: '32%', borderRadius: 18, overflow: 'hidden', backgroundColor: '#FFF0E6', borderWidth: 1, borderColor: '#FFFFFF', padding: 2, shadowColor: '#692288', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 7, elevation: 3 },
+  seniorLink: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 26, flexShrink: 1 },
+  seniorLinkText: { fontSize: 11, lineHeight: 15, fontWeight: '700', flexShrink: 1 },
   exploreArt: { width: '100%', aspectRatio: 1.65, borderRadius: 10, overflow: 'hidden', backgroundColor: '#F1E9FA', flexShrink: 0 },
   exploreDescription: { fontSize: 9, lineHeight: 12, color: '#6D6379', minHeight: 28 }, soon: { fontSize: 9, color: '#8B6B48', lineHeight: 14 },
   shortcut: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, padding: 7, borderRadius: 14, minHeight: 36 },
