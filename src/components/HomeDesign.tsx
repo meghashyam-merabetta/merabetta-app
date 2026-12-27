@@ -88,17 +88,15 @@ function referenceCategoryIndex(name: string): number | undefined {
   if (/furniture|safety|bed/i.test(name)) return 5;
   return undefined;
 }
-export function ShopCategoryGrid({ categories, products, onSelect }: { categories: Category[]; products: Product[]; onSelect: (category: Category) => void }) {
+export function ShopCategoryGrid({ categories, onSelect }: { categories: Category[]; products?: Product[]; onSelect: (category: Category) => void }) {
   const { width } = useWindowDimensions();
   const narrow = width < 360;
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: '3%', rowGap: 12 }}>{categories.map((category, index) => {
-    const count = products.filter(product => product.available !== false && (category.allProducts || product.categoryId === category.id || product.categoryIds?.includes(category.id))).length;
-    return <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name} onPress={() => onSelect(category)} style={({ pressed }) => ({ width: narrow ? '48.5%' : '31.33%', borderRadius: 18, borderWidth: 1, borderColor: '#FFFFFF', backgroundColor: index % 2 ? '#FFF0E6' : '#EEE2FA', padding: 6, gap: 4, shadowColor: '#6E238B', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.1, shadowRadius: 6, elevation: 2, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: '3%', rowGap: 12 }}>{categories.map((category, index) => (
+    <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name} onPress={() => onSelect(category)} style={({ pressed }) => ({ width: narrow ? '48.5%' : '31.33%', borderRadius: 18, borderWidth: 1, borderColor: '#FFFFFF', backgroundColor: index % 2 ? '#FFF0E6' : '#EEE2FA', padding: 6, gap: 4, shadowColor: '#6E238B', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.1, shadowRadius: 6, elevation: 2, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <View style={{ width: '100%', height: narrow ? 74 : 66, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 12 }}><CategoryImage category={category} home={false} /></View>
       <Text numberOfLines={2} style={{ minHeight: 32, fontSize: 12, lineHeight: 16, textAlign: 'center', fontWeight: '700', color: ink }}>{category.name}</Text>
-      <Text numberOfLines={1} style={{ fontSize: 10, lineHeight: 14, textAlign: 'center', color: '#75617F' }}>{count ? `${count} ${count === 1 ? 'product' : 'products'}` : 'Explore'}</Text>
-    </Pressable>;
-  })}</View>;
+    </Pressable>
+  ))}</View>;
 }
 export function HomeDelivery({ city, postalCode, addressLabel, onPress, compact = false }: { city?: string; postalCode?: string; addressLabel?: string; onPress: () => void; compact?: boolean }) {
   if (compact) return <Pressable accessibilityRole="button" accessibilityLabel="Choose delivery address" onPress={onPress} style={styles.compactDelivery}>
@@ -146,12 +144,12 @@ export function HomeExplore({ onComingSoon, onSeniorLiving, onBlog, onCommunity 
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Pressable
         accessibilityRole="button"
-        onPress={() => (onCommunity ? onCommunity() : onComingSoon('Community'))}
+        onPress={() => (onCommunity ? onCommunity() : onComingSoon('Caring'))}
         style={[styles.shortcut, { backgroundColor: '#ECD6FA', paddingVertical: 8 }]}
       >
         <Icon name="people" size={22} color={purple} />
         <View style={{ flex: 1 }}>
-          <Text style={[styles.deliveryTitle, { fontSize: 12, lineHeight: 15 }]}>Community</Text>
+          <Text style={[styles.deliveryTitle, { fontSize: 12, lineHeight: 15 }]}>Caring</Text>
           <Text style={{ fontSize: 9, lineHeight: 11, color: '#6D4B82' }}>Learn • Heal • Connect</Text>
         </View>
         <Icon name="chevron-forward" size={16} color={purple} />

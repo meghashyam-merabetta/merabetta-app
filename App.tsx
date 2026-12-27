@@ -131,7 +131,7 @@ type Page =
   | "My Enquiries"
   | "Blog"
   | "Blog Detail"
-  | "Community"
+  | "Caring"
   | "Offers & Coupons"
   | "Why Trust Us?"
   | "Pre-test Instructions"
@@ -860,7 +860,7 @@ function Main() {
           <Section title="Shop by category" action="View all" onPress={() => switchTab("Categories")} />
           {categoryGrid()}
         </View>
-        <HomeExplore onSeniorLiving={() => go("Homes")} onBlog={() => go("Blog")} onCommunity={() => go("Community")} onComingSoon={title => notify(title + " is coming soon.")} />
+        <HomeExplore onSeniorLiving={() => go("Homes")} onBlog={() => go("Blog")} onCommunity={() => go("Caring")} onComingSoon={title => notify(title + " is coming soon.")} />
         <HomeBannerSlider group="home-labs" variant="labs" action="Explore home lab testing" onPress={() => switchTab("Labs")} />
         {supportFooter()}
         <SeniorLivingPartnerBand />
@@ -932,7 +932,7 @@ function Main() {
           onOpenProduct={(id) => go("Product Details", { id })}
         />
       );
-    if (page === "Community")
+    if (page === "Caring")
       return (
         <CommunityScreen
           defaultName={state.user?.name || ""}
@@ -1010,7 +1010,7 @@ function Main() {
           {!lab && <Banner bannerKey="products-list" small action="View offers and coupons" onPress={() => go("Offers & Coupons")} />}
           <Section
             title={lab ? (route?.catalogType === 'package' ? "Health packages" : "Tests") : "Our products"}
-            action={`${list.length} available`}
+            action={lab ? `${list.length} available` : undefined}
           />
           {list.length ? (
             <>
