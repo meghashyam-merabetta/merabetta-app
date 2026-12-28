@@ -16,7 +16,7 @@ import { asset } from "../services/assets";
 import { colors } from "../theme";
 import { Button, Icon, IconName } from "./ui";
 import { orderStatusStyle } from "./OrderFilters";
-import { orderLabel, orderDate, orderLabId } from '../services/order-presentation';
+import { orderLabel, orderDate, orderLabId, orderStatusText, canRequestCancellation, cancellationText } from '../services/order-presentation';
 
 export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { order: Order; catalog: Product[]; onCancel: () => void; onBookingChanged: (order: Order) => void }) {
   const [cancelling, setCancelling] = useState(false);
@@ -26,7 +26,9 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
   const [expanded, setExpanded] = useState(false);
   const [documentRevision, setDocumentRevision] = useState(0);
   const [showAllItems, setShowAllItems] = useState(false);
-  const status = orderStatusStyle(order.status);
+  const statusText = orderStatusText(order);
+  const cancelReason = cancellationText(order);
+  const status = orderStatusStyle(statusText);
   const statusColor = status.color;
   const statusBackground = status.background;
   const hasTests = order.kind === 'labs' || !!order.providerBookingId || !!order.slot || order.items.some(i => i.id.startsWith('redcliffe:') || (i.snapshot || catalog.find(p => p.id === i.id))?.lab);
@@ -50,7 +52,7 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
       <View style={styles.headerCopy}>
         <View style={styles.headerIcon}><Icon name={hasTests ? 'flask-outline' : 'bag-handle-outline'} size={17} color={colors.purple} /></View>
         <View style={styles.copy}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.orderId}>{displayId}</Text><Text style={styles.headerDate}>{orderDate(order.date)}</Text></View>
-        <View style={[styles.status, { backgroundColor: statusBackground }]}><Icon name={status.icon} size={15} color={statusColor} /><Text numberOfLines={2} style={[styles.statusText, { color: statusColor }]}>{order.status}</Text></View>
+        <View style={[styles.status, { backgroundColor: statusBackground }]}><Icon name={status.icon} size={15} color={statusColor} /><Text numberOfLines={2} style={[styles.statusText, { color: statusColor }]}>{statusText}</Text></View>
       </View>
     </LinearGradient>
     <View style={styles.items}>
@@ -72,8 +74,9 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     {hasTests && !!order.reports?.length && <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}><ReportDownloads order={order} /></View>}
     {order.totalEstimated && <Text style={[styles.muted, { paddingHorizontal: 14, paddingBottom: 8 }]}>Estimated total. Final charges confirmed by {orderLabId(order) === 'healthians' ? 'Healthians' : 'Redcliffe'}.</Text>}
     {!hasTests && <ProductPayment order={order} onChanged={onBookingChanged} />}
-    {!hasTests && <ShipmentTracking order={order} onDocumentChanged={() => setDocumentRevision(value => value + 1)} onOrderStatusChanged={status => onBookingChanged({ ...order, status })} />}
-    {!hasTests && !['Shipped', 'Delivered', 'Cancelled', 'Returned', 'Refunded'].includes(order.status) && <View style={{ paddingHorizontal: 14, paddingBottom: 10 }}><Button secondary label="Cancel order" onPress={() => { setExpanded(true); setConfirmCancel(true); }} /></View>}
+    {!hasTests && <ShipmentTracking order={order} onDocumentChanged={() => setDocumentRevision(value => value + 1)} onOrderStatusChanged={status => onBookingChanged({ ...order, status, displayStatus: undefined })} />}
+    {!!cancelReason && <Text style={[styles.muted, { paddingHorizontal: 14, paddingBottom: 8 }]}>Cancellation reason: {cancelReason}</Text>}
+    {!hasTests && canRequestCancellation(order) && <View style={{ paddingHorizontal: 14, paddingBottom: 10 }}><Button secondary label="Cancel order" onPress={() => { setExpanded(true); setConfirmCancel(true); }} /></View>}
     <View style={styles.totalRow}>
       <View style={{ gap: 3 }}><Text style={styles.label}>{order.paymentMethod === 'cod' ? 'Pay on delivery' : order.totalEstimated ? 'Estimated total' : 'Order total'}</Text><Text style={styles.total}>{'\u20B9'}{order.total.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</Text></View>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${expanded ? "Hide" : "View"} details for ${displayId}`} onPress={() => setExpanded(!expanded)} style={styles.detailsButton}>
@@ -103,13 +106,13 @@ export function OrderCard({ order, catalog, onCancel, onBookingChanged }: { orde
     {expanded && ((hasTests && order.canManageBooking === true) || (!hasTests && confirmCancel)) && <View style={{ padding: 12, gap: 10 }}>
       {!confirmCancel ? <Button secondary label="Cancel booking" onPress={() => setConfirmCancel(true)} /> : <Modal transparent visible animationType="fade" onRequestClose={() => setConfirmCancel(false)}><View style={styles.modalBackdrop}><View style={styles.modalCard}>
         <Text style={styles.name}>Cancel this booking?</Text>
-        <Text style={styles.muted}>{hasTests ? 'Cancellation is available while the collection booking is still eligible. The provider will confirm the cancellation.' : 'Cancellation is allowed before shipment pickup. Refunds are processed according to payment status.'}</Text>
+        <Text style={styles.muted}>{hasTests ? 'Cancellation is available while the collection booking is still eligible. The provider will confirm the cancellation.' : 'Cancellation is allowed only before the shipment is booked. Refunds are processed according to payment status.'}</Text>
         <TextInput accessibilityLabel="Cancellation reason" placeholder="Reason for cancellation" value={reason} onChangeText={setReason} editable={!cancelling} maxLength={500} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12 }} />
         {!!cancelError && <Text accessibilityRole="alert" style={styles.cancelText}>{cancelError}</Text>}
         <Button loading={cancelling} disabled={reason.trim().length < 3} label={cancelling ? "Cancelling booking..." : "Confirm cancellation"} onPress={async () => {
           if (cancelling) return;
           setCancelling(true); setCancelError("");
-          try { const response = await request<{ data: Partial<Order> }>(hasTests ? "/lab-bookings/" + encodeURIComponent(order.id) + "/cancel" : "/orders/" + encodeURIComponent(order.id) + "/cancel", "POST", { reason: reason.trim() }); onBookingChanged({ ...order, ...response.data, status: "Cancelled" }); setConfirmCancel(false); setReason(""); }
+          try { const response = await request<{ data: Partial<Order> }>(hasTests ? "/lab-bookings/" + encodeURIComponent(order.id) + "/cancel" : "/orders/" + encodeURIComponent(order.id) + "/cancel", "POST", { reason: reason.trim() }); onBookingChanged({ ...order, ...response.data, status: "Cancelled", displayStatus: undefined }); setConfirmCancel(false); setReason(""); }
           catch (e) { setCancelError(e instanceof Error ? e.message : "Could not cancel booking."); }
           finally { setCancelling(false); }
         }} />
