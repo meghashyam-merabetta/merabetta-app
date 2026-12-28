@@ -5,8 +5,10 @@ import { Icon, IconName } from "./ui";
 import { ResponsiveText as Text } from './ResponsiveText';
 
 export function orderStatusStyle(status: string): { color: string; background: string; icon: IconName } {
+  if (/fail|cancel|issue|returning to seller/i.test(status)) return { color: "#b42f4d", background: "#fff0f3", icon: "close-circle-outline" };
+  if (/payment pending|under review|refund initiated|return requested|return pickup/i.test(status)) return { color: "#956014", background: "#fff5df", icon: "time-outline" };
   switch (status.toLowerCase()) {
-    case "cancelled": return { color: "#b42f4d", background: "#fff0f3", icon: "close-circle-outline" };
+    case "refunded":
     case "delivered":
     case "processed": return { color: "#18724b", background: "#eaf7ef", icon: "checkmark-done-outline" };
     case "confirmed":

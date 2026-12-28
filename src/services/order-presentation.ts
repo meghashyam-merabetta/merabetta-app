@@ -5,6 +5,22 @@ export function orderLabel(order: { id: string; orderNumber?: string; kind?: str
   return `Order #${order.orderNumber || order.id}`;
 }
 
+// The API derives displayStatus from payment, courier, return and refund state.
+export function orderStatusText(order: { status: string; displayStatus?: string }) {
+  return order.displayStatus || order.status;
+}
+
+// deliveryTracking is present as soon as a courier shipment exists, even before the first scan.
+export function canRequestCancellation(order: { status: string; displayStatus?: string; deliveryTracking?: unknown }) {
+  return !order.deliveryTracking && ![order.status, orderStatusText(order)].some(status => /dispatch|ship|out for|deliver|cancel|return|refund|fail/i.test(status));
+}
+
+export function cancellationText(order: { status: string; displayStatus?: string; cancelled?: boolean; cancellationReason?: string | null }) {
+  if (!order.cancelled && order.status !== 'Cancelled') return null;
+  if (!order.cancellationReason) return null;
+  return order.cancellationReason === 'payment_timeout' ? 'Payment was not completed within 48 hours' : order.cancellationReason;
+}
+
 export function orderDate(value: string) {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) return 'Date unavailable';

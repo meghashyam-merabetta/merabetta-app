@@ -108,7 +108,7 @@ export function ShipmentTracking({ order, onDocumentChanged, onOrderStatusChange
   const delivery = orderDelivery(order, shipment?.tracking);
   const eligible = !order.isTestOrder && !order.fulfillmentBlocked &&
     (delivery.delivered || order.paymentMethod === 'cod' || order.paymentStatus?.toLowerCase() === 'paid') &&
-    /pending|confirm|process|ship|dispatch|deliver|complete|cancel/i.test(order.status) &&
+    /pending|confirm|process|ship|dispatch|deliver|complete|cancel|return|refund/i.test(order.status) &&
     /^MB(?:[0-9]{11}|[a-f0-9]{18})$/.test(order.id);
 
   const refresh = useCallback(async () => {
