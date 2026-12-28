@@ -2225,44 +2225,6 @@ Phone: +91 89991 88267
                 {body}
               </ScrollView></>}
             </KeyboardAvoidingView>
-            {page === "Homes" && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Chat on WhatsApp"
-                onPress={() => {
-                  const msg = encodeURIComponent(
-                    "Hi Merabetta, I'm exploring senior living homes and need help."
-                  );
-                  void Linking.openURL(`https://wa.me/918999188267?text=${msg}`).catch(
-                    () => {}
-                  );
-                }}
-                style={{
-                  position: "absolute",
-                  right: 16,
-                  bottom: Math.max(insets.bottom, 10) + 84,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                  backgroundColor: "#e9f7f0",
-                  borderWidth: 1,
-                  borderColor: "#c8ebd9",
-                  borderRadius: 999,
-                  paddingHorizontal: 13,
-                  paddingVertical: 9,
-                  shadowColor: "#1f2937",
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.1,
-                  shadowRadius: 10,
-                  elevation: 4,
-                }}
-              >
-                <Icon name="logo-whatsapp" size={17} color="#117a52" />
-                <Text style={{ fontSize: 12.5, fontWeight: "700", color: "#117a52" }}>
-                  Chat
-                </Text>
-              </Pressable>
-            )}
             <View
               style={[s.nav, { paddingBottom: Math.max(insets.bottom, page === 'Home' ? 5 : 10) }, page === 'Home' && { paddingTop: 4 }]}
             >

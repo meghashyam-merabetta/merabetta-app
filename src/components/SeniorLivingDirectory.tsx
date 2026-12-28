@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Image,
   ImageSourcePropType,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -203,47 +204,65 @@ export function SeniorLivingDirectory({
   const hasFilters = Boolean(q.trim() || cityFilter || stateFilter || service);
 
   return (
-    <View style={{ gap: 16 }}>
-      <View style={[s.row, { justifyContent: "space-between", alignItems: "center" }]}>
+    <View style={{ gap: 12 }}>
+      <View style={[s.row, { justifyContent: "space-between", alignItems: "center", gap: 8 }]}>
         <View style={{ flex: 1 }}>
           <Text style={s.title}>Senior Living</Text>
-          <Text style={s.muted}>
+          <Text style={s.muted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             {hasActiveSub
-              ? `Showing ${visibleHomes.length} of ${scopedHomes.length} unlocked homes near ${subscription?.city || "you"}`
-              : `Showing ${visibleHomes.length} of ${UNSUBSCRIBED_TOTAL_LABEL} verified homes`}
+              ? `${visibleHomes.length} of ${scopedHomes.length} unlocked`
+              : `${visibleHomes.length} of ${UNSUBSCRIBED_TOTAL_LABEL} homes`}
           </Text>
         </View>
-        {isSignedIn && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Pressable
             accessibilityRole="button"
-            onPress={onOpenEnquiries}
-            style={styles.enquiriesPill}
+            accessibilityLabel="Chat on WhatsApp"
+            onPress={() => {
+              const msg = encodeURIComponent(
+                "Hi Merabetta, I'm exploring senior living homes and need help."
+              );
+              void Linking.openURL(`https://wa.me/918999188267?text=${msg}`).catch(() => {});
+            }}
+            style={styles.chatPill}
           >
-            <Icon name="chatbubble-ellipses-outline" size={16} color={colors.purple} />
-            <Text style={styles.enquiriesText}>My Enquiries</Text>
+            <Icon name="logo-whatsapp" size={15} color="#117a52" />
+            <Text style={styles.chatPillText}>Chat</Text>
           </Pressable>
-        )}
+          {isSignedIn && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onOpenEnquiries}
+              style={styles.enquiriesPill}
+            >
+              <Icon name="chatbubble-ellipses-outline" size={15} color={colors.purple} />
+              <Text style={styles.enquiriesText}>Enquiries</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
-      <View style={styles.statsBar}>
-        <View style={styles.statBox}>
-          <Text style={styles.statValue}>40</Text>
-          <Text style={styles.statLabel}>Verified Homes</Text>
+      <View style={styles.statsStrip}>
+        <View style={styles.statsStripItem}>
+          <Text style={styles.statsStripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>40</Text>
+          <Text style={styles.statsStripLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Homes</Text>
         </View>
-        <View style={styles.statBox}>
-          <Text style={styles.statValue}>1</Text>
-          <Text style={styles.statLabel}>City</Text>
+        <View style={styles.statsStripDivider} />
+        <View style={styles.statsStripItem}>
+          <Text style={styles.statsStripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>1</Text>
+          <Text style={styles.statsStripLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>City</Text>
         </View>
-        <View style={styles.statBox}>
-          <Text style={styles.statValue}>510</Text>
-          <Text style={styles.statLabel}>Beds Available</Text>
+        <View style={styles.statsStripDivider} />
+        <View style={styles.statsStripItemWide}>
+          <Text style={styles.statsStripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>510</Text>
+          <Text style={styles.statsStripLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Beds Available</Text>
         </View>
       </View>
 
       <Search
         value={q}
         onChange={setQ}
-        placeholder="Search city, state, or unlocked home name..."
+        placeholder="Search city or home name..."
       />
 
       <ScrollView
@@ -640,23 +659,47 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   enquiriesText: { fontSize: 12, fontWeight: "700", color: colors.purple },
-  statsBar: {
+  chatPill: {
     flexDirection: "row",
-    gap: 8,
+    alignItems: "center",
+    backgroundColor: "#e9f7f0",
+    borderWidth: 1,
+    borderColor: "#c8ebd9",
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 999,
+    gap: 5,
   },
-  statBox: {
-    flex: 1,
+  chatPillText: { fontSize: 12, fontWeight: "700", color: "#117a52" },
+  statsStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     backgroundColor: "#fff",
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "#e5d9ee",
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    alignItems: "center",
-    gap: 2,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    gap: 8,
   },
-  statValue: { fontSize: 17, fontWeight: "800", color: colors.purple },
-  statLabel: { fontSize: 11, fontWeight: "600", color: colors.muted, textAlign: "center" },
+  statsStripItem: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "center",
+    gap: 4,
+    flexShrink: 1,
+  },
+  statsStripItemWide: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "center",
+    gap: 4,
+    flexShrink: 1,
+  },
+  statsStripValue: { fontSize: 14.5, fontWeight: "800", color: colors.purple },
+  statsStripLabel: { fontSize: 11.5, fontWeight: "600", color: colors.muted, flexShrink: 1 },
+  statsStripDivider: { width: 1, height: 15, backgroundColor: "#e5d9ee" },
   filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,

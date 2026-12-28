@@ -421,87 +421,85 @@ export function SeniorLivingHomeDetail({
         </View>
       )}
 
-      {/* FACILITY SUMMARY Card */}
+      {/* FACILITY SUMMARY Card (2-column compact layout + inline Maps link) */}
       <View style={styles.panel}>
         <Text style={styles.eyebrow}>FACILITY SUMMARY</Text>
 
-        <View style={styles.summaryBlock}>
-          <Text style={styles.summaryLabel}>HOME</Text>
-          <Text style={styles.summaryVal}>
-            {home.homeName || home.name || "Senior Living Residence"}
-          </Text>
+        <View style={styles.summaryGrid}>
+          <View style={styles.summaryCell}>
+            <Text style={styles.summaryLabel}>HOME</Text>
+            <Text style={styles.summaryVal}>
+              {home.homeName || home.name || "Senior Living Residence"}
+            </Text>
+          </View>
+
+          {!!home.organizationType && (
+            <View style={styles.summaryCell}>
+              <Text style={styles.summaryLabel}>ORGANIZATION TYPE</Text>
+              <Text style={styles.summaryVal}>{home.organizationType}</Text>
+            </View>
+          )}
+
+          {home.yearEstablished ? (
+            <View style={styles.summaryCell}>
+              <Text style={styles.summaryLabel}>YEAR ESTABLISHED</Text>
+              <Text style={styles.summaryVal}>{home.yearEstablished}</Text>
+            </View>
+          ) : null}
+
+          {!!websiteHref && (
+            <View style={styles.summaryCell}>
+              <Text style={styles.summaryLabel}>WEBSITE</Text>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => void Linking.openURL(websiteHref).catch(() => {})}
+              >
+                <Text style={styles.websiteLink} numberOfLines={1}>
+                  {home.website}
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </View>
 
         {!!fullAddr && (
-          <View style={styles.summaryBlock}>
-            <Text style={styles.summaryLabel}>FULL ADDRESS</Text>
-            <Text style={styles.summaryVal}>{fullAddr}</Text>
-          </View>
-        )}
-
-        {!!home.organizationType && (
-          <View style={styles.summaryBlock}>
-            <Text style={styles.summaryLabel}>ORGANIZATION TYPE</Text>
-            <Text style={styles.summaryVal}>{home.organizationType}</Text>
-          </View>
-        )}
-
-        {home.yearEstablished ? (
-          <View style={styles.summaryBlock}>
-            <Text style={styles.summaryLabel}>YEAR ESTABLISHED</Text>
-            <Text style={styles.summaryVal}>{home.yearEstablished}</Text>
-          </View>
-        ) : null}
-
-        {!!websiteHref && (
-          <View style={styles.summaryBlock}>
-            <Text style={styles.summaryLabel}>WEBSITE</Text>
+          <View style={styles.addressFooter}>
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={styles.summaryLabel}>FULL ADDRESS</Text>
+              <Text style={styles.summaryVal}>{fullAddr}</Text>
+            </View>
             <Pressable
-              accessibilityRole="link"
-              onPress={() => void Linking.openURL(websiteHref).catch(() => {})}
+              accessibilityRole="button"
+              onPress={openMaps}
+              style={styles.mapChip}
             >
-              <Text style={styles.websiteLink}>{home.website}</Text>
+              <Icon name="location-outline" size={14} color={colors.purple} />
+              <Text style={styles.mapChipText}>View Map</Text>
             </Pressable>
           </View>
         )}
       </View>
 
-      {/* Bottom CTAs: Purple Maps Button + Orange Enquire Button */}
-      <Pressable
-        accessibilityRole="button"
-        onPress={openMaps}
-        style={styles.mapsBtn}
-      >
-        <Text style={styles.mapsBtnText}>Open in Google Maps</Text>
-      </Pressable>
-
-      {/* Like this home? WhatsApp Care Advisor Card */}
-      <View style={styles.waCard}>
-        <View style={{ gap: 4 }}>
-          <Text style={styles.waTitle}>Like this home? Contact us</Text>
-          <Text style={styles.cardSub}>
-            Get quick answers on bed availability, visits &amp; admission.
-          </Text>
-        </View>
+      {/* Clean 2-Button Action Row: Secondary WhatsApp + Primary Enquire */}
+      <View style={styles.ctaRow}>
         <Pressable
           accessibilityRole="button"
           onPress={openWhatsApp}
-          style={styles.waBtn}
+          style={styles.waBtnCompact}
         >
-          <Icon name="logo-whatsapp" size={18} color="#fff" />
-          <Text style={styles.waBtnText}>Chat on WhatsApp</Text>
-          <Icon name="arrow-forward" size={15} color="#fff" />
+          <Icon name="logo-whatsapp" size={18} color="#117a52" />
+          <Text style={styles.waBtnCompactText}>WhatsApp</Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onOpenEnquiry(home)}
+          style={styles.enquireBtnFlex}
+        >
+          <Text style={styles.enquireBtnText}>Enquire Now</Text>
+          <Icon name="arrow-forward" size={16} color="#fff" />
         </Pressable>
       </View>
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => onOpenEnquiry(home)}
-        style={styles.enquireBtn}
-      >
-        <Text style={styles.enquireBtnText}>Enquire about this home</Text>
-        <Icon name="arrow-forward" size={16} color="#fff" />
-      </Pressable>
 
       {/* Full-Screen Photo Lightbox Modal */}
       <Modal
@@ -775,25 +773,64 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     color: colors.orange,
   },
-  summaryBlock: { gap: 3 },
+  summaryGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 14,
+  },
+  summaryCell: {
+    width: "47%",
+    gap: 3,
+  },
+  addressFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#f3ecf8",
+  },
+  mapChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#f4edf9",
+    borderWidth: 1,
+    borderColor: "#e5d9ee",
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  mapChipText: { fontSize: 12, fontWeight: "700", color: colors.purple },
   summaryLabel: {
     fontSize: 10.5,
     fontWeight: "700",
     letterSpacing: 0.7,
     color: "#7c6b8d",
   },
-  summaryVal: { fontSize: 14.5, fontWeight: "700", color: colors.ink, lineHeight: 21 },
-  websiteLink: { fontSize: 14.5, fontWeight: "700", color: colors.orange },
-  mapsBtn: {
+  summaryVal: { fontSize: 14, fontWeight: "700", color: colors.ink, lineHeight: 20 },
+  websiteLink: { fontSize: 14, fontWeight: "700", color: colors.orange },
+  ctaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  waBtnCompact: {
     minHeight: 48,
     borderRadius: 999,
-    backgroundColor: colors.purple,
+    backgroundColor: "#e9f7f0",
+    borderWidth: 1,
+    borderColor: "#c8ebd9",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 20,
+    gap: 6,
+    paddingHorizontal: 18,
   },
-  mapsBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
-  enquireBtn: {
+  waBtnCompactText: { fontSize: 14, fontWeight: "700", color: "#117a52" },
+  enquireBtnFlex: {
+    flex: 1,
     minHeight: 48,
     borderRadius: 999,
     backgroundColor: colors.orange,
@@ -804,26 +841,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   enquireBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
-  waCard: {
-    backgroundColor: "#eefaf4",
-    borderWidth: 1,
-    borderColor: "#c8ebd9",
-    borderRadius: 22,
-    padding: 18,
-    gap: 12,
-  },
-  waTitle: { fontSize: 16, fontWeight: "700", color: colors.ink },
-  waBtn: {
-    minHeight: 46,
-    borderRadius: 999,
-    backgroundColor: "#16a34a",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 18,
-  },
-  waBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
   gateCard: {
     backgroundColor: "#faf7fc",
     borderWidth: 1,
