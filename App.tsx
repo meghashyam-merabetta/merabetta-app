@@ -859,7 +859,17 @@ function Main() {
           <Section title="Shop by Category" action="View all" onPress={() => switchTab("Categories")} />
           {categoryGrid()}
         </View>
-        <HomeExplore onSeniorLiving={() => go("Homes")} onBlog={() => go("Blog")} onCommunity={() => go("Services & Community")} onComingSoon={title => notify(title + " is coming soon.")} />
+        <HomeExplore
+          onSeniorLiving={() => go("Homes")}
+          onSubscribe={() => go("Senior Subscription")}
+          hasSeniorSubscription={Boolean(
+            seniorSub?.status === "active" &&
+              new Date(seniorSub.expiresAt).getTime() > Date.now()
+          )}
+          onBlog={() => go("Blog")}
+          onCommunity={() => go("Services & Community")}
+          onComingSoon={title => notify(title + " is coming soon.")}
+        />
         <HomeBannerSlider group="home-labs" variant="labs" action="Explore home lab testing" onPress={() => switchTab("Labs")} />
         {supportFooter()}
         <SeniorLivingPartnerBand />

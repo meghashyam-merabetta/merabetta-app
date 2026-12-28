@@ -125,7 +125,7 @@ export function HomeTrustStrip() {
   </View>)}</View>;
 }
 
-export function HomeExplore({ onComingSoon, onSeniorLiving, onSubscribe, onBlog, onCommunity }: { onComingSoon: (title: string) => void; onSeniorLiving?: () => void; onSubscribe?: () => void; onBlog?: () => void; onCommunity?: () => void }) {
+export function HomeExplore({ onComingSoon, onSeniorLiving, onSubscribe, hasSeniorSubscription = false, onBlog, onCommunity }: { onComingSoon: (title: string) => void; onSeniorLiving?: () => void; onSubscribe?: () => void; hasSeniorSubscription?: boolean; onBlog?: () => void; onCommunity?: () => void }) {
   return <View style={{ gap: 12 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text accessibilityRole="header" style={styles.heading}>Explore Life After 55</Text><Pressable accessibilityRole="button" accessibilityLabel="Explore life after 55" onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Explore Life After 55'))}><Text style={{ fontSize: 12, fontWeight: '700', color: '#D85D00' }}>View All →</Text></Pressable></View>
     <View style={[styles.exploreCard, { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 }]}>
@@ -142,8 +142,8 @@ export function HomeExplore({ onComingSoon, onSeniorLiving, onSubscribe, onBlog,
           onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Senior Living'))}
           style={({ pressed }) => [{ gap: 2 }, pressed && styles.pressed]}
         >
-          <Text style={[styles.categoryText, { flex: 0, fontSize: 15.5, lineHeight: 19 }]}>Senior Living</Text>
-          <Text numberOfLines={1} style={[styles.exploreDescription, { minHeight: 0, fontSize: 12, lineHeight: 16 }]}>Old age homes &amp; assisted living</Text>
+          <Text style={[styles.categoryText, { flex: 0, fontSize: 18, lineHeight: 22, fontWeight: '800', color: '#180633' }]}>Senior Living</Text>
+          <Text numberOfLines={1} style={[styles.exploreDescription, { minHeight: 0, fontSize: 12, lineHeight: 16, color: '#463A57', fontWeight: '500' }]}>Old age homes &amp; assisted living</Text>
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Pressable
@@ -157,18 +157,40 @@ export function HomeExplore({ onComingSoon, onSeniorLiving, onSubscribe, onBlog,
             <Text numberOfLines={1} style={[styles.seniorLinkText, { color: purple }]}>Find Homes</Text>
           </Pressable>
           <View style={{ width: 1, height: 14, backgroundColor: '#D9C3E4' }} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Subscribe to Senior Living Plus"
-            hitSlop={{ top: 4, bottom: 10, left: 4, right: 4 }}
-            onPress={() => (onSubscribe ? onSubscribe() : onComingSoon('Senior Living Plus'))}
-            style={({ pressed }) => [styles.seniorLink, pressed && styles.pressed]}
-          >
-            <Icon name="ribbon-outline" size={14} color="#D85D00" />
-            <Text numberOfLines={1} style={[styles.seniorLinkText, { color: '#D85D00' }]}>Subscribe Now</Text>
-          </Pressable>
+          {hasSeniorSubscription ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Book a senior living visit"
+              hitSlop={{ top: 4, bottom: 10, left: 4, right: 4 }}
+              onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Senior Living'))}
+              style={({ pressed }) => [styles.seniorLink, pressed && styles.pressed]}
+            >
+              <Icon name="calendar-outline" size={14} color="#D85D00" />
+              <Text numberOfLines={1} style={[styles.seniorLinkText, { color: '#D85D00' }]}>Book a Visit</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Subscribe to Senior Living Plus"
+              hitSlop={{ top: 4, bottom: 10, left: 4, right: 4 }}
+              onPress={() => (onSubscribe ? onSubscribe() : onComingSoon('Senior Living Plus'))}
+              style={({ pressed }) => [styles.seniorLink, pressed && styles.pressed]}
+            >
+              <Icon name="ribbon-outline" size={14} color="#D85D00" />
+              <Text numberOfLines={1} style={[styles.seniorLinkText, { color: '#D85D00' }]}>Subscribe Now</Text>
+            </Pressable>
+          )}
         </View>
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open Senior Living"
+        hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+        onPress={() => (onSeniorLiving ? onSeniorLiving() : onComingSoon('Senior Living'))}
+        style={({ pressed }) => [{ paddingLeft: 2, paddingRight: 2, justifyContent: 'center' }, pressed && styles.pressed]}
+      >
+        <Icon name="chevron-forward" size={20} color={purple} />
+      </Pressable>
     </View>
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Pressable

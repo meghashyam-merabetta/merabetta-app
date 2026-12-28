@@ -10,6 +10,8 @@ import {
   Text,
   View,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import {
   UNSUBSCRIBED_PREVIEW_HOMES,
   UNSUBSCRIBED_TOTAL_LABEL,
@@ -210,7 +212,7 @@ export function SeniorLivingDirectory({
           <Text style={s.title}>Senior Living</Text>
           <Text style={s.muted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             {hasActiveSub
-              ? `${visibleHomes.length} of ${scopedHomes.length} unlocked`
+              ? `List of ${scopedHomes.length} old age homes`
               : `${visibleHomes.length} of ${UNSUBSCRIBED_TOTAL_LABEL} homes`}
           </Text>
         </View>
@@ -242,22 +244,24 @@ export function SeniorLivingDirectory({
         </View>
       </View>
 
-      <View style={styles.statsStrip}>
-        <View style={styles.statsStripItem}>
-          <Text style={styles.statsStripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>40</Text>
-          <Text style={styles.statsStripLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Homes</Text>
+      {!hasActiveSub && (
+        <View style={styles.statsStrip}>
+          <View style={styles.statsStripItem}>
+            <Text style={styles.statsStripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>40</Text>
+            <Text style={styles.statsStripLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Homes</Text>
+          </View>
+          <View style={styles.statsStripDivider} />
+          <View style={styles.statsStripItem}>
+            <Text style={styles.statsStripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>1</Text>
+            <Text style={styles.statsStripLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>City</Text>
+          </View>
+          <View style={styles.statsStripDivider} />
+          <View style={styles.statsStripItemWide}>
+            <Text style={styles.statsStripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>510</Text>
+            <Text style={styles.statsStripLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Beds Available</Text>
+          </View>
         </View>
-        <View style={styles.statsStripDivider} />
-        <View style={styles.statsStripItem}>
-          <Text style={styles.statsStripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>1</Text>
-          <Text style={styles.statsStripLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>City</Text>
-        </View>
-        <View style={styles.statsStripDivider} />
-        <View style={styles.statsStripItemWide}>
-          <Text style={styles.statsStripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>510</Text>
-          <Text style={styles.statsStripLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Beds Available</Text>
-        </View>
-      </View>
+      )}
 
       <Search
         value={q}
@@ -939,62 +943,146 @@ const styles = StyleSheet.create({
   partnerBand: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    padding: 10,
-    borderRadius: 18,
+    gap: 7,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#FFFFFF",
-    backgroundColor: "#F3E9FA",
+    borderColor: "#EADDF6",
+    backgroundColor: "#F6EFFC",
     shadowColor: "#692288",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 7,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 2,
   },
-  partnerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+  partnerArt: {
+    width: 44,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    flexShrink: 0,
   },
-  partnerBody: { flex: 1, minWidth: 0, gap: 2 },
-  partnerEyebrow: { fontSize: 9, lineHeight: 12, fontWeight: "800", color: "#B75F1C" },
-  partnerTitle: { fontSize: 13.5, lineHeight: 18, fontWeight: "800", color: colors.ink },
-  partnerCopy: { fontSize: 11, lineHeight: 15, color: colors.muted },
+  partnerDivider: {
+    width: 1,
+    alignSelf: "stretch",
+    marginVertical: 2,
+    backgroundColor: "#CBB8DC",
+  },
+  partnerBody: { flex: 1, minWidth: 0, gap: 1 },
+  partnerEyebrow: {
+    fontSize: 8.5,
+    lineHeight: 11,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+    color: "#7B1FA2",
+  },
+  partnerTitle: {
+    fontSize: 15.5,
+    lineHeight: 18.5,
+    fontWeight: "800",
+    color: "#1B0638",
+  },
+  partnerCopy: {
+    fontSize: 9.5,
+    lineHeight: 12,
+    color: "#5B4E6D",
+  },
   partnerCta: {
     flexShrink: 0,
+    borderRadius: 999,
+    overflow: "hidden",
+    shadowColor: "#3B0059",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.22,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  partnerCtaGradient: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 38,
-    paddingHorizontal: 11,
-    borderRadius: 999,
-    backgroundColor: colors.purple,
   },
-  partnerCtaText: { fontSize: 11.5, lineHeight: 16, fontWeight: "700", color: "#fff" },
+  partnerCtaText: {
+    fontSize: 9.5,
+    lineHeight: 11.5,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    textAlign: "center",
+  },
 });
+
+function PartnerHomeArt() {
+  return (
+    <Svg width={44} height={36} viewBox="0 0 64 52">
+      {/* Ground line */}
+      <Line x1="4" y1="45" x2="60" y2="45" stroke="#2D124D" strokeWidth="1.8" strokeLinecap="round" />
+      {/* Left tree */}
+      <Line x1="10" y1="45" x2="10" y2="34" stroke="#5D4037" strokeWidth="2" />
+      <Circle cx="10" cy="30" r="6.5" fill="#7AC943" />
+      <Circle cx="8.5" cy="28" r="3" fill="#9CE064" />
+      {/* Right tree */}
+      <Line x1="54" y1="45" x2="54" y2="36" stroke="#5D4037" strokeWidth="1.8" />
+      <Circle cx="54" cy="33" r="5" fill="#7AC943" />
+      <Circle cx="52.8" cy="31.5" r="2.2" fill="#9CE064" />
+      {/* House body */}
+      <Rect x="18" y="22" width="28" height="23" rx="1.5" fill="#F8E7FF" stroke="#8522AC" strokeWidth="1.5" />
+      {/* Roof */}
+      <Path d="M14 23 L32 8 L50 23" fill="#F3D5FF" stroke="#8522AC" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Heart in gable */}
+      <Path
+        d="M32 20.5 C32 20.5 28.5 18.2 28.5 16.1 C28.5 14.9 29.4 14.1 30.4 14.1 C31.1 14.1 31.7 14.5 32 15.1 C32.3 14.5 32.9 14.1 33.6 14.1 C34.6 14.1 35.5 14.9 35.5 16.1 C35.5 18.2 32 20.5 32 20.5 Z"
+        fill="#FFFFFF"
+        stroke="#8522AC"
+        strokeWidth="1.2"
+      />
+      {/* Door */}
+      <Rect x="29" y="33" width="6" height="12" rx="1" fill="#8522AC" />
+      {/* Windows */}
+      <Rect x="21" y="26" width="4.5" height="4.5" rx="0.8" fill="#D5A6F0" />
+      <Rect x="38.5" y="26" width="4.5" height="4.5" rx="0.8" fill="#D5A6F0" />
+      <Rect x="21" y="34" width="4.5" height="4.5" rx="0.8" fill="#D5A6F0" />
+      <Rect x="38.5" y="34" width="4.5" height="4.5" rx="0.8" fill="#D5A6F0" />
+    </Svg>
+  );
+}
 
 export function SeniorLivingPartnerBand() {
   const [partnerOpen, setPartnerOpen] = useState(false);
   return (
     <>
       <View style={styles.partnerBand}>
-        <View style={styles.partnerIcon}>
-          <Icon name="business-outline" size={22} color={colors.purple} />
+        <View style={styles.partnerArt}>
+          <PartnerHomeArt />
         </View>
+        <View style={styles.partnerDivider} />
         <View style={styles.partnerBody}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.partnerEyebrow}>FOR OLD-AGE HOMES &amp; TRUSTS</Text>
-          <Text accessibilityRole="header" style={styles.partnerTitle}>Do you run an old-age home?</Text>
-          <Text style={styles.partnerCopy}>Connect with families seeking care.</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.partnerEyebrow}>
+            FOR OLD-AGE HOMES &amp; TRUSTS
+          </Text>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.84} style={styles.partnerTitle}>
+            Do you run an old-age home?
+          </Text>
+          <Text numberOfLines={2} style={styles.partnerCopy}>
+            List your home on Merabetta and connect with families looking for senior care.
+          </Text>
         </View>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Partner With Us"
           hitSlop={6}
           onPress={() => setPartnerOpen(true)}
-          style={({ pressed }) => [styles.partnerCta, pressed && { opacity: 0.75 }]}
+          style={({ pressed }) => [styles.partnerCta, pressed && { opacity: 0.85 }]}
         >
-          <Text numberOfLines={1} style={styles.partnerCtaText}>Partner With Us</Text>
+          <LinearGradient
+            colors={["#600B84", "#3B0059"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.partnerCtaGradient}
+          >
+            <Text style={styles.partnerCtaText}>Partner{"\n"}With Us →</Text>
+          </LinearGradient>
         </Pressable>
       </View>
       <SeniorLivingPartnerModal
